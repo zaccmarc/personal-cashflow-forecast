@@ -98,3 +98,9 @@ def test_cli_devolve_json_e_nao_altera_arquivos(tmp_path):
         out = tools.main([*cmd, "--dados", str(tmp_path), "--hoje", HOJE.isoformat()])
         json.dumps(out, default=str)
     assert {p.name: p.read_text() for p in tmp_path.iterdir()} == antes
+
+
+def test_celulas_vazias_ficam_vazias():
+    from forecast.pipeline import para_celulas
+    r = para_celulas("transacao", [{"descricao": "=SOMA(1)", "valor": -1, "caixinha_id": "", "data": "2026-12-01"}])[0]
+    assert r[4] == "'=SOMA(1)" and r[11] == "" and r[3] == "'2026-12-01"

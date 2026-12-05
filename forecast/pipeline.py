@@ -117,7 +117,7 @@ def para_celulas(aba: str, linhas: list[dict]) -> list[list]:
             v = l.get(k, "")
             if k in _DATAS and v != "":
                 v = "'" + str(v)[:10 if k not in ("extraido_em", "gerada_em") else 25]
-            elif isinstance(v, str) and v[:1] in "=+-@":
+            elif isinstance(v, str) and v != "" and v[0] in "=+-@":
                 v = "'" + v
             r.append(v)
         out.append(r)
