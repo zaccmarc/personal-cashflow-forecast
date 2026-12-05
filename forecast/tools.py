@@ -1,0 +1,80 @@
+"""Ferramentas finas para o Claude chamar. Cada comando lê JSON de uma pasta e escreve JSON na saída.
+
+python3 -m forecast.tools <comando> --dados PASTA [--hoje AAAA-MM-DD] [--conta X] [--categoria X] [--caixinha X] [--tag X]
+
+Comandos: posso-gastar, saldo, proximos, cenario, registrar-previsao, avaliar, extrair.
+Os filtros podem repetir e aceitam id ou nome. Nenhum comando grava na planilha nem no AUVP.
+"""
+from __future__ import annotations
+import argparse, json, sys
+from datetime import date
+from pathlib import Path
+from .modelos import Compromisso
+from .previsao import linhas_previsao, avaliar
+from .servico import carregar_dir, calcular, montar_filtro
+
+
+def _args(argv):
+    p = argparse.ArgumentParser(prog="forecast.tools")
+    p.add_argument("comando", choices=["posso-gastar", "saldo", "proximos", "cenario", "registrar-previsao", "avaliar",
+                                       "extrair"])
+    p.add_argument("--dados", default=".")
+    p.add_argument("--hoje")
+    for f in ("conta", "categoria", "caixinha", "tag"):
+        p.add_argument(f"--{f}", action="append", default=[])
+    p.add_argument("--evento", action="append", default=[], help="DATA:VALOR:DESCRICAO (valor negativo = saída)")
+    p.add_argument("--pagar", type=float, help="atalho de cenário: saída de R$ X (use com --dia)")
+    p.add_argument("--dia")
+    p.add_argument("--serie", action="store_true")
+    p.add_argument("--meses", type=int, default=6, help="extrair: meses de histórico")
+    return p.parse_args(argv)
+
+
+def _eventos(a) -> list[Compromisso]:
+    ev = []
+    for e in a.evento:
+        d, v, *desc = e.split(":", 2)
+        ev.append(Compromisso(date.fromisoformat(d), (desc[0] if desc else "cenário"), float(v), "cenario"))
+    if a.pagar is not None:
+        ev.append(Compromisso(date.fromisoformat(a.dia), "cenário: pagamento", -abs(a.pagar), "cenario"))
+    return ev
+
+
+def main(argv: list[str]) -> dict:
+    a = _args(argv)
+    if a.comando == "extrair":
+        from .extracao_cli import extrair
+        return extrair(a.dados, a.meses, date.fromisoformat(a.hoje) if a.hoje else date.today())
+    dados = carregar_dir(a.dados)
+    hoje = date.fromisoformat(a.hoje) if a.hoje else date.today()
+    filtro = montar_filtro(dados, a.conta, a.categoria, a.caixinha, a.tag)
+    if a.comando == "avaliar":
+        return avaliar(dados, hoje)
+    if a.comando == "cenario":
+        antes = calcular(dados, hoje, filtro)
+        depois = calcular(dados, hoje, filtro, _eventos(a), serie=a.serie)
+        if antes["recorte_de_gasto"]:
+            return {"erro": "cenário só vale para o caixa (sem filtro de caixinha, categoria ou tag)"}
+        pg = lambda r: {"teto_dia": r["teto_sem_gasto_variavel"]["por_dia"],
+                        **{m: v["por_dia"] for m, v in r["posso_gastar_alem_do_habitual"].items()}}
+        return {"simulacao": "não grava nada", "eventos": [vars(e) | {"data": e.data.isoformat()} for e in _eventos(a)],
+                "antes": {"saldo_final": antes["saldo_final"], "menor_saldo": antes["menor_saldo"], "posso_gastar_dia": pg(antes)},
+                "depois": {"saldo_final": depois["saldo_final"], "menor_saldo": depois["menor_saldo"], "posso_gastar_dia": pg(depois),
+                           "semanas": depois["semanas"]},
+                "avisos": depois["avisos"], "definicoes_usadas": depois["definicoes_usadas"]}
+    r = calcular(dados, hoje, filtro, serie=a.comando == "registrar-previsao" or a.serie)
+    if a.comando == "registrar-previsao":
+        if r["recorte_de_gasto"]:
+            return {"erro": "previsão de saldo só vale para o caixa (sem filtro de caixinha, categoria ou tag)"}
+        return {"aba": "previsao", "acrescentar_linhas": linhas_previsao(r)}
+    if a.comando == "proximos":
+        return {k: r[k] for k in ("hoje", "fim", "eventos", "avisos") if k in r} | (
+            {"comprometido_no_recorte": r["comprometido_no_recorte"]} if r["recorte_de_gasto"] else {})
+    if a.comando == "saldo":
+        return {k: r[k] for k in ("hoje", "fim", "saldo_caixa", "saldo_final", "menor_saldo", "semanas", "serie", "avisos",
+                                  "definicoes_usadas") if k in r}
+    return r   # posso-gastar: resposta completa
+
+
+if __name__ == "__main__":
+    print(json.dumps(main(sys.argv[1:]), ensure_ascii=False, indent=1, default=str))

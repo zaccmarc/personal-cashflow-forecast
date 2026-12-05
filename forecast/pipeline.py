@@ -102,3 +102,23 @@ def para_matriz(aba: str, linhas: list[dict]) -> list[list]:
 def de_matriz(aba: str, matriz: list[list]) -> list[dict]:
     cab = matriz[0]
     return [dict(zip(cab, r + [""] * (len(cab) - len(r)))) for r in matriz[1:]]
+
+
+_DATAS = {"data", "mes_referencia", "visto_primeira_vez", "visto_ultima_vez", "vencimento", "pago_em", "fechamento",
+          "extraido_em", "data_alvo", "gerada_em"}
+
+
+def para_celulas(aba: str, linhas: list[dict]) -> list[list]:
+    """Linhas prontas para o conector gravar: datas como texto (apóstrofo), nada vira fórmula."""
+    cab, out = ABAS[aba], []
+    for l in linhas:
+        r = []
+        for k in cab:
+            v = l.get(k, "")
+            if k in _DATAS and v != "":
+                v = "'" + str(v)[:10 if k not in ("extraido_em", "gerada_em") else 25]
+            elif isinstance(v, str) and v[:1] in "=+-@":
+                v = "'" + v
+            r.append(v)
+        out.append(r)
+    return out

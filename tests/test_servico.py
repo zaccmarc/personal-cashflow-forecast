@@ -1,0 +1,100 @@
+import json, copy
+from datetime import date
+from forecast.servico import calcular, montar_filtro, carregar_dir
+from forecast.variavel import regra_de_tres, regressao, e_parcela
+from forecast.decisoes import naturezas, eventos_decididos, ler_decisoes
+from forecast.modelos import Compromisso
+from forecast import tools
+from tests.fixtures import dados_ficticios, gravar, HOJE
+
+
+def test_regra_de_tres_media_diaria():
+    serie = [(date(2026, 12, 1) + __import__("datetime").timedelta(days=i), 30.0) for i in range(5)]
+    r = regra_de_tres(serie, date(2026, 12, 5), 90, date(2026, 12, 1))
+    assert r["estimado_dia"] == 30.0 and r["base_dias"] == 5
+
+
+def test_regressao_acha_a_tendencia():
+    from datetime import timedelta
+    hoje, serie = date(2026, 12, 5), []
+    for k in range(8):   # semana k (0 = mais antiga) gasta 70 + 7k por semana
+        for j in range(7):
+            serie.append((hoje - timedelta(days=7 * (8 - k) - 1 - j), (70 + 7 * k) / 7))
+    r = regressao(serie, hoje, 12, hoje - timedelta(days=60), 14)
+    assert r["tendencia_por_semana"] == 7.0 and r["semanas_na_base"] == 8
+    assert r["proxima_semana"] == 126.0
+
+
+def test_regressao_sem_base():
+    assert regressao([], date(2026, 12, 5), 12, date(2026, 11, 20), 14) is None
+
+
+def test_parcela_nao_e_recorrente_nem_variavel():
+    assert e_parcela("CELULAR 2/10") and not e_parcela("MERCADO 99")
+
+
+def test_decisao_do_usuario_vence_o_padrao_do_auvp():
+    d = dados_ficticios()
+    nat, origem = naturezas(d["caixinha"], ler_decisoes(d["decisao"]))
+    assert nat == {"1": "fixo", "2": "variavel"} and origem["1"] == "definida por você"
+    d["decisao"][0]["ativa"] = "NAO"
+    nat, origem = naturezas(d["caixinha"], ler_decisoes(d["decisao"]))
+    assert nat["1"] == "variavel" and "não confirmado" in origem["1"]
+
+
+def test_quitacao_sem_dia_vira_aviso_e_com_dia_vira_evento():
+    d = {"id": "q", "tipo": "quitacao_plano", "alvo": "x", "ativa": "SIM",
+         "valor_json": '{"pagamento_planejado_brl":500,"mes_pagamento":"2026-12","dia_pagamento":null}'}
+    ev, av = eventos_decididos(ler_decisoes([d]))
+    assert ev == [] and "sem dia definido" in av[0]
+    d["valor_json"] = d["valor_json"].replace("null", "9")
+    ev, av = eventos_decididos(ler_decisoes([d]))
+    assert ev[0].data == date(2026, 12, 9) and ev[0].valor == -500.0 and av == []
+
+
+def test_calculo_completo_sobre_dados_ficticios():
+    r = calcular(dados_ficticios(), HOJE)
+    assert r["saldo_caixa"] == 5000.0 and not r["recorte_de_gasto"]
+    assert r["gasto_variavel"]["regra_de_tres"]["estimado_dia"] == 30.0   # só o cartão "Livre"; parcela e fixos ficam de fora
+    ev = {(e["data"], e["origem"]) for e in r["eventos"]}
+    assert ("2026-12-10", "recorrente") in ev       # aluguel
+    assert any(o == "fatura" for _, o in ev)
+    assert r["teto_sem_gasto_variavel"]["por_dia"] > r["posso_gastar_alem_do_habitual"]["regra_de_tres"]["por_dia"]
+    assert r["definicoes_usadas"]["natureza_das_caixinhas"]["Fixos"].startswith("fixo (definida por você)")
+
+
+def test_cenario_reduz_o_saldo_exatamente_e_nao_grava():
+    d = dados_ficticios()
+    copia = copy.deepcopy(d)
+    base = calcular(d, HOJE)
+    sim = calcular(d, HOJE, eventos_extra=[Compromisso(date(2026, 12, 9), "x", -1000.0, "cenario")])
+    assert round(base["saldo_final"] - sim["saldo_final"], 2) == 1000.0
+    assert d == copia
+
+
+def test_filtro_por_caixinha_e_recorte_de_gasto():
+    d = dados_ficticios()
+    r = calcular(d, HOJE, montar_filtro(d, caixinhas=["Fixos"]))
+    assert r["recorte_de_gasto"] and "teto_sem_gasto_variavel" not in r
+    assert r["gasto_variavel"]["regra_de_tres"]["estimado_dia"] == 0.0   # Fixos é natureza fixo
+    assert any("aluguel" in e["descricao"] for e in r["comprometido_no_recorte"])
+    r2 = calcular(d, HOJE, montar_filtro(d, caixinhas=["Livre"]))
+    assert r2["gasto_variavel"]["regra_de_tres"]["estimado_dia"] == 30.0
+
+
+def test_filtro_de_conta_muda_a_base_do_caixa():
+    d = dados_ficticios()
+    r = calcular(d, HOJE, montar_filtro(d, contas=["Banco"]))
+    assert r["saldo_caixa"] == 5000.0 and not r["recorte_de_gasto"]
+    r = calcular(d, HOJE, montar_filtro(d, contas=["Cartão"]))
+    assert r["saldo_caixa"] == 0.0
+
+
+def test_cli_devolve_json_e_nao_altera_arquivos(tmp_path):
+    gravar(dados_ficticios(), tmp_path)
+    antes = {p.name: p.read_text() for p in tmp_path.iterdir()}
+    for cmd in (["posso-gastar"], ["saldo"], ["proximos"], ["cenario", "--pagar", "500", "--dia", "2026-12-09"],
+                ["registrar-previsao"], ["avaliar"], ["posso-gastar", "--caixinha", "Livre"]):
+        out = tools.main([*cmd, "--dados", str(tmp_path), "--hoje", HOJE.isoformat()])
+        json.dumps(out, default=str)
+    assert {p.name: p.read_text() for p in tmp_path.iterdir()} == antes
