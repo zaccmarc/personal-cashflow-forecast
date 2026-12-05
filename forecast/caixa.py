@@ -16,8 +16,8 @@ from .projecao import projetar_saldo
 
 @dataclass
 class Premissas:
-    dia_fechamento_cartao: int = 14   # inferido das faturas (sugestão)
-    dia_pagamento_cartao: int = 16    # dia em que ele costuma pagar (inferido; vencimento é 23)
+    dia_fechamento_cartao: int = 16   # confirmado pelo usuário
+    dia_pagamento_cartao: int = 16    # débito automático no fechamento
     meses_para_recorrentes: int = 6   # janela de histórico para detectar recorrentes
     fim: date | None = None           # padrão: último dia do mês calendário
 
