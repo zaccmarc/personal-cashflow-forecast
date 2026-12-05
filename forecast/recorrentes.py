@@ -55,12 +55,20 @@ def detectar_recorrentes(transacoes: list[Transacao], minimo: int = 3, toleranci
     return achados
 
 
+def _meses(de: date, ate: date) -> list[tuple[int, int]]:
+    out, a, m = [], de.year, de.month
+    while (a, m) <= (ate.year, ate.month):
+        out.append((a, m))
+        a, m = (a + 1, 1) if m == 12 else (a, m + 1)
+    return out
+
+
 def proximas_ocorrencias(rec: list[Recorrente], historico: list[Transacao], hoje: date, fim: date,
                          folga: int = 7) -> list[Compromisso]:
     """Recorrentes entre hoje e fim que ainda não foram lançados (mesma descrição e época do mês)."""
     saida = []
     for r in rec:
-        for ano, mes in sorted({(hoje.year, hoje.month), (fim.year, fim.month)}):
+        for ano, mes in _meses(hoje, fim):
             d = date(ano, mes, min(r.dia_tipico, 28))
             ja = any(chave_descricao(t.descricao) == r.descricao and (t.data.year, t.data.month) == (ano, mes)
                      and abs(t.data.day - r.dia_tipico) <= folga and t.valor * r.valor_tipico > 0 for t in historico)
