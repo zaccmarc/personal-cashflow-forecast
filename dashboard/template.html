@@ -18,6 +18,7 @@ td,th{padding:6px 8px;border-bottom:1px solid #eceff4;text-align:right;font-size
 .rs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:0 0 10px}.rs div{background:#f6f7f9;border-radius:8px;padding:6px 10px;font-size:13px}.rs b{display:block;font-size:16px}
 #dt table{margin-top:6px}#dt .sb td{padding-left:24px;color:#5b6475;font-size:13px}
 .hm td[data-t]{cursor:pointer}.hm td[data-t]:hover{outline:2px solid #1d2433}.hm td.sl{outline:3px solid #1d2433}.hm th[data-t]{cursor:pointer}
+.ex{background:#f6f7f9;margin:0 0 12px;font-size:14px}.ex ul{margin:6px 0 0 18px;padding:0}.ex li{margin:4px 0}.sm{display:block;font-size:12px;color:#5b6475;font-weight:400}
 .vd{display:inline-block;padding:6px 12px;border-radius:8px;font-weight:700;font-size:16px;margin:4px 0 8px}.vd.ok{background:#dcfce7;color:#166534}.vd.ap{background:#fef3c7;color:#92400e}.vd.no{background:#fee2e2;color:#991b1b}
 .cb input,.cb select{font:inherit;font-size:15px;padding:6px 8px;border:1px solid #94a3b8;border-radius:8px;background:#fff;color:#1d2433;-webkit-text-fill-color:#1d2433}.cb label{color:#1d2433;font-size:14px}
 .dot{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:middle}</style></head><body><div class="w">
@@ -32,7 +33,12 @@ td,th{padding:6px 8px;border-bottom:1px solid #eceff4;text-align:right;font-size
 <div class="lg"><span class="e">■</span> entrada &nbsp; <span class="fx">■</span> gasto fixo &nbsp; <span class="pc">■</span> parcelas na fatura &nbsp; <span class="ct">■</span> compras no cartão (fatura) &nbsp; <span class="dc">■</span> decisão sua &nbsp; <span class="vr">■</span> gasto variável estimado</div>
 <div id="dt" style="margin-top:12px"></div></div>
 <h2>Simulador de compra</h2>
-<p class="sub">Veja se uma compra cabe e o que fazer se não couber. Regra usada (sugestão, você pode mudar): <b>cabe</b> quando o saldo não fica abaixo da reserva em nenhum dia, só com os compromissos; se ainda assim o seu ritmo habitual de gasto estourar, a resposta é "cabe, mas aperta". Compra no cartão sai do caixa na fatura. Nada aqui grava dado.</p>
+<p class="sub">Veja se uma compra cabe e o que fazer se não couber. Nada aqui grava dado. Compra no cartão sai do caixa na fatura.</p>
+<div class="box ex"><b>Como ler o resultado</b>
+<ul><li><b>Cabe</b> (regra sugerida, você pode mudar): o saldo não fica abaixo da reserva em nenhum dia, <b>só com os compromissos</b> (fatura e parcelas, gastos fixos, entradas esperadas e as suas decisões), sem contar o seu gasto do dia a dia.</li>
+<li><b>Cabe, mas aperta</b>: cabe nos compromissos, mas se você <b>gastar no dia a dia como costuma</b> (média dos últimos 90 dias ou tendência das últimas 12 semanas) o saldo fica negativo em algum dia.</li>
+<li><b>Não cabe</b>: nem só com os compromissos o saldo aguenta; aí mostro o valor máximo, a primeira data em que cabe e o parcelamento que cabe.</li>
+<li><b>Teto</b>: quanto você pode gastar por dia, semana e mês no dia a dia depois da compra, sem ficar abaixo da reserva.</li></ul></div>
 <div class="box"><div class="cb" style="gap:14px"><label>Valor (R$) <input id="sv" type="number" min="0" step="0.01" value="600" style="width:110px"></label>
 <label>Data da compra <input id="sd" type="date"></label>
 <label>Forma <select id="sf"><option value="debito">Débito ou Pix (sai no dia)</option><option value="cartao">Cartão à vista (sai na fatura)</option><option value="parcelado">Cartão parcelado</option></select></label>
@@ -42,7 +48,12 @@ td,th{padding:6px 8px;border-bottom:1px solid #eceff4;text-align:right;font-size
 <p class="sub">Saldo de caixa projetado por dia. A linha azul tem só o que já é conhecido; as outras descontam o gasto variável em três ritmos: o teto recomendado, a regra de três e a regressão.</p>
 <div class="box"><svg id="s" viewBox="0 0 900 300"></svg><div class="lg" id="lg"></div></div>
 <h2>Se eu seguir meu comportamento, o que acontece?</h2>
-<p class="sub">Cada linha é um ritmo de gasto variável por dia, aplicado do dia seguinte até o fim do período, sobre o que já é compromisso. O teto é o maior ritmo que não deixa o saldo abaixo da reserva; os outros dois são o seu histórico.</p>
+<p class="sub">Aqui a pergunta é: <b>se eu gastar assim no dia a dia, o saldo aguenta?</b> Cada linha é um jeito de gastar no dia a dia (o gasto variável), colocado em cima do que já está certo.</p>
+<div class="box ex"><b>Como ler</b>
+<ul><li><b>Compromissos</b> = o que já está certo ou esperado, sem contar o seu dia a dia: fatura do cartão e parcelas, gastos fixos que se repetem todo mês (assinaturas, contas), entradas esperadas (salário, por exemplo) e as decisões que você registrou (os R$ 5 mil e o Pix de R$ 140).</li>
+<li><b>Gasto variável</b> = o dia a dia: mercado, comida, transporte, lazer, tudo que não é fixo nem parcela.</li>
+<li><b>Ritmo habitual</b> = quanto você costuma gastar de variável por dia. Dois jeitos de estimar: a <b>média dos últimos 90 dias</b> (regra de três: total variável ÷ dias) ou a <b>tendência das últimas 12 semanas</b> (regressão: uma reta ajustada aos totais semanais e projetada para frente).</li>
+<li><b>Teto recomendado</b> = o maior gasto variável por dia que o saldo aguenta sem ficar abaixo da reserva.</li></ul></div>
 <div class="box"><table id="p"></table></div>
 <h2>Os 3 tipos de gasto, mês a mês</h2>
 <p class="sub">Recorrentes (se repetem todo mês), parcelas (compras parceladas) e variável (o resto). Cada célula mostra o valor e a parte do mês; quanto mais escura, maior o valor naquela linha. Clique em uma célula para ver o gasto de cada caixinha naquele tipo e mês. O último mês está incompleto.</p>
@@ -77,10 +88,11 @@ if(mi>14&&mi<n-1)s+=`<circle cx="${X(mi)}" cy="${Y(vals[mi])}" r="3.5" fill="${c
 s+=`<circle cx="${X(0)}" cy="${Y(D.serie.sem_variavel[dias[0]])}" r="3.5" fill="#1d2433"/><text x="${X(0)+6}" y="${Y(D.serie.sem_variavel[dias[0]])-8}" font-size="11" font-weight="600" stroke="#fff" stroke-width="3" paint-order="stroke" fill="#1d2433">${dt(dias[0])} ${fk(D.serie.sem_variavel[dias[0]])}</text>`;
 document.getElementById("s").innerHTML=s;
 document.getElementById("lg").innerHTML=Object.keys(D.serie).map(k=>`<span class="dot" style="background:${cor[k]}"></span>${nome[k]}`).join(" &nbsp; ")})();
-const CN={teto:"Gastar o teto recomendado",regra_de_tres:"Seguir a média dos últimos 90 dias (regra de três)",regressao:"Seguir a tendência das últimas 12 semanas (regressão)"};
-let rows="<tr><th class='l'>Cenário</th><th>gasto variável por dia</th><th>por semana</th><th>por mês</th><th>saldo em "+dt(D.fim)+"</th><th>menor saldo (dia)</th><th class='l'>resultado</th></tr>";
+const CN={teto:"Gastar o teto recomendado por dia",regra_de_tres:"Gastar como nos últimos 90 dias (regra de três)",regressao:"Gastar pela tendência das últimas 12 semanas (regressão)"};
+const eomIso=(()=>{const[y,m]=D.hoje.split("-").map(Number),u=new Date(Date.UTC(y,m,0)).toISOString().slice(0,10);return u>D.fim?D.fim:u})();
+let rows="<tr><th class='l'>Cenário</th><th>gasto variável por dia</th><th>por semana</th><th>por mês</th><th>saldo no fim do mês ("+dt(eomIso)+")</th><th>saldo em "+dt(D.fim)+"</th><th>menor saldo (dia)</th><th class='l'>resultado</th></tr>";
 for(const c of D.comportamento){const ok=!c.primeiro_dia_abaixo_da_reserva;
-rows+=`<tr><td class="l"><span class="dot" style="background:${cor[c.cenario]}"></span><b>${CN[c.cenario]}</b></td><td>${f(c.por_dia)}</td><td>${f(c.por_semana)}</td><td>${f(c.por_mes)}</td><td class="${c.saldo_final<0?"neg":""}">${f(c.saldo_final)}</td><td class="${c.menor_saldo<0?"neg":""}">${f(c.menor_saldo)} (${dt(c.dia_menor_saldo)})</td><td class="l" style="color:${ok?"#15803d":"#b91c1c"};font-weight:700">${ok?"cabe: o saldo não fica negativo":"fica negativo a partir de "+dt(c.primeiro_dia_abaixo_da_reserva)}</td></tr>`}
+rows+=`<tr><td class="l"><span class="dot" style="background:${cor[c.cenario]}"></span><b>${CN[c.cenario]}</b></td><td>${f(c.por_dia)}</td><td>${f(c.por_semana)}</td><td>${f(c.por_mes)}</td>${(()=>{const v=D.serie[c.cenario][eomIso];return `<td class="${v<0?"neg":""}">${f(v)}</td>`})()}<td class="${c.saldo_final<0?"neg":""}">${f(c.saldo_final)}</td><td class="${c.menor_saldo<0?"neg":""}">${f(c.menor_saldo)} (${dt(c.dia_menor_saldo)})</td><td class="l" style="color:${ok?"#15803d":"#b91c1c"};font-weight:700">${ok?"cabe: o saldo não fica negativo":"fica negativo a partir de "+dt(c.primeiro_dia_abaixo_da_reserva)}</td></tr>`}
 document.getElementById("p").innerHTML=rows;
 document.getElementById("e").innerHTML+=D.eventos.map(e=>`<tr><td>${dt(e.data)}</td><td class="l">${e.descricao}</td><td>${e.origem}</td><td style="color:${e.valor<0?"#b91c1c":"#15803d"}">${f(e.valor)}</td></tr>`).join("");
 {const en=D.eventos.filter(e=>e.valor>0).reduce((a,e)=>a+e.valor,0),sa=D.eventos.filter(e=>e.valor<0).reduce((a,e)=>a+e.valor,0),tl=`style="border-top:2px solid #1d2433;font-weight:700"`;
@@ -166,20 +178,21 @@ const o=saidas(d,forma,n),dentro=o.filter(([x])=>x<=dias[dias.length-1]),fora=o.
 const ks=["sem_variavel","regra_de_tres","regressao"].filter(k=>S0[k]),A={},B={};
 for(const k of ks){A[k]=calc(k,[],0);B[k]=calc(k,o,v)}
 const ok=B.sem_variavel.min>=res-0.005,aperta=ok&&["regra_de_tres","regressao"].some(k=>B[k]&&B[k].abaixo);
-const cls=!ok?"no":aperta?"ap":"ok",tx=!ok?"Não cabe":aperta?"Cabe nos compromissos, mas aperta no seu ritmo habitual":"Cabe";
+const cls=!ok?"no":aperta?"ap":"ok",tx=!ok?"Não cabe":aperta?"Cabe nos compromissos, mas aperta se você gastar como costuma no dia a dia":"Cabe";
 const t0=teto(A.sem_variavel.dep),t1=teto(B.sem_variavel.dep),vm=vmax(d,forma,n)*n;
+const tt=`<table style="margin-bottom:14px"><tr><th class="l">Teto de gasto variável</th><th>por dia</th><th>por semana</th><th>por mês</th></tr><tr><td class="l">Antes da compra</td><td>${f(t0)}</td><td>${f(7*t0)}</td><td>${f(30*t0)}</td></tr><tr><td class="l"><b>Depois da compra</b></td><td><b>${f(t1)}</b></td><td><b>${f(7*t1)}</b></td><td><b>${f(30*t1)}</b></td></tr></table>`;
 let rec=[];
 if(!ok){rec.push(`Nessa data e forma, o máximo que cabe é <b>R$ ${f(vm)}</b>.`);
 const di=dias.find(x=>x>=d&&cabe(x,forma,n,v));rec.push(di?`Primeira data em que essa compra cabe: <b>${dt(di)}</b>.`:`Essa compra não cabe em nenhuma data até ${dt(dias[dias.length-1])}.`);
 if(forma!=="debito"){let nn=null;for(let i=2;i<=12;i++)if(cabe(d,"parcelado",i,v)){nn=i;break}rec.push(nn?`No cartão, cabe parcelando em <b>${nn}x</b> (R$ ${f(v/nn)} por fatura).`:"Nem parcelando em até 12x ela cabe nessa data.")}
 else{let nn=null;for(let i=2;i<=12;i++)if(cabe(d,"parcelado",i,v)){nn=i;break}if(nn)rec.push(`No cartão, cabe parcelando em <b>${nn}x</b> (R$ ${f(v/nn)} por fatura).`)}}
-else{rec.push(`Depois dela, o teto cai de R$ ${f(t0)} para <b>R$ ${f(t1)} por dia</b>.`);
-if(aperta){const k=B.regra_de_tres&&B.regra_de_tres.abaixo?"regra_de_tres":"regressao";rec.push(`No ritmo habitual (${k==="regra_de_tres"?"regra de três":"regressão"}) o saldo fica negativo a partir de ${dt(B[k].abaixo)}${A[k].abaixo?`; sem a compra isso já aconteceria em ${dt(A[k].abaixo)}`:"; sem a compra isso não acontecia"}. Para não estourar, o gasto variável precisa ficar em até R$ ${f(t1)} por dia.`)}
-else rec.push("Mesmo no seu ritmo habitual de gasto o saldo não fica negativo.")}
+else{if(aperta){const k=B.regra_de_tres&&B.regra_de_tres.abaixo?"regra_de_tres":"regressao";rec.push(`Se você gastar no dia a dia como ${k==="regra_de_tres"?"nos últimos 90 dias":"na tendência das últimas 12 semanas"}, o saldo fica negativo a partir de ${dt(B[k].abaixo)}${A[k].abaixo?`; sem a compra isso já aconteceria em ${dt(A[k].abaixo)}`:"; sem a compra isso não acontecia"}. Para não estourar, o gasto variável precisa ficar dentro do teto abaixo.`)}
+else rec.push("Mesmo gastando no dia a dia como costuma, o saldo não fica negativo.")}
 if(fora)rec.push(`<span style="color:#5b6475">${fora} parcela(s) cai(em) depois de ${dt(dias[dias.length-1])} e não entram na conta.</span>`);
-const nm={sem_variavel:"Só compromissos",regra_de_tres:"Ritmo habitual (regra de três)",regressao:"Ritmo habitual (regressão)"};
-let tb=`<table><tr><th class="l">Cenário</th><th>menor saldo antes</th><th>menor saldo depois (dia)</th><th>saldo em ${dt(dias[dias.length-1])} depois</th><th class="l">fica abaixo da reserva</th></tr>`;
-for(const k of ks)tb+=`<tr><td class="l"><b>${nm[k]}</b></td><td class="${A[k].min<res?"neg":""}">${f(A[k].min)}</td><td class="${B[k].min<res?"neg":""}"><b>${f(B[k].min)}</b> (${dt(B[k].dmin)})</td><td class="${B[k].fim<res?"neg":""}">${f(B[k].fim)}</td><td class="l" style="color:${B[k].abaixo?"#b91c1c":"#15803d"};font-weight:700">${B[k].abaixo?"a partir de "+dt(B[k].abaixo):"não"}</td></tr>`;
+const nm={sem_variavel:"Só compromissos (sem gasto variável)",regra_de_tres:"Gastando como nos últimos 90 dias (regra de três)",regressao:"Gastando pela tendência das últimas 12 semanas (regressão)"};
+const eomS=(()=>{const[y,m]=D.hoje.split("-").map(Number),u=new Date(Date.UTC(y,m,0)).toISOString().slice(0,10);return u>dias[dias.length-1]?dias[dias.length-1]:u})(),ie=dias.indexOf(eomS);
+let tb=`<table><tr><th class="l">Cenário</th><th>menor saldo antes</th><th>menor saldo depois (dia)</th><th>saldo no fim do mês (${dt(eomS)}) depois</th><th>saldo em ${dt(dias[dias.length-1])} depois</th><th class="l">fica abaixo da reserva</th></tr>`;
+for(const k of ks)tb+=`<tr><td class="l"><b>${nm[k]}</b></td><td class="${A[k].min<res?"neg":""}">${f(A[k].min)}</td><td class="${B[k].min<res?"neg":""}"><b>${f(B[k].min)}</b> (${dt(B[k].dmin)})</td><td class="${B[k].dep[ie]<res?"neg":""}">${f(B[k].dep[ie])}<span class="sm">antes ${f(A[k].dep[ie])}</span></td><td class="${B[k].fim<res?"neg":""}">${f(B[k].fim)}<span class="sm">antes ${f(A[k].fim)}</span></td><td class="l" style="color:${B[k].abaixo?"#b91c1c":"#15803d"};font-weight:700">${B[k].abaixo?"a partir de "+dt(B[k].abaixo):"não"}</td></tr>`;
 tb+="</table>";
 const W=900,H=260,L=64,R=70,Tt=14,Bt=30,n2=dias.length,all=[...A.sem_variavel.dep,...B.sem_variavel.dep],mn=Math.min(0,...all)*1.05,mx=Math.max(...all)*1.05,X=i=>L+(W-L-R)*i/(n2-1),Y=x=>Tt+(H-Tt-Bt)*(1-(x-mn)/(mx-mn));
 const kk=x=>"R$ "+(Math.abs(x)>=1000?(x/1000).toFixed(1).replace(".",",")+"k":Math.round(x));let g="";
@@ -191,7 +204,7 @@ g+=ln(A.sem_variavel.dep,"#94a3b8",2)+ln(B.sem_variavel.dep,"#2563eb",2.6);
 const lab=(i,x,c,dy)=>`<circle cx="${X(i)}" cy="${Y(x)}" r="3.5" fill="${c}"/><text x="${X(i)}" y="${Y(x)+dy}" text-anchor="middle" font-size="11" font-weight="700" fill="${c}" stroke="#fff" stroke-width="3" paint-order="stroke">${kk(x)} (${dt(dias[i])})</text>`;
 g+=lab(B.sem_variavel.dep.indexOf(B.sem_variavel.min),B.sem_variavel.min,"#2563eb",16);
 g+=`<text x="${W-R+6}" y="${Y(A.sem_variavel.fim)+4}" font-size="11" font-weight="700" fill="#64748b">${kk(A.sem_variavel.fim)}</text><text x="${W-R+6}" y="${Y(B.sem_variavel.fim)+4}" font-size="11" font-weight="700" fill="#2563eb">${kk(B.sem_variavel.fim)}</text>`;
-el.innerHTML=`<span class="vd ${cls}">${tx}</span><ul style="margin:4px 0 10px 18px;padding:0">${rec.map(r=>`<li style="margin:3px 0">${r}</li>`).join("")}</ul>${tb}<svg viewBox="0 0 ${W} ${H}" style="margin-top:10px">${g}</svg><div class="lg"><span class="dot" style="background:#94a3b8"></span>sem a compra &nbsp; <span class="dot" style="background:#2563eb"></span>com a compra (só compromissos) &nbsp; linha tracejada: reserva</div>`}
+el.innerHTML=`<span class="vd ${cls}">${tx}</span><ul style="margin:4px 0 10px 18px;padding:0">${rec.map(r=>`<li style="margin:3px 0">${r}</li>`).join("")}</ul>${ok?tt:""}${tb}<svg viewBox="0 0 ${W} ${H}" style="margin-top:10px">${g}</svg><div class="lg"><span class="dot" style="background:#94a3b8"></span>sem a compra &nbsp; <span class="dot" style="background:#2563eb"></span>com a compra (só compromissos) &nbsp; linha tracejada: reserva</div>`}
 [sv,sd,sf,sn].forEach(e=>e.oninput=desenha);desenha()})();
 const df=D.definicoes_usadas;
 document.getElementById("d").innerHTML="<table>"+Object.entries(df.natureza_das_caixinhas).map(([k,v])=>`<tr><td>${k}</td><td class="l">${v}</td></tr>`).join("")+`<tr><td>Reserva mínima</td><td class="l">R$ ${f(df.reserva_minima)}</td></tr><tr><td>Janelas</td><td class="l">regra de três: ${df.janelas.regra_de_tres_dias} dias · regressão: ${df.janelas.regressao_semanas} semanas</td></tr><tr><td>Cartão</td><td class="l">fecha dia ${df.cartao.fechamento}, pago dia ${df.cartao.pagamento}</td></tr></table>`;
