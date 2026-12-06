@@ -8,13 +8,13 @@
 td,th{padding:6px 8px;border-bottom:1px solid #eceff4;text-align:right;font-size:14px}th:first-child,td:first-child,.l{text-align:left}th{color:#5b6475;font-weight:600}
 .warn{background:#fff7e6;border:1px solid #f0d9a8;border-radius:10px;padding:10px 16px;margin-top:12px}svg{width:100%;height:auto;display:block}.lg{font-size:13px;color:#5b6475;margin-top:6px}
 .cb{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0 10px}.cb button,.cb label{font:inherit;font-size:14px}
-.cb button{border:1px solid #cbd2dd;background:#fff;border-radius:8px;padding:6px 12px;cursor:pointer}.cb button:disabled{opacity:.4;cursor:default}
-.cb .mt{font-size:18px;font-weight:700;min-width:150px;text-align:center}.cb label{margin-left:8px;color:#1d2433}
-.cg{display:grid;grid-template-columns:repeat(7,minmax(96px,1fr));gap:4px;min-width:700px}.ch{font-size:12px;color:#5b6475;text-align:center;font-weight:600}
-.cd{background:#fff;border:1px solid #e1e5ec;border-radius:8px;min-height:104px;padding:4px 5px;cursor:pointer;font-size:11px;line-height:1.35;overflow:hidden}
+.cb button{border:1px solid #94a3b8;background:#fff;color:#1d2433;-webkit-text-fill-color:#1d2433;border-radius:8px;padding:8px 14px;cursor:pointer;font-weight:600;font-size:15px}.cb button:disabled{opacity:.35;cursor:default}.cb button.on{background:#1d2433;color:#fff;-webkit-text-fill-color:#fff;border-color:#1d2433}
+.cb .mt{font-size:20px;font-weight:700;min-width:170px;text-align:center;color:#1d2433}.sg button{border:1px solid #94a3b8;background:#fff;color:#1d2433;-webkit-text-fill-color:#1d2433;border-radius:8px;padding:8px 14px;cursor:pointer;font-weight:600;font-size:14px}.sg button.on{background:#1d2433;color:#fff;-webkit-text-fill-color:#fff;border-color:#1d2433}.sg{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px}
+.cg{display:grid;grid-template-columns:repeat(7,minmax(118px,1fr));gap:5px;min-width:840px}.ch{font-size:13px;color:#5b6475;text-align:center;font-weight:600}
+.cd{background:#fff;border:1px solid #e1e5ec;border-radius:8px;min-height:128px;padding:6px 7px;cursor:pointer;font-size:13px;line-height:1.45;overflow:hidden}
 .cd.vz{background:transparent;border:0;cursor:default}.cd.ps{background:#f1f3f7;color:#9aa3b2;cursor:default}.cd.sel{outline:2px solid #2563eb}.cd.hj{border-color:#1d2433}
-.cd .n{display:flex;justify-content:space-between;font-size:12px}.cd .n b{font-size:13px}.neg{color:#b91c1c;font-weight:700}
-.ck{display:block;white-space:nowrap;font-weight:600}.e{color:#15803d}.fx{color:#2563eb}.pc{color:#c2410c}.ct{color:#a16207}.dc{color:#1d2433}.vr{color:#7c3aed}
+.cd .n{display:flex;justify-content:space-between;font-size:14px;margin-bottom:2px}.cd .n b{font-size:15px}.neg{color:#b91c1c;font-weight:700}
+.ck{display:block;white-space:nowrap;font-weight:700;font-size:12.5px}.e{color:#15803d}.fx{color:#2563eb}.pc{color:#c2410c}.ct{color:#a16207}.dc{color:#1d2433}.vr{color:#7c3aed}
 .rs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:0 0 10px}.rs div{background:#f6f7f9;border-radius:8px;padding:6px 10px;font-size:13px}.rs b{display:block;font-size:16px}
 #dt table{margin-top:6px}#dt .sb td{padding-left:24px;color:#5b6475;font-size:13px}
 .dot{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:middle}</style></head><body><div class="w">
@@ -23,8 +23,8 @@ td,th{padding:6px 8px;border-bottom:1px solid #eceff4;text-align:right;font-size
 <div class="k" id="k"></div>
 <h2>Calendário dia a dia</h2>
 <p class="sub">Use as setas para avançar os meses. Em cada dia: saldo projetado, entradas, gastos fixos, parcelas, fatura do cartão e gasto variável estimado. Clique em um dia para ver cada item.</p>
-<div class="box"><div class="cb"><button id="cp">&larr; mês anterior</button><span class="mt" id="cm"></span><button id="cn">próximo mês &rarr;</button>
-<label><input type="radio" name="cs" value="sem_variavel" checked> saldo sem gasto variável</label><label><input type="radio" name="cs" value="regra_de_tres"> com variável (regra de três)</label><label><input type="radio" name="cs" value="regressao"> com variável (regressão)</label></div>
+<div class="box"><div class="cb"><button id="cp">&larr; mês anterior</button><span class="mt" id="cm"></span><button id="cn">próximo mês &rarr;</button></div>
+<div class="sg" id="sg"><button class="on" data-c="sem_variavel">saldo sem gasto variável</button><button data-c="regra_de_tres">com variável (regra de três)</button><button data-c="regressao">com variável (regressão)</button></div>
 <div class="rs" id="cr"></div><div style="overflow-x:auto"><div class="cg" id="cg"></div></div>
 <div class="lg"><span class="e">■</span> entrada &nbsp; <span class="fx">■</span> gasto fixo &nbsp; <span class="pc">■</span> parcelas na fatura &nbsp; <span class="ct">■</span> compras no cartão (fatura) &nbsp; <span class="dc">■</span> decisão sua &nbsp; <span class="vr">■</span> gasto variável estimado</div>
 <div id="dt" style="margin-top:12px"></div></div>
@@ -93,7 +93,7 @@ const kk=v=>{const a=Math.abs(v);return (v<0?"−":"+")+(a>=1000?(a/1000).toFixe
 const sk=v=>(v<0?"−":"")+(Math.abs(v)>=1000?(Math.abs(v)/1000).toFixed(1).replace(".",",")+"k":Math.round(Math.abs(v)));
 const MN=["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
 const hj=D.hoje,fim=D.fim;let [y,m]=hj.split("-").map(Number);const y0=y,m0=m,[y1,m1]=fim.split("-").map(Number);let sel=null;
-const cen=()=>document.querySelector('input[name=cs]:checked').value;
+let cenV='sem_variavel';const cen=()=>cenV;
 const nomeC={sem_variavel:"sem gasto variável",regra_de_tres:"com variável (regra de três)",regressao:"com variável (regressão)"};
 const TL={entrada:"Entrada",fixo:"Gasto fixo",decisao:"Decisão sua",fatura:"Fatura do cartão",parcela:"Parcela"};
 function soma(it){const r={e:0,fx:0,pc:0,ct:0,dc:0};for(const i of it){if(i.tipo=="entrada")r.e+=i.valor;else if(i.tipo=="fixo")r.fx+=i.valor;else if(i.tipo=="fatura"){r.pc+=i.parcelas;r.ct+=i.compras}else if(i.tipo=="parcela")r.pc+=i.valor;else r.dc+=i.valor}return r}
@@ -122,7 +122,7 @@ for(const q of i.detalhe)h+=`<tr class="sb"><td class="l">${esc(q.descricao)}</t
 for(const k of ["regra_de_tres","regressao"])if(x.variavel[k]!=null)h+=`<tr><td class="l vr">Gasto variável estimado (${k=="regra_de_tres"?"regra de três":"regressão"})</td><td class="l">Estimativa</td><td>${f(-x.variavel[k])}</td></tr>`;
 h+="</table><p class='sub'>Saldo no fim do dia: "+Object.keys(x.saldo).map(k=>`${nomeC[k]}: <b class="${x.saldo[k]<0?"neg":""}">R$ ${f(x.saldo[k])}</b>`).join(" · ")+"</p>";el.innerHTML=h}
 document.getElementById("cp").onclick=()=>{m--;if(m<1){m=12;y--}desenha()};document.getElementById("cn").onclick=()=>{m++;if(m>12){m=1;y++}desenha()};
-document.querySelectorAll("input[name=cs]").forEach(e=>e.onchange=()=>{desenha();detalhe()});desenha()})();
+document.querySelectorAll("#sg button").forEach(b=>b.onclick=()=>{cenV=b.dataset.c;document.querySelectorAll("#sg button").forEach(x=>x.classList.toggle("on",x===b));desenha();detalhe()});desenha()})();
 const df=D.definicoes_usadas;
 document.getElementById("d").innerHTML="<table>"+Object.entries(df.natureza_das_caixinhas).map(([k,v])=>`<tr><td>${k}</td><td class="l">${v}</td></tr>`).join("")+`<tr><td>Reserva mínima</td><td class="l">R$ ${f(df.reserva_minima)}</td></tr><tr><td>Janelas</td><td class="l">regra de três: ${df.janelas.regra_de_tres_dias} dias · regressão: ${df.janelas.regressao_semanas} semanas</td></tr><tr><td>Cartão</td><td class="l">fecha dia ${df.cartao.fechamento}, pago dia ${df.cartao.pagamento}</td></tr></table>`;
 document.getElementById("w").innerHTML=D.avisos.map(a=>`<div class="warn">${a}</div>`).join("");
