@@ -7,10 +7,27 @@
 .box{background:#fff;border:1px solid #e1e5ec;border-radius:10px;padding:14px 16px;overflow-x:auto}table{border-collapse:collapse;width:100%}
 td,th{padding:6px 8px;border-bottom:1px solid #eceff4;text-align:right;font-size:14px}th:first-child,td:first-child,.l{text-align:left}th{color:#5b6475;font-weight:600}
 .warn{background:#fff7e6;border:1px solid #f0d9a8;border-radius:10px;padding:10px 16px;margin-top:12px}svg{width:100%;height:auto;display:block}.lg{font-size:13px;color:#5b6475;margin-top:6px}
+.cb{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0 10px}.cb button,.cb label{font:inherit;font-size:14px}
+.cb button{border:1px solid #cbd2dd;background:#fff;border-radius:8px;padding:6px 12px;cursor:pointer}.cb button:disabled{opacity:.4;cursor:default}
+.cb .mt{font-size:18px;font-weight:700;min-width:150px;text-align:center}.cb label{margin-left:8px;color:#1d2433}
+.cg{display:grid;grid-template-columns:repeat(7,minmax(96px,1fr));gap:4px;min-width:700px}.ch{font-size:12px;color:#5b6475;text-align:center;font-weight:600}
+.cd{background:#fff;border:1px solid #e1e5ec;border-radius:8px;min-height:104px;padding:4px 5px;cursor:pointer;font-size:11px;line-height:1.35;overflow:hidden}
+.cd.vz{background:transparent;border:0;cursor:default}.cd.ps{background:#f1f3f7;color:#9aa3b2;cursor:default}.cd.sel{outline:2px solid #2563eb}.cd.hj{border-color:#1d2433}
+.cd .n{display:flex;justify-content:space-between;font-size:12px}.cd .n b{font-size:13px}.neg{color:#b91c1c;font-weight:700}
+.ck{display:block;white-space:nowrap;font-weight:600}.e{color:#15803d}.fx{color:#2563eb}.pc{color:#c2410c}.ct{color:#a16207}.dc{color:#1d2433}.vr{color:#7c3aed}
+.rs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:0 0 10px}.rs div{background:#f6f7f9;border-radius:8px;padding:6px 10px;font-size:13px}.rs b{display:block;font-size:16px}
+#dt table{margin-top:6px}#dt .sb td{padding-left:24px;color:#5b6475;font-size:13px}
 .dot{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:middle}</style></head><body><div class="w">
 <h1>Forecast de caixa</h1>
 <p class="sub" id="sub"></p>
 <div class="k" id="k"></div>
+<h2>Calendário dia a dia</h2>
+<p class="sub">Use as setas para avançar os meses. Em cada dia: saldo projetado, entradas, gastos fixos, parcelas, fatura do cartão e gasto variável estimado. Clique em um dia para ver cada item.</p>
+<div class="box"><div class="cb"><button id="cp">&larr; mês anterior</button><span class="mt" id="cm"></span><button id="cn">próximo mês &rarr;</button>
+<label><input type="radio" name="cs" value="sem_variavel" checked> saldo sem gasto variável</label><label><input type="radio" name="cs" value="regra_de_tres"> com variável (regra de três)</label><label><input type="radio" name="cs" value="regressao"> com variável (regressão)</label></div>
+<div class="rs" id="cr"></div><div style="overflow-x:auto"><div class="cg" id="cg"></div></div>
+<div class="lg"><span class="e">■</span> entrada &nbsp; <span class="fx">■</span> gasto fixo &nbsp; <span class="pc">■</span> parcelas na fatura &nbsp; <span class="ct">■</span> compras no cartão (fatura) &nbsp; <span class="dc">■</span> decisão sua &nbsp; <span class="vr">■</span> gasto variável estimado</div>
+<div id="dt" style="margin-top:12px"></div></div>
 <h2>O saldo fica positivo nos próximos dias?</h2>
 <p class="sub">Saldo de caixa projetado por dia. A linha azul tem só o que já é conhecido; as outras descontam o seu gasto variável habitual, pelas duas formas de estimar.</p>
 <div class="box"><svg id="s" viewBox="0 0 900 300"></svg><div class="lg" id="lg"></div></div>
@@ -70,6 +87,42 @@ let r="<tr><th class='l'>Maiores itens</th>"+ms.map(m=>`<th>${lm(m)}</th>`).join
 for(const g of ["Recorrentes","Parcelas"]){r+=`<tr><td class="l" colspan="${ms.length+1}" style="background:#f6f7f9"><b>${g}</b></td></tr>`;
 for(const x of G.maiores[g])r+=`<tr><td class="l">${x.item}</td>`+ms.map(m=>`<td>${x.meses[m]?f(x.meses[m]):"-"}</td>`).join("")+"</tr>"}
 document.getElementById("mi").innerHTML=r})();
+(function(){const C=D.calendario;if(!C)return;
+const esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;");
+const kk=v=>{const a=Math.abs(v);return (v<0?"−":"+")+(a>=1000?(a/1000).toFixed(1).replace(".",",")+"k":Math.round(a))};
+const sk=v=>(v<0?"−":"")+(Math.abs(v)>=1000?(Math.abs(v)/1000).toFixed(1).replace(".",",")+"k":Math.round(Math.abs(v)));
+const MN=["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
+const hj=D.hoje,fim=D.fim;let [y,m]=hj.split("-").map(Number);const y0=y,m0=m,[y1,m1]=fim.split("-").map(Number);let sel=null;
+const cen=()=>document.querySelector('input[name=cs]:checked').value;
+const nomeC={sem_variavel:"sem gasto variável",regra_de_tres:"com variável (regra de três)",regressao:"com variável (regressão)"};
+const TL={entrada:"Entrada",fixo:"Gasto fixo",decisao:"Decisão sua",fatura:"Fatura do cartão",parcela:"Parcela"};
+function soma(it){const r={e:0,fx:0,pc:0,ct:0,dc:0};for(const i of it){if(i.tipo=="entrada")r.e+=i.valor;else if(i.tipo=="fixo")r.fx+=i.valor;else if(i.tipo=="fatura"){r.pc+=i.parcelas;r.ct+=i.compras}else if(i.tipo=="parcela")r.pc+=i.valor;else r.dc+=i.valor}return r}
+function desenha(){const c=cen(),dm=new Date(y,m,0).getDate(),ini=new Date(y,m-1,1).getDay();
+document.getElementById("cm").textContent=MN[m-1]+" de "+y;
+document.getElementById("cp").disabled=(y==y0&&m==m0);document.getElementById("cn").disabled=(y==y1&&m==m1);
+let g=["dom","seg","ter","qua","qui","sex","sáb"].map(x=>`<div class="ch">${x}</div>`).join("");for(let i=0;i<ini;i++)g+='<div class="cd vz"></div>';
+const T={e:0,fx:0,pc:0,ct:0,dc:0,v:0};let ult=null;
+for(let d=1;d<=dm;d++){const iso=`${y}-${String(m).padStart(2,"0")}-${String(d).padStart(2,"0")}`,x=C[iso];
+if(!x){g+=`<div class="cd ps"><div class="n"><b>${d}</b>${iso==hj?"<span>hoje</span>":""}</div></div>`;continue}
+const s=soma(x.itens),v=c=="sem_variavel"?0:(x.variavel[c]||0);for(const k in s)T[k]+=s[k];T.v+=v;ult=x.saldo[c];
+const sd=x.saldo[c];let ch="";
+if(s.e)ch+=`<span class="ck e">${kk(s.e)} entrada</span>`;if(s.fx)ch+=`<span class="ck fx">${kk(s.fx)} fixo</span>`;
+if(s.pc)ch+=`<span class="ck pc">${kk(s.pc)} parcelas</span>`;if(s.ct)ch+=`<span class="ck ct">${kk(s.ct)} cartão</span>`;
+if(s.dc)ch+=`<span class="ck dc">${kk(s.dc)} decisão</span>`;if(v)ch+=`<span class="ck vr">${kk(-v)} variável</span>`;
+g+=`<div class="cd${sel==iso?" sel":""}" data-d="${iso}"><div class="n"><b>${d}</b><span class="${sd<0?"neg":""}">${sk(sd)}</span></div>${ch}</div>`}
+document.getElementById("cg").innerHTML=g;
+document.getElementById("cr").innerHTML=[["Entradas",T.e,"e"],["Gastos fixos",T.fx,"fx"],["Parcelas na fatura",T.pc,"pc"],["Compras no cartão",T.ct,"ct"],["Decisões suas",T.dc,"dc"]].map(([n,v,k])=>`<div><span class="${k}">${n}</span><b>R$ ${f(v)}</b></div>`).join("")+(c!="sem_variavel"?`<div><span class="vr">Variável estimado</span><b>R$ ${f(-T.v)}</b></div>`:"")+(ult!==null?`<div><span>Saldo no fim do mês</span><b class="${ult<0?"neg":""}">R$ ${f(ult)}</b></div>`:"");
+document.querySelectorAll("#cg .cd[data-d]").forEach(e=>e.onclick=()=>{sel=e.dataset.d;desenha();detalhe()});}
+function detalhe(){const el=document.getElementById("dt");if(!sel||!C[sel]){el.innerHTML="";return}
+const x=C[sel],c=cen();let h=`<b>${dt(sel)}/${sel.slice(0,4)}</b><table><tr><th class="l">Item</th><th class="l">Tipo</th><th>Valor (R$)</th></tr>`;
+if(!x.itens.length)h+='<tr><td class="l" colspan="3">Nenhum compromisso ou entrada conhecido neste dia.</td></tr>';
+for(const i of x.itens){h+=`<tr><td class="l">${esc(i.descricao)}</td><td class="l">${TL[i.tipo]}</td><td style="color:${i.valor<0?"#b91c1c":"#15803d"}">${f(i.valor)}</td></tr>`;
+if(i.tipo=="fatura"){h+=`<tr class="sb"><td class="l pc">parcelas na fatura</td><td></td><td>${f(i.parcelas)}</td></tr><tr class="sb"><td class="l ct">compras no cartão até o fechamento</td><td></td><td>${f(i.compras)}</td></tr>`;
+for(const q of i.detalhe)h+=`<tr class="sb"><td class="l">${esc(q.descricao)}</td><td class="l">${q.tipo=="parcela"?"parcela":"compra"}</td><td>${f(q.valor)}</td></tr>`}}
+for(const k of ["regra_de_tres","regressao"])if(x.variavel[k]!=null)h+=`<tr><td class="l vr">Gasto variável estimado (${k=="regra_de_tres"?"regra de três":"regressão"})</td><td class="l">Estimativa</td><td>${f(-x.variavel[k])}</td></tr>`;
+h+="</table><p class='sub'>Saldo no fim do dia: "+Object.keys(x.saldo).map(k=>`${nomeC[k]}: <b class="${x.saldo[k]<0?"neg":""}">R$ ${f(x.saldo[k])}</b>`).join(" · ")+"</p>";el.innerHTML=h}
+document.getElementById("cp").onclick=()=>{m--;if(m<1){m=12;y--}desenha()};document.getElementById("cn").onclick=()=>{m++;if(m>12){m=1;y++}desenha()};
+document.querySelectorAll("input[name=cs]").forEach(e=>e.onchange=()=>{desenha();detalhe()});desenha()})();
 const df=D.definicoes_usadas;
 document.getElementById("d").innerHTML="<table>"+Object.entries(df.natureza_das_caixinhas).map(([k,v])=>`<tr><td>${k}</td><td class="l">${v}</td></tr>`).join("")+`<tr><td>Reserva mínima</td><td class="l">R$ ${f(df.reserva_minima)}</td></tr><tr><td>Janelas</td><td class="l">regra de três: ${df.janelas.regra_de_tres_dias} dias · regressão: ${df.janelas.regressao_semanas} semanas</td></tr><tr><td>Cartão</td><td class="l">fecha dia ${df.cartao.fechamento}, pago dia ${df.cartao.pagamento}</td></tr></table>`;
 document.getElementById("w").innerHTML=D.avisos.map(a=>`<div class="warn">${a}</div>`).join("");

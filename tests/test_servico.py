@@ -68,6 +68,18 @@ def test_saldo_usa_so_o_snapshot_mais_recente_de_cada_conta():
     assert calcular(d, HOJE)["saldo_caixa"] == base
 
 
+def test_calendario_bate_com_os_eventos_e_a_fatura_fecha_a_conta():
+    r = calcular(dados_ficticios(), HOJE, serie=True)
+    cal = r["calendario"]
+    itens = [i for dia in cal.values() for i in dia["itens"]]
+    assert round(sum(i["valor"] for i in itens), 2) == round(sum(e["valor"] for e in r["eventos"]), 2)
+    for i in itens:
+        if i["tipo"] == "fatura":
+            assert round(i["parcelas"] + i["compras"], 2) == i["valor"]
+    ultimo = max(cal)
+    assert cal[ultimo]["saldo"]["sem_variavel"] == r["saldo_final"]
+
+
 def test_calculo_completo_sobre_dados_ficticios():
     r = calcular(dados_ficticios(), HOJE)
     assert r["saldo_caixa"] == 5000.0 and not r["recorte_de_gasto"]

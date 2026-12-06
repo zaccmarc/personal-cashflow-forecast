@@ -8,6 +8,7 @@ import json
 from datetime import date, timedelta
 from pathlib import Path
 from .cartao import fatura_aberta
+from . import calendario as _cal
 from .decisoes import ler_premissas, ler_decisoes, naturezas, ids_ignorados, eventos_decididos, recorrentes_manuais
 from .filtro import Filtro
 from .modelos import Transacao, Compromisso
@@ -170,6 +171,10 @@ def calcular(dados: dict, hoje: date, filtro: Filtro | None = None, eventos_extr
     saida["semanas"] = _grupo(dias, hoje, todos, proj.saldo_por_dia, fim)
     if serie:
         saida["serie"] = {k: {x.isoformat(): v for x, v in s.items()} for k, s in series.items()}
+        vd = {"regra_de_tres": {x: r3["estimado_dia"] for x in dias}}
+        if rg:
+            vd["regressao"] = rg["por_dia"]
+        saida["calendario"] = _cal.montar(hoje, fim, todos, series, vd, cartao, int(prem["cartao_dia_fechamento"]))
     for s in sobra.values():
         s["dia_critico"] = s["dia_critico"].isoformat() if s["dia_critico"] else None
     saida["teto_sem_gasto_variavel"]["dia_critico"] = saida["teto_sem_gasto_variavel"]["dia_critico"].isoformat() \
