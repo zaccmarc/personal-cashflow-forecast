@@ -53,10 +53,10 @@ def test_quitacao_sem_dia_vira_aviso_e_com_dia_vira_evento():
 
 
 def test_recorrente_declarado_gera_um_evento_por_mes():
-    d = {"id": "r", "tipo": "recorrente_manual", "alvo": "pix mensal", "ativa": "SIM",
-         "valor_json": '{"descricao":"pix mensal","valor":-140,"dia":28}'}
+    d = {"id": "r", "tipo": "recorrente_manual", "alvo": "assinatura mensal", "ativa": "SIM",
+         "valor_json": '{"descricao":"assinatura mensal","valor":-85,"dia":12}'}
     ev, av = eventos_decididos(ler_decisoes([d]), date(2026, 12, 5), date(2027, 2, 4))
-    assert [(e.data, e.valor) for e in ev] == [(date(2026, 12, 28), -140.0), (date(2027, 1, 28), -140.0)] and av == []
+    assert [(e.data, e.valor) for e in ev] == [(date(2026, 12, 12), -85.0), (date(2027, 1, 12), -85.0)] and av == []
     assert eventos_decididos(ler_decisoes([d]))[0] == []   # sem período, nada é gerado
 
 

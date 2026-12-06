@@ -29,7 +29,7 @@ Quem lê e escreve a planilha é o Claude, pelo conector do Google Sheets. O pro
 Sem Claude, os comandos funcionam sobre arquivos exportados da planilha:
 ```
 python3 -m forecast.tools posso-gastar --dados dados
-python3 -m forecast.tools cenario --pagar 5000 --dia 2026-12-09 --dados dados
+python3 -m forecast.tools cenario --pagar 1500 --dia 2026-12-09 --dados dados
 python3 -m forecast.dashboard --dados dados --saida dashboard.html
 ```
 
