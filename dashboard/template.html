@@ -38,7 +38,6 @@ td,th{padding:6px 8px;border-bottom:1px solid #eceff4;text-align:right;font-size
 <h2>Os 3 tipos de gasto, mês a mês</h2>
 <p class="sub">Recorrentes (se repetem todo mês), parcelas (compras parceladas) e variável (o resto). Cada célula mostra o valor e a parte do mês; quanto mais escura, maior o valor naquela linha. Clique em uma célula para ver o gasto de cada caixinha naquele tipo e mês. O último mês está incompleto.</p>
 <div class="box"><table id="ct" class="hm"></table><div id="cx" style="margin-top:12px"></div></div>
-<div class="box" style="margin-top:12px"><table id="mi"></table></div>
 <h2>O que entra e o que sai da conta?</h2><div class="box"><table id="e"><tr><th>Data</th><th class="l">Evento</th><th>Origem</th><th>Valor (R$)</th></tr></table></div>
 <h2>Em que as caixinhas gastaram?</h2><p class="sub">Débitos e cartão, sem pagamento de fatura nem transferência entre contas.</p>
 <div class="box"><table id="m"></table></div>
@@ -96,11 +95,8 @@ const it=(P[c]||{itens:[]}).itens.slice(0,3).map(x=>esc(x.descricao)+" ("+f(x.va
 r+=`<tr><td class="l"><b>${esc(c)}</b></td><td>${f(v)}</td><td>${tt?Math.round(100*v/tt):0}%</td><td>${f(md)}</td><td style="font-weight:700;color:${df>1?"#b91c1c":df<-1?"#15803d":"#5b6475"}">${df>0?"+":""}${f(df)}</td><td class="l" style="font-size:13px">${it||"-"}</td></tr>`}
 return r+"</table><p class='sub'>Diferença: vermelho = gastou mais que a média daquela caixinha nos outros meses fechados; verde = menos. A caixinha vem da categoria do AUVP.</p>"}
 const esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;");
-document.querySelectorAll("#ct td[data-t]").forEach(c=>c.onclick=()=>{document.querySelectorAll("#ct td.sl").forEach(x=>x.classList.remove("sl"));c.classList.add("sl");document.getElementById("cx").innerHTML=porCx(c.dataset.t,c.dataset.m)});
-let r="<tr><th class='l'>Maiores itens</th>"+ms.map(m=>`<th>${lm(m)}</th>`).join("")+"</tr>";
-for(const g of ["Recorrentes","Parcelas"]){r+=`<tr><td class="l" colspan="${ms.length+1}" style="background:#f6f7f9"><b>${g}</b></td></tr>`;
-for(const x of G.maiores[g])r+=`<tr><td class="l">${x.item}</td>`+ms.map(m=>`<td>${x.meses[m]?f(x.meses[m]):"-"}</td>`).join("")+"</tr>"}
-document.getElementById("mi").innerHTML=r})();
+document.querySelectorAll("#ct td[data-t]").forEach(c=>c.onclick=()=>{document.querySelectorAll("#ct td.sl").forEach(x=>x.classList.remove("sl"));c.classList.add("sl");document.getElementById("cx").innerHTML=porCx(c.dataset.t,c.dataset.m)});})();
+
 (function(){const C=D.calendario;if(!C)return;
 const esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;");
 const kk=v=>{const a=Math.abs(v);return (v<0?"−":"+")+(a>=1000?(a/1000).toFixed(1).replace(".",",")+"k":Math.round(a))};

@@ -51,7 +51,6 @@ def gasto_por_tipo(dados: dict, hoje: date, meses: int = 6) -> dict:
     ms = sorted(ms)
     tipos = ("Recorrentes", "Parcelas", "Variável")
     tot = {k: {g: 0.0 for g in tipos} for k in ms}
-    itens = {g: defaultdict(lambda: defaultdict(float)) for g in ("Recorrentes", "Parcelas")}
     cx = {g: {k: defaultdict(lambda: {"total": 0.0, "itens": defaultdict(float)}) for k in ms} for g in (*tipos, "Todos")}
     for l, t in pares:
         k = f"{t.data.year}-{t.data.month:02d}"
@@ -59,21 +58,17 @@ def gasto_por_tipo(dados: dict, hoje: date, meses: int = 6) -> dict:
             continue
         g = "Parcelas" if e_parcela(t.descricao) else "Recorrentes" if chave_descricao(t.descricao) in chaves_rec else "Variável"
         tot[k][g] += -t.valor
-        if g in itens:
-            itens[g][chave_descricao(t.descricao)][k] += -t.valor
         c = nome_cx.get(str(l.get("caixinha_id") or ""), "Sem caixinha")
         for gg in (g, "Todos"):
             e = cx[gg][k][c]
             e["total"] += -t.valor
             e["itens"][t.descricao] += -t.valor
-    top = {g: sorted(({"item": i, "meses": {k: round(v.get(k, 0.0), 2) for k in ms}} for i, v in d.items()),
-                     key=lambda x: -sum(x["meses"].values()))[:6] for g, d in itens.items()}
     caixinhas = {g: {k: {c: {"total": round(e["total"], 2),
                              "itens": [{"descricao": d, "valor": round(v, 2)} for d, v in
                                        sorted(e["itens"].items(), key=lambda x: -x[1])[:6]],
                              "n_itens": len(e["itens"])} for c, e in sorted(por.items(), key=lambda x: -x[1]["total"])}
                      for k, por in meses_.items()} for g, meses_ in cx.items()}
-    return {"meses": ms, "totais": {k: {g: round(v, 2) for g, v in d.items()} for k, d in tot.items()}, "maiores": top,
+    return {"meses": ms, "totais": {k: {g: round(v, 2) for g, v in d.items()} for k, d in tot.items()},
             "caixinhas": caixinhas, "mes_parcial": f"{hoje.year}-{hoje.month:02d}"}
 
 
