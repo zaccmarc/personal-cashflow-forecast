@@ -8,7 +8,7 @@ import json
 from datetime import date, timedelta
 from pathlib import Path
 from .cartao import fatura_aberta
-from .decisoes import ler_premissas, ler_decisoes, naturezas, ids_ignorados, eventos_decididos
+from .decisoes import ler_premissas, ler_decisoes, naturezas, ids_ignorados, eventos_decididos, recorrentes_manuais
 from .filtro import Filtro
 from .modelos import Transacao, Compromisso
 from .normalizacao import chave_descricao
@@ -83,7 +83,7 @@ def calcular(dados: dict, hoje: date, filtro: Filtro | None = None, eventos_extr
     if (hoje - historico_ini).days < 150:
         avisos.append(f"Histórico de {(hoje - historico_ini).days} dias na planilha: recorrentes e regressão ficam fracos. "
                       "O ideal é pelo menos 6 meses.")
-    eventos_dec, av = eventos_decididos(dec)
+    eventos_dec, av = eventos_decididos(dec, hoje, fim)
     avisos += av
     extra = (eventos_dec if not recorte else []) + list(eventos_extra or [])
 
@@ -97,7 +97,10 @@ def calcular(dados: dict, hoje: date, filtro: Filtro | None = None, eventos_extr
     chaves_rec = {r.descricao for r in rec_saidas}
 
     # variável: sempre sobre o que o filtro deixou passar
-    sv = serie_variavel(calc, nat, bool(prem["sem_caixinha_e_variavel"]), chaves_rec, hoje, chave_descricao)
+    manuais = [(chave_descricao(r["descricao"]), r["valor"]) for r in recorrentes_manuais(dec)]
+    calc_var = [l for l in calc if not any(chave_descricao(l["descricao"]) == k and abs(float(l["valor"]) - v) <= 0.5
+                                           for k, v in manuais)]   # já contado como recorrente declarado
+    sv = serie_variavel(calc_var, nat, bool(prem["sem_caixinha_e_variavel"]), chaves_rec, hoje, chave_descricao)
     horizonte = (fim - hoje).days
     r3 = regra_de_tres(sv, hoje, int(prem["janela_regra_de_tres_dias"]), historico_ini)
     rg = regressao(sv, hoje, int(prem["janela_regressao_semanas"]), historico_ini, horizonte)
