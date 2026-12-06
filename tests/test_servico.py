@@ -60,6 +60,14 @@ def test_recorrente_declarado_gera_um_evento_por_mes():
     assert eventos_decididos(ler_decisoes([d]))[0] == []   # sem período, nada é gerado
 
 
+def test_saldo_usa_so_o_snapshot_mais_recente_de_cada_conta():
+    d = dados_ficticios()
+    base = calcular(d, HOJE)["saldo_caixa"]
+    antigo = [{**s, "extraido_em": "2020-01-01T00:00:00+00:00", "saldo": "999999"} for s in d["saldo_snapshot"]]
+    d["saldo_snapshot"] = antigo + d["saldo_snapshot"]
+    assert calcular(d, HOJE)["saldo_caixa"] == base
+
+
 def test_calculo_completo_sobre_dados_ficticios():
     r = calcular(dados_ficticios(), HOJE)
     assert r["saldo_caixa"] == 5000.0 and not r["recorte_de_gasto"]

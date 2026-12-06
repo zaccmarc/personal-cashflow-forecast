@@ -139,8 +139,13 @@ def calcular(dados: dict, hoje: date, filtro: Filtro | None = None, eventos_extr
         if f and hoje < f.data <= fim and all(f.data != x.data for x in faturas):
             faturas.append(f)
         d += timedelta(days=28)
-    saldo0 = sum(float(s["saldo"]) for s in dados["saldo_snapshot"]
-                 if tipo.get(s["conta_id_externo"]) == "BANK" and (not filtro.contas or s["conta_id_externo"] in filtro.contas))
+    ultimo = {}   # o snapshot é histórico (só acrescenta): vale o mais recente de cada conta
+    for s in dados["saldo_snapshot"]:
+        c = s["conta_id_externo"]
+        if c not in ultimo or str(s["extraido_em"]) >= str(ultimo[c]["extraido_em"]):
+            ultimo[c] = s
+    saldo0 = sum(float(s["saldo"]) for c, s in ultimo.items()
+                 if tipo.get(c) == "BANK" and (not filtro.contas or c in filtro.contas))
     comprom = saidas_rec + faturas + [e for e in extra if e.valor < 0]
     receb = entradas + [e for e in extra if e.valor > 0]
     proj = projetar_saldo(saldo0, hoje, fim, comprom, receb)
