@@ -33,6 +33,12 @@ python3 -m forecast.tools cenario --pagar 5000 --dia 2026-12-09 --dados dados
 python3 -m forecast.dashboard --dados dados --saida dashboard.html
 ```
 
+## Documentos
+- [docs/prompt-conexao.md](docs/prompt-conexao.md): prompt para plugar a ferramenta ao Claude.
+- [docs/planilha.md](docs/planilha.md): abas e colunas da base de dados.
+- [docs/prompt-portar-para-codex.md](docs/prompt-portar-para-codex.md): prompt para portar a operação para o Codex.
+- [docs/arquitetura.md](docs/arquitetura.md): desenho do sistema.
+
 ## Desenvolver
 ```
 python3 -m pytest -q tests     # dados 100% fictícios

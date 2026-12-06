@@ -1,0 +1,18 @@
+# A planilha (base de dados privada)
+
+Uma planilha do Google por usuário, com **uma aba por tabela** e o cabeçalho na linha 1. Ela é a fonte da verdade; o repositório nunca guarda dados. A lista exata de abas e colunas sai do código:
+
+```
+python3 -m forecast.tools modelo-planilha
+```
+
+| Aba | Quem escreve | Conteúdo |
+|---|---|---|
+| `transacao`, `conta`, `categoria`, `caixinha`, `fatura`, `saldo_snapshot`, `raw_extracao` | o agente, só acrescentando linhas novas (extração do AUVP) | dado extraído; `saldo_snapshot` é histórico e só a linha mais recente de cada conta vale |
+| `decisao` | o usuário, ou o agente depois de perguntar | decisões de negócio (tipos em `skills/forecast-financeiro/SKILL.md`); nunca apagar, marcar `ativa = NAO` |
+| `premissa` | o usuário | `chave`, `valor`; só as chaves que mudam o padrão (padrões no comando acima) |
+| `previsao` | o agente | previsões guardadas e, depois, o `realizado` para medir erro |
+
+Regras de gravação pelo conector: datas como texto com apóstrofo, células vazias como `""`, no máximo 1.000 linhas por aba (aumente antes de faltar), conferir a contagem depois de gravar.
+
+Para criar a planilha do zero: rode `modelo-planilha`, crie uma aba por chave com o cabeçalho, informe o id em `FORECAST_PLANILHA_ID` e rode o modo `preparar` do orquestrador.

@@ -23,3 +23,11 @@ def test_calculadora_celular_leva_so_o_necessario():
     html = gerar_calculadora(dados_ficticios(), HOJE)
     assert "__DATA__" not in html and "viewport" in html
     assert "transacoes" not in html and "gasto_tipos" not in html
+
+
+def test_modelo_da_planilha_lista_as_dez_abas():
+    from forecast.tools import main
+    r = main(["modelo-planilha"])
+    assert set(r["abas"]) == {"transacao", "conta", "categoria", "caixinha", "saldo_snapshot", "fatura", "raw_extracao",
+                              "decisao", "premissa", "previsao"}
+    assert r["premissas_padrao"]["cartao_dia_fechamento"] == 16
