@@ -102,6 +102,18 @@ Nenhum dado real fica no repositório: `FORECAST_PLANILHA_ID` aponta para a plan
 | D. Dashboard | gerado a partir do banco, atualizável | refaz as 4 visões de hoje sem edição manual |
 | E. Variável e rolante | gasto variável (regra de três e regressão linear), horizonte de 2 meses diário/semanal/mensal, `previsao` guardada, comparação com o realizado | "posso gastar" por dia, semana e mês; erro médio e viés medidos sobre previsões guardadas |
 
+## Estado da v1
+| Fase | Estado | Onde |
+|---|---|---|
+| A. Armazenamento e extração | pronta: extração incremental sem duplicar, bruto com hash, normalização, planilha como fonte (gravada e lida pelo Claude via conector) | `extrair.py`, `extracao_cli.py`, `pipeline.py`, `armazenamento.py` |
+| B. Motor e camada 5 | pronta: premissas e decisões aplicadas na leitura | `servico.py`, `decisoes.py` |
+| C. Tools | prontas: `posso-gastar`, `saldo`, `proximos`, `cenario`, `registrar-previsao`, `avaliar`, `extrair`, todas com filtro | `tools.py` |
+| D. Dashboard | pronto, gerado por código | `dashboard.py`, `dashboard/template.html` |
+| E. Variável e rolante | pronta: regra de três e regressão lado a lado, previsão guardada, erro médio e viés | `variavel.py`, `previsao.py` |
+| Agente | skill com a rotina de atualizar, responder e registrar definições | `skills/forecast-financeiro/` |
+
+Fora da v1: `PlanilhaSheets` pela API do Google (para rodar sem o Claude), faixas de incerteza, "e se" com várias compras de uma vez.
+
 ## Riscos
 - Planilha não protege contra duplicata nem edição manual errada. Mitigação: chave única no SQLite antes de gravar; abas de dado extraído só recebem linhas novas; só as abas de decisões e premissas são para edição manual.
 - Limites do Sheets (tamanho de célula, cotas da API). Para ~1.300 transações não pesam; revisar se o volume crescer muito.

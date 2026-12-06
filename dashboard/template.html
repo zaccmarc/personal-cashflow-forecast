@@ -1,0 +1,76 @@
+<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Forecast de caixa</title>
+<style>:root{color-scheme:light}body{margin:0;background:#f6f7f9;color:#1d2433;font:15px/1.5 system-ui,sans-serif}
+.w{max-width:1000px;margin:0 auto;padding:20px 16px 48px}h1{font-size:22px;margin:0 0 4px}h2{font-size:16px;margin:28px 0 4px}
+.sub{color:#5b6475;margin:0 0 12px;font-size:14px}.k{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+.c{background:#fff;border:1px solid #e1e5ec;border-radius:10px;padding:14px 16px}.c b{display:block;font-size:23px;margin-top:2px}.c span{color:#5b6475;font-size:13px}
+.box{background:#fff;border:1px solid #e1e5ec;border-radius:10px;padding:14px 16px;overflow-x:auto}table{border-collapse:collapse;width:100%}
+td,th{padding:6px 8px;border-bottom:1px solid #eceff4;text-align:right;font-size:14px}th:first-child,td:first-child,.l{text-align:left}th{color:#5b6475;font-weight:600}
+.warn{background:#fff7e6;border:1px solid #f0d9a8;border-radius:10px;padding:10px 16px;margin-top:12px}svg{width:100%;height:auto;display:block}.lg{font-size:13px;color:#5b6475;margin-top:6px}
+.dot{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:middle}</style></head><body><div class="w">
+<h1>Forecast de caixa</h1>
+<p class="sub" id="sub"></p>
+<div class="k" id="k"></div>
+<h2>O saldo fica positivo nos próximos dias?</h2>
+<p class="sub">Saldo de caixa projetado por dia. A linha azul tem só o que já é conhecido; as outras descontam o seu gasto variável habitual, pelas duas formas de estimar.</p>
+<div class="box"><svg id="s" viewBox="0 0 900 300"></svg><div class="lg" id="lg"></div></div>
+<h2>Quanto posso gastar?</h2>
+<p class="sub">Maior gasto diário constante que não deixa o saldo abaixo da reserva em nenhum dia do período. "Além do habitual" já desconta o gasto variável estimado.</p>
+<div class="box"><table id="p"></table></div>
+<h2>Os 3 tipos de gasto, mês a mês</h2>
+<p class="sub">Recorrentes (se repetem todo mês), parcelas (compras parceladas) e variável (o resto). Cada célula mostra o valor e a parte do mês; quanto mais escura, maior o valor naquela linha. O último mês está incompleto.</p>
+<div class="box"><table id="ct"></table></div>
+<div class="box" style="margin-top:12px"><table id="mi"></table></div>
+<h2>O que entra e o que sai da conta?</h2><div class="box"><table id="e"><tr><th>Data</th><th class="l">Evento</th><th>Origem</th><th>Valor (R$)</th></tr></table></div>
+<h2>Em que as caixinhas gastaram?</h2><p class="sub">Débitos e cartão, sem pagamento de fatura nem transferência entre contas.</p>
+<div class="box"><table id="m"></table></div>
+<h2>Definições usadas</h2><div class="box" id="d"></div>
+<div id="w"></div>
+</div><script>
+const D=__DATA__;const f=v=>v.toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2});
+const dt=s=>{const[a,m,d]=s.split("-");return d+"/"+m};
+const pg=D.posso_gastar_alem_do_habitual,t=D.teto_sem_gasto_variavel;
+document.getElementById("sub").textContent="Atualizado em "+dt(D.hoje)+" · caixa = contas correntes; o cartão entra como fatura no dia do pagamento.";
+const kp=[["Saldo de caixa hoje","R$ "+f(D.saldo_caixa),""],["Saldo em "+dt(D.fim),"R$ "+f(D.saldo_final),"sem gasto variável"],["Teto por dia","R$ "+f(t.por_dia),"sem descontar o variável · dia crítico "+dt(t.dia_critico)]];
+for(const[n,l]of[["regra_de_tres","Além do habitual (regra de três)"],["regressao","Além do habitual (regressão)"]])if(pg[n])kp.push([l,"R$ "+f(pg[n].por_dia)+"/dia","R$ "+f(pg[n].por_semana)+" por semana · R$ "+f(pg[n].por_mes)+" por mês"]);
+document.getElementById("k").innerHTML=kp.map(x=>`<div class="c"><span>${x[0]}</span><b>${x[1]}</b><span>${x[2]}</span></div>`).join("");
+const cor={sem_variavel:"#2563eb",regra_de_tres:"#d97706",regressao:"#7c3aed"},nome={sem_variavel:"sem gasto variável",regra_de_tres:"com variável (regra de três)",regressao:"com variável (regressão)"};
+(function(){const dias=Object.keys(D.serie.sem_variavel),W=900,H=300,L=64,R=78,T=14,B=30,n=dias.length;
+let vs=[];for(const k in D.serie)vs=vs.concat(Object.values(D.serie[k]));const mn=Math.min(0,...vs)*1.05,mx=Math.max(...vs)*1.05;
+const X=i=>L+(W-L-R)*i/(n-1),Y=v=>T+(H-T-B)*(1-(v-mn)/(mx-mn));let s="";
+for(let k=0;k<=4;k++){const v=mn+(mx-mn)*k/4;s+=`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="#e8ebf1"/><text x="${L-8}" y="${Y(v)+4}" text-anchor="end" font-size="11" fill="#5b6475">${(v/1000).toFixed(1)}k</text>`}
+s+=`<line x1="${L}" x2="${W-R}" y1="${Y(0)}" y2="${Y(0)}" stroke="#94a3b8" stroke-dasharray="4 3"/>`;
+for(let i=0;i<n;i+=10)s+=`<text x="${X(i)}" y="${H-10}" text-anchor="middle" font-size="11" fill="#5b6475">${dt(dias[i])}</text>`;
+for(const k in D.serie)s+=`<polyline fill="none" stroke="${cor[k]}" stroke-width="2.3" points="${dias.map((d,i)=>X(i)+","+Y(D.serie[k][d])).join(" ")}"/>`;
+const fk=v=>"R$ "+(Math.abs(v)>=1000?(v/1000).toFixed(1).replace(".",",")+"k":Math.round(v));
+const fim=Object.keys(D.serie).map(k=>({k,y:Y(D.serie[k][dias[n-1]]),v:D.serie[k][dias[n-1]]})).sort((a,b)=>a.y-b.y);
+for(let i=1;i<fim.length;i++)if(fim[i].y-fim[i-1].y<14)fim[i].y=fim[i-1].y+14;
+for(const e of fim)s+=`<text x="${W-R+6}" y="${e.y+4}" font-size="11" font-weight="600" stroke="#fff" stroke-width="3" paint-order="stroke" fill="${cor[e.k]}">${fk(e.v)}</text>`;
+for(const k in D.serie){const vals=dias.map(d=>D.serie[k][d]),mi=vals.indexOf(Math.min(...vals));
+if(mi>14&&mi<n-1)s+=`<circle cx="${X(mi)}" cy="${Y(vals[mi])}" r="3.5" fill="${cor[k]}"/><text x="${X(mi)}" y="${Y(vals[mi])+15}" text-anchor="middle" font-size="11" font-weight="600" stroke="#fff" stroke-width="3" paint-order="stroke" fill="${cor[k]}">${fk(vals[mi])} (${dt(dias[mi])})</text>`;}
+s+=`<circle cx="${X(0)}" cy="${Y(D.serie.sem_variavel[dias[0]])}" r="3.5" fill="#1d2433"/><text x="${X(0)+6}" y="${Y(D.serie.sem_variavel[dias[0]])-8}" font-size="11" font-weight="600" stroke="#fff" stroke-width="3" paint-order="stroke" fill="#1d2433">hoje ${fk(D.serie.sem_variavel[dias[0]])}</text>`;
+document.getElementById("s").innerHTML=s;
+document.getElementById("lg").innerHTML=Object.keys(D.serie).map(k=>`<span class="dot" style="background:${cor[k]}"></span>${nome[k]}`).join(" &nbsp; ")})();
+let rows="<tr><th class='l'>Cenário</th><th>por dia</th><th>por semana</th><th>por mês</th><th>dia crítico</th></tr>";
+rows+=`<tr><td class="l">Teto, sem gasto variável</td><td>${f(t.por_dia)}</td><td>${f(t.por_semana)}</td><td>${f(t.por_mes)}</td><td>${dt(t.dia_critico)}</td></tr>`;
+for(const n in pg)rows+=`<tr><td class="l">Além do habitual, ${nome[n].replace("com variável ","")}</td><td>${f(pg[n].por_dia)}</td><td>${f(pg[n].por_semana)}</td><td>${f(pg[n].por_mes)}</td><td>${pg[n].dia_critico?dt(pg[n].dia_critico):"-"}</td></tr>`;
+document.getElementById("p").innerHTML=rows;
+document.getElementById("e").innerHTML+=D.eventos.map(e=>`<tr><td>${dt(e.data)}</td><td class="l">${e.descricao}</td><td>${e.origem}</td><td style="color:${e.valor<0?"#b91c1c":"#15803d"}">${f(e.valor)}</td></tr>`).join("");
+const ms=Object.keys(D.gasto_caixinhas),cx=Object.keys(D.gasto_caixinhas[ms[0]]||{});
+document.getElementById("m").innerHTML="<tr><th>Caixinha</th>"+ms.map(m=>`<th>${m.slice(5)}/${m.slice(2,4)}</th>`).join("")+"</tr>"+cx.map(c=>`<tr><td>${c}</td>${ms.map(m=>`<td>${f(D.gasto_caixinhas[m][c])}</td>`).join("")}</tr>`).join("");
+(function(){const G=D.gasto_tipos,ms=G.meses,tp=["Recorrentes","Parcelas","Variável"],cn={Recorrentes:"37,99,235",Parcelas:"217,119,6","Variável":"124,58,237"};
+const lm=m=>m.slice(5)+"/"+m.slice(2,4)+(m===G.mes_parcial?" (parcial)":"");
+const tm=m=>tp.reduce((a,g)=>a+G.totais[m][g],0);
+let h="<tr><th class='l'>Tipo</th>"+ms.map(m=>`<th>${lm(m)}</th>`).join("")+"<th>Média (meses fechados)</th></tr>";
+for(const g of tp){const vs=ms.map(m=>G.totais[m][g]),mx=Math.max(...vs,1),fech=ms.filter(m=>m!==G.mes_parcial);
+h+=`<tr><td class="l"><b>${g}</b></td>`+ms.map((m,i)=>{const a=0.08+0.5*vs[i]/mx,pc=tm(m)?Math.round(100*vs[i]/tm(m)):0;return `<td style="background:rgba(${cn[g]},${a.toFixed(2)})"><b>${f(vs[i])}</b><br><span style="font-size:12px">${pc}% do mês</span></td>`}).join("")+`<td><b>${f(fech.reduce((a,m)=>a+G.totais[m][g],0)/fech.length)}</b></td></tr>`}
+h+="<tr><td class='l'><b>Total</b></td>"+ms.map(m=>`<td><b>${f(tm(m))}</b></td>`).join("")+"<td><b>"+f(ms.filter(m=>m!==G.mes_parcial).reduce((a,m)=>a+tm(m),0)/ms.filter(m=>m!==G.mes_parcial).length)+"</b></td></tr>";
+document.getElementById("ct").innerHTML=h;
+let r="<tr><th class='l'>Maiores itens</th>"+ms.map(m=>`<th>${lm(m)}</th>`).join("")+"</tr>";
+for(const g of ["Recorrentes","Parcelas"]){r+=`<tr><td class="l" colspan="${ms.length+1}" style="background:#f6f7f9"><b>${g}</b></td></tr>`;
+for(const x of G.maiores[g])r+=`<tr><td class="l">${x.item}</td>`+ms.map(m=>`<td>${x.meses[m]?f(x.meses[m]):"-"}</td>`).join("")+"</tr>"}
+document.getElementById("mi").innerHTML=r})();
+const df=D.definicoes_usadas;
+document.getElementById("d").innerHTML="<table>"+Object.entries(df.natureza_das_caixinhas).map(([k,v])=>`<tr><td>${k}</td><td class="l">${v}</td></tr>`).join("")+`<tr><td>Reserva mínima</td><td class="l">R$ ${f(df.reserva_minima)}</td></tr><tr><td>Janelas</td><td class="l">regra de três: ${df.janelas.regra_de_tres_dias} dias · regressão: ${df.janelas.regressao_semanas} semanas</td></tr><tr><td>Cartão</td><td class="l">fecha dia ${df.cartao.fechamento}, pago dia ${df.cartao.pagamento}</td></tr></table>`;
+document.getElementById("w").innerHTML=D.avisos.map(a=>`<div class="warn">${a}</div>`).join("");
+</script></body></html>

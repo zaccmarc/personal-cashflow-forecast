@@ -229,3 +229,6 @@ __marimo__/
 snapshot*.json
 __pycache__/
 .pytest_cache/
+dados/
+dashboard*.html
+bruto/

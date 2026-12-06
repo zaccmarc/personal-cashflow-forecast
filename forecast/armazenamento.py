@@ -21,7 +21,8 @@ class SqliteMemoria:
     def __init__(self):
         self.c = sqlite3.connect(":memory:")
         self.c.row_factory = sqlite3.Row
-        cols = ", ".join(f"{k} TEXT" for k in COLUNAS_TRANSACAO)
+        tipos = {"valor": "REAL", "interna": "INTEGER", "ignorada": "INTEGER"}
+        cols = ", ".join(f"{k} {tipos.get(k, 'TEXT')}" for k in COLUNAS_TRANSACAO)
         self.c.execute(f"CREATE TABLE transacao ({cols}, PRIMARY KEY (fonte, id_externo))")
 
     def upsert_transacoes(self, linhas: list[dict], visto_em: str) -> tuple[int, int]:
@@ -34,10 +35,10 @@ class SqliteMemoria:
                 campos = [k for k in COLUNAS_TRANSACAO if k not in ("fonte", "id_externo", "visto_primeira_vez", "visto_ultima_vez")]
                 sets = ", ".join(f"{k}=?" for k in campos) + ", visto_ultima_vez=?"
                 self.c.execute(f"UPDATE transacao SET {sets} WHERE fonte=? AND id_externo=?",
-                               [str(l.get(k, "")) for k in campos] + [visto_em, l["fonte"], l["id_externo"]])
+                               [l.get(k, "") for k in campos] + [visto_em, l["fonte"], l["id_externo"]])
                 atualizadas += 1
             else:
-                reg = {k: str(l.get(k, "")) for k in COLUNAS_TRANSACAO}
+                reg = {k: l.get(k, "") for k in COLUNAS_TRANSACAO}
                 reg["visto_primeira_vez"] = reg["visto_ultima_vez"] = visto_em
                 self.c.execute(f"INSERT INTO transacao VALUES ({','.join('?' * len(COLUNAS_TRANSACAO))})",
                                [reg[k] for k in COLUNAS_TRANSACAO])
