@@ -90,6 +90,17 @@ def test_comportamento_teto_zera_no_dia_critico_e_historico_pode_estourar():
     assert r["calendario"][max(r["calendario"])]["saldo"]["teto"] == c["teto"]["saldo_final"]
 
 
+def test_gasto_por_tipo_nao_conta_transferencia_entre_contas_proprias():
+    from forecast.dashboard import gasto_por_tipo
+    d = dados_ficticios()
+    base = gasto_por_tipo(d, HOJE)
+    linha = dict(d["transacao"][0])
+    mes = str(linha["data"])[:7]
+    d["transacao"].append({**linha, "id_externo": "x-transf", "descricao": "Transferência entre contas próprias",
+                           "valor": -500.0, "interna": 0, "ignorada": 0})
+    assert gasto_por_tipo(d, HOJE)["totais"] == base["totais"]
+
+
 def test_calculo_completo_sobre_dados_ficticios():
     r = calcular(dados_ficticios(), HOJE)
     assert r["saldo_caixa"] == 5000.0 and not r["recorte_de_gasto"]

@@ -17,6 +17,7 @@ td,th{padding:6px 8px;border-bottom:1px solid #eceff4;text-align:right;font-size
 .ck{display:block;white-space:nowrap;font-weight:700;font-size:12.5px}.e{color:#15803d}.fx{color:#2563eb}.pc{color:#c2410c}.ct{color:#a16207}.dc{color:#1d2433}.vr{color:#7c3aed}
 .rs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:0 0 10px}.rs div{background:#f6f7f9;border-radius:8px;padding:6px 10px;font-size:13px}.rs b{display:block;font-size:16px}
 #dt table{margin-top:6px}#dt .sb td{padding-left:24px;color:#5b6475;font-size:13px}
+.hm td[data-t]{cursor:pointer}.hm td[data-t]:hover{outline:2px solid #1d2433}.hm td.sl{outline:3px solid #1d2433}.hm th[data-t]{cursor:pointer}
 .dot{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:middle}</style></head><body><div class="w">
 <h1>Forecast de caixa</h1>
 <p class="sub" id="sub"></p>
@@ -35,8 +36,8 @@ td,th{padding:6px 8px;border-bottom:1px solid #eceff4;text-align:right;font-size
 <p class="sub">Cada linha é um ritmo de gasto variável por dia, aplicado do dia seguinte até o fim do período, sobre o que já é compromisso. O teto é o maior ritmo que não deixa o saldo abaixo da reserva; os outros dois são o seu histórico.</p>
 <div class="box"><table id="p"></table></div>
 <h2>Os 3 tipos de gasto, mês a mês</h2>
-<p class="sub">Recorrentes (se repetem todo mês), parcelas (compras parceladas) e variável (o resto). Cada célula mostra o valor e a parte do mês; quanto mais escura, maior o valor naquela linha. O último mês está incompleto.</p>
-<div class="box"><table id="ct"></table></div>
+<p class="sub">Recorrentes (se repetem todo mês), parcelas (compras parceladas) e variável (o resto). Cada célula mostra o valor e a parte do mês; quanto mais escura, maior o valor naquela linha. Clique em uma célula para ver o gasto de cada caixinha naquele tipo e mês. O último mês está incompleto.</p>
+<div class="box"><table id="ct" class="hm"></table><div id="cx" style="margin-top:12px"></div></div>
 <div class="box" style="margin-top:12px"><table id="mi"></table></div>
 <h2>O que entra e o que sai da conta?</h2><div class="box"><table id="e"><tr><th>Data</th><th class="l">Evento</th><th>Origem</th><th>Valor (R$)</th></tr></table></div>
 <h2>Em que as caixinhas gastaram?</h2><p class="sub">Débitos e cartão, sem pagamento de fatura nem transferência entre contas.</p>
@@ -81,9 +82,21 @@ const lm=m=>m.slice(5)+"/"+m.slice(2,4)+(m===G.mes_parcial?" (parcial)":"");
 const tm=m=>tp.reduce((a,g)=>a+G.totais[m][g],0);
 let h="<tr><th class='l'>Tipo</th>"+ms.map(m=>`<th>${lm(m)}</th>`).join("")+"<th>Média (meses fechados)</th></tr>";
 for(const g of tp){const vs=ms.map(m=>G.totais[m][g]),mx=Math.max(...vs,1),fech=ms.filter(m=>m!==G.mes_parcial);
-h+=`<tr><td class="l"><b>${g}</b></td>`+ms.map((m,i)=>{const a=0.08+0.5*vs[i]/mx,pc=tm(m)?Math.round(100*vs[i]/tm(m)):0;return `<td style="background:rgba(${cn[g]},${a.toFixed(2)})"><b>${f(vs[i])}</b><br><span style="font-size:12px">${pc}% do mês</span></td>`}).join("")+`<td><b>${f(fech.reduce((a,m)=>a+G.totais[m][g],0)/fech.length)}</b></td></tr>`}
-h+="<tr><td class='l'><b>Total</b></td>"+ms.map(m=>`<td><b>${f(tm(m))}</b></td>`).join("")+"<td><b>"+f(ms.filter(m=>m!==G.mes_parcial).reduce((a,m)=>a+tm(m),0)/ms.filter(m=>m!==G.mes_parcial).length)+"</b></td></tr>";
+h+=`<tr><td class="l"><b>${g}</b></td>`+ms.map((m,i)=>{const a=0.08+0.5*vs[i]/mx,pc=tm(m)?Math.round(100*vs[i]/tm(m)):0;return `<td data-t="${g}" data-m="${m}" style="background:rgba(${cn[g]},${a.toFixed(2)})"><b>${f(vs[i])}</b><br><span style="font-size:12px">${pc}% do mês</span></td>`}).join("")+`<td><b>${f(fech.reduce((a,m)=>a+G.totais[m][g],0)/fech.length)}</b></td></tr>`}
+h+="<tr><td class='l'><b>Total</b></td>"+ms.map(m=>`<td data-t="Todos" data-m="${m}"><b>${f(tm(m))}</b></td>`).join("")+"<td><b>"+f(ms.filter(m=>m!==G.mes_parcial).reduce((a,m)=>a+tm(m),0)/ms.filter(m=>m!==G.mes_parcial).length)+"</b></td></tr>";
 document.getElementById("ct").innerHTML=h;
+const fechados=ms.filter(m=>m!==G.mes_parcial);
+function porCx(g,m){const P=G.caixinhas[g][m]||{},nomes=new Set();for(const k of ms)for(const c in (G.caixinhas[g][k]||{}))nomes.add(c);
+const tt=Object.values(P).reduce((a,x)=>a+x.total,0);
+let r=`<b>${g==="Todos"?"Todos os tipos":g} em ${lm(m)}</b> · R$ ${f(tt)}<table style="margin-top:6px"><tr><th class="l">Caixinha</th><th>no mês</th><th>% do mês</th><th>média dos outros meses fechados</th><th>diferença</th><th class="l">maiores itens</th></tr>`;
+const ordem=[...nomes].sort((a,b)=>((P[b]||{}).total||0)-((P[a]||{}).total||0));
+for(const c of ordem){const v=(P[c]||{}).total||0,o=fechados.filter(k=>k!==m),md=o.length?o.reduce((a,k)=>a+(((G.caixinhas[g][k]||{})[c]||{}).total||0),0)/o.length:0,df=v-md;
+if(!v&&!md)continue;
+const it=(P[c]||{itens:[]}).itens.slice(0,3).map(x=>esc(x.descricao)+" ("+f(x.valor)+")").join("; ");
+r+=`<tr><td class="l"><b>${esc(c)}</b></td><td>${f(v)}</td><td>${tt?Math.round(100*v/tt):0}%</td><td>${f(md)}</td><td style="font-weight:700;color:${df>1?"#b91c1c":df<-1?"#15803d":"#5b6475"}">${df>0?"+":""}${f(df)}</td><td class="l" style="font-size:13px">${it||"-"}</td></tr>`}
+return r+"</table><p class='sub'>Diferença: vermelho = gastou mais que a média daquela caixinha nos outros meses fechados; verde = menos. A caixinha vem da categoria do AUVP.</p>"}
+const esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;");
+document.querySelectorAll("#ct td[data-t]").forEach(c=>c.onclick=()=>{document.querySelectorAll("#ct td.sl").forEach(x=>x.classList.remove("sl"));c.classList.add("sl");document.getElementById("cx").innerHTML=porCx(c.dataset.t,c.dataset.m)});
 let r="<tr><th class='l'>Maiores itens</th>"+ms.map(m=>`<th>${lm(m)}</th>`).join("")+"</tr>";
 for(const g of ["Recorrentes","Parcelas"]){r+=`<tr><td class="l" colspan="${ms.length+1}" style="background:#f6f7f9"><b>${g}</b></td></tr>`;
 for(const x of G.maiores[g])r+=`<tr><td class="l">${x.item}</td>`+ms.map(m=>`<td>${x.meses[m]?f(x.meses[m]):"-"}</td>`).join("")+"</tr>"}
