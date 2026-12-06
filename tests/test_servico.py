@@ -80,6 +80,16 @@ def test_calendario_bate_com_os_eventos_e_a_fatura_fecha_a_conta():
     assert cal[ultimo]["saldo"]["sem_variavel"] == r["saldo_final"]
 
 
+def test_comportamento_teto_zera_no_dia_critico_e_historico_pode_estourar():
+    r = calcular(dados_ficticios(), HOJE, serie=True)
+    c = {x["cenario"]: x for x in r["comportamento"]}
+    assert abs(c["teto"]["menor_saldo"]) < 0.1 * max(c["teto"]["por_dia"], 1) + 1   # teto: nunca abaixo da reserva
+    assert c["teto"]["primeiro_dia_abaixo_da_reserva"] is None
+    assert c["teto"]["por_dia"] == r["teto_sem_gasto_variavel"]["por_dia"]
+    assert c["regra_de_tres"]["por_dia"] == r["gasto_variavel"]["regra_de_tres"]["estimado_dia"]
+    assert r["calendario"][max(r["calendario"])]["saldo"]["teto"] == c["teto"]["saldo_final"]
+
+
 def test_calculo_completo_sobre_dados_ficticios():
     r = calcular(dados_ficticios(), HOJE)
     assert r["saldo_caixa"] == 5000.0 and not r["recorte_de_gasto"]

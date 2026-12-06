@@ -5,6 +5,7 @@ Esta versão usa só o que já é comprometido/recorrente; o gasto variável ent
 """
 from __future__ import annotations
 from datetime import date
+from math import floor
 
 
 def posso_gastar(saldo_por_dia: dict[date, float], hoje: date, reserva: float = 0.0) -> dict:
@@ -16,5 +17,5 @@ def posso_gastar(saldo_por_dia: dict[date, float], hoje: date, reserva: float = 
         d = (saldo - reserva) / t
         if melhor is None or d < melhor:
             melhor, dia_critico = d, dia
-    d = max(round(melhor or 0, 2), 0.0)
+    d = max(floor((melhor or 0) * 100) / 100, 0.0)   # para baixo: o teto mostrado nunca estoura a reserva
     return {"por_dia": d, "por_semana": round(7 * d, 2), "por_mes": round(30 * d, 2), "dia_critico": dia_critico}

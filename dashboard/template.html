@@ -24,15 +24,15 @@ td,th{padding:6px 8px;border-bottom:1px solid #eceff4;text-align:right;font-size
 <h2>Calendário dia a dia</h2>
 <p class="sub">Use as setas para avançar os meses. Em cada dia: saldo projetado, entradas, gastos fixos, parcelas, fatura do cartão e gasto variável estimado. Clique em um dia para ver cada item.</p>
 <div class="box"><div class="cb"><button id="cp">&larr; mês anterior</button><span class="mt" id="cm"></span><button id="cn">próximo mês &rarr;</button></div>
-<div class="sg" id="sg"><button class="on" data-c="sem_variavel">saldo sem gasto variável</button><button data-c="regra_de_tres">com variável (regra de três)</button><button data-c="regressao">com variável (regressão)</button></div>
+<div class="sg" id="sg"><button class="on" data-c="sem_variavel">saldo sem gasto variável</button><button data-c="teto">gastando o teto recomendado</button><button data-c="regra_de_tres">com variável (regra de três)</button><button data-c="regressao">com variável (regressão)</button></div>
 <div class="rs" id="cr"></div><div style="overflow-x:auto"><div class="cg" id="cg"></div></div>
 <div class="lg"><span class="e">■</span> entrada &nbsp; <span class="fx">■</span> gasto fixo &nbsp; <span class="pc">■</span> parcelas na fatura &nbsp; <span class="ct">■</span> compras no cartão (fatura) &nbsp; <span class="dc">■</span> decisão sua &nbsp; <span class="vr">■</span> gasto variável estimado</div>
 <div id="dt" style="margin-top:12px"></div></div>
 <h2>O saldo fica positivo nos próximos dias?</h2>
-<p class="sub">Saldo de caixa projetado por dia. A linha azul tem só o que já é conhecido; as outras descontam o seu gasto variável habitual, pelas duas formas de estimar.</p>
+<p class="sub">Saldo de caixa projetado por dia. A linha azul tem só o que já é conhecido; as outras descontam o gasto variável em três ritmos: o teto recomendado, a regra de três e a regressão.</p>
 <div class="box"><svg id="s" viewBox="0 0 900 300"></svg><div class="lg" id="lg"></div></div>
-<h2>Quanto posso gastar?</h2>
-<p class="sub">Maior gasto diário constante que não deixa o saldo abaixo da reserva em nenhum dia do período. "Além do habitual" já desconta o gasto variável estimado.</p>
+<h2>Se eu seguir meu comportamento, o que acontece?</h2>
+<p class="sub">Cada linha é um ritmo de gasto variável por dia, aplicado do dia seguinte até o fim do período, sobre o que já é compromisso. O teto é o maior ritmo que não deixa o saldo abaixo da reserva; os outros dois são o seu histórico.</p>
 <div class="box"><table id="p"></table></div>
 <h2>Os 3 tipos de gasto, mês a mês</h2>
 <p class="sub">Recorrentes (se repetem todo mês), parcelas (compras parceladas) e variável (o resto). Cada célula mostra o valor e a parte do mês; quanto mais escura, maior o valor naquela linha. O último mês está incompleto.</p>
@@ -51,7 +51,7 @@ document.getElementById("sub").textContent="Atualizado em "+dt(D.hoje)+" · caix
 const kp=[["Saldo de caixa hoje","R$ "+f(D.saldo_caixa),""],["Saldo em "+dt(D.fim),"R$ "+f(D.saldo_final),"sem gasto variável"],["Teto por dia","R$ "+f(t.por_dia),"sem descontar o variável · dia crítico "+dt(t.dia_critico)]];
 for(const[n,l]of[["regra_de_tres","Além do habitual (regra de três)"],["regressao","Além do habitual (regressão)"]])if(pg[n])kp.push([l,"R$ "+f(pg[n].por_dia)+"/dia","R$ "+f(pg[n].por_semana)+" por semana · R$ "+f(pg[n].por_mes)+" por mês"]);
 document.getElementById("k").innerHTML=kp.map(x=>`<div class="c"><span>${x[0]}</span><b>${x[1]}</b><span>${x[2]}</span></div>`).join("");
-const cor={sem_variavel:"#2563eb",regra_de_tres:"#d97706",regressao:"#7c3aed"},nome={sem_variavel:"sem gasto variável",regra_de_tres:"com variável (regra de três)",regressao:"com variável (regressão)"};
+const cor={sem_variavel:"#2563eb",teto:"#15803d",regra_de_tres:"#d97706",regressao:"#7c3aed"},nome={sem_variavel:"sem gasto variável",teto:"gastando o teto recomendado",regra_de_tres:"gastando como pela regra de três",regressao:"gastando como pela regressão"};
 (function(){const dias=Object.keys(D.serie.sem_variavel),W=900,H=300,L=64,R=78,T=14,B=30,n=dias.length;
 let vs=[];for(const k in D.serie)vs=vs.concat(Object.values(D.serie[k]));const mn=Math.min(0,...vs)*1.05,mx=Math.max(...vs)*1.05;
 const X=i=>L+(W-L-R)*i/(n-1),Y=v=>T+(H-T-B)*(1-(v-mn)/(mx-mn));let s="";
@@ -65,12 +65,13 @@ for(let i=1;i<fim.length;i++)if(fim[i].y-fim[i-1].y<14)fim[i].y=fim[i-1].y+14;
 for(const e of fim)s+=`<text x="${W-R+6}" y="${e.y+4}" font-size="11" font-weight="600" stroke="#fff" stroke-width="3" paint-order="stroke" fill="${cor[e.k]}">${fk(e.v)}</text>`;
 for(const k in D.serie){const vals=dias.map(d=>D.serie[k][d]),mi=vals.indexOf(Math.min(...vals));
 if(mi>14&&mi<n-1)s+=`<circle cx="${X(mi)}" cy="${Y(vals[mi])}" r="3.5" fill="${cor[k]}"/><text x="${X(mi)}" y="${Y(vals[mi])+15}" text-anchor="middle" font-size="11" font-weight="600" stroke="#fff" stroke-width="3" paint-order="stroke" fill="${cor[k]}">${fk(vals[mi])} (${dt(dias[mi])})</text>`;}
-s+=`<circle cx="${X(0)}" cy="${Y(D.serie.sem_variavel[dias[0]])}" r="3.5" fill="#1d2433"/><text x="${X(0)+6}" y="${Y(D.serie.sem_variavel[dias[0]])-8}" font-size="11" font-weight="600" stroke="#fff" stroke-width="3" paint-order="stroke" fill="#1d2433">hoje ${fk(D.serie.sem_variavel[dias[0]])}</text>`;
+s+=`<circle cx="${X(0)}" cy="${Y(D.serie.sem_variavel[dias[0]])}" r="3.5" fill="#1d2433"/><text x="${X(0)+6}" y="${Y(D.serie.sem_variavel[dias[0]])-8}" font-size="11" font-weight="600" stroke="#fff" stroke-width="3" paint-order="stroke" fill="#1d2433">${dt(dias[0])} ${fk(D.serie.sem_variavel[dias[0]])}</text>`;
 document.getElementById("s").innerHTML=s;
 document.getElementById("lg").innerHTML=Object.keys(D.serie).map(k=>`<span class="dot" style="background:${cor[k]}"></span>${nome[k]}`).join(" &nbsp; ")})();
-let rows="<tr><th class='l'>Cenário</th><th>por dia</th><th>por semana</th><th>por mês</th><th>dia crítico</th></tr>";
-rows+=`<tr><td class="l">Teto, sem gasto variável</td><td>${f(t.por_dia)}</td><td>${f(t.por_semana)}</td><td>${f(t.por_mes)}</td><td>${dt(t.dia_critico)}</td></tr>`;
-for(const n in pg)rows+=`<tr><td class="l">Além do habitual, ${nome[n].replace("com variável ","")}</td><td>${f(pg[n].por_dia)}</td><td>${f(pg[n].por_semana)}</td><td>${f(pg[n].por_mes)}</td><td>${pg[n].dia_critico?dt(pg[n].dia_critico):"-"}</td></tr>`;
+const CN={teto:"Gastar o teto recomendado",regra_de_tres:"Seguir a média dos últimos 90 dias (regra de três)",regressao:"Seguir a tendência das últimas 12 semanas (regressão)"};
+let rows="<tr><th class='l'>Cenário</th><th>gasto variável por dia</th><th>por semana</th><th>por mês</th><th>saldo em "+dt(D.fim)+"</th><th>menor saldo (dia)</th><th class='l'>resultado</th></tr>";
+for(const c of D.comportamento){const ok=!c.primeiro_dia_abaixo_da_reserva;
+rows+=`<tr><td class="l"><span class="dot" style="background:${cor[c.cenario]}"></span><b>${CN[c.cenario]}</b></td><td>${f(c.por_dia)}</td><td>${f(c.por_semana)}</td><td>${f(c.por_mes)}</td><td class="${c.saldo_final<0?"neg":""}">${f(c.saldo_final)}</td><td class="${c.menor_saldo<0?"neg":""}">${f(c.menor_saldo)} (${dt(c.dia_menor_saldo)})</td><td class="l" style="color:${ok?"#15803d":"#b91c1c"};font-weight:700">${ok?"cabe: o saldo não fica negativo":"fica negativo a partir de "+dt(c.primeiro_dia_abaixo_da_reserva)}</td></tr>`}
 document.getElementById("p").innerHTML=rows;
 document.getElementById("e").innerHTML+=D.eventos.map(e=>`<tr><td>${dt(e.data)}</td><td class="l">${e.descricao}</td><td>${e.origem}</td><td style="color:${e.valor<0?"#b91c1c":"#15803d"}">${f(e.valor)}</td></tr>`).join("");
 const ms=Object.keys(D.gasto_caixinhas),cx=Object.keys(D.gasto_caixinhas[ms[0]]||{});
@@ -94,7 +95,7 @@ const sk=v=>(v<0?"−":"")+(Math.abs(v)>=1000?(Math.abs(v)/1000).toFixed(1).repl
 const MN=["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
 const hj=D.hoje,fim=D.fim;let [y,m]=hj.split("-").map(Number);const y0=y,m0=m,[y1,m1]=fim.split("-").map(Number);let sel=null;
 let cenV='sem_variavel';const cen=()=>cenV;
-const nomeC={sem_variavel:"sem gasto variável",regra_de_tres:"com variável (regra de três)",regressao:"com variável (regressão)"};
+const nomeC={sem_variavel:"sem gasto variável",teto:"gastando o teto",regra_de_tres:"com variável (regra de três)",regressao:"com variável (regressão)"};
 const TL={entrada:"Entrada",fixo:"Gasto fixo",decisao:"Decisão sua",fatura:"Fatura do cartão",parcela:"Parcela"};
 function soma(it){const r={e:0,fx:0,pc:0,ct:0,dc:0};for(const i of it){if(i.tipo=="entrada")r.e+=i.valor;else if(i.tipo=="fixo")r.fx+=i.valor;else if(i.tipo=="fatura"){r.pc+=i.parcelas;r.ct+=i.compras}else if(i.tipo=="parcela")r.pc+=i.valor;else r.dc+=i.valor}return r}
 function desenha(){const c=cen(),dm=new Date(y,m,0).getDate(),ini=new Date(y,m-1,1).getDay();
@@ -119,7 +120,7 @@ if(!x.itens.length)h+='<tr><td class="l" colspan="3">Nenhum compromisso ou entra
 for(const i of x.itens){h+=`<tr><td class="l">${esc(i.descricao)}</td><td class="l">${TL[i.tipo]}</td><td style="color:${i.valor<0?"#b91c1c":"#15803d"}">${f(i.valor)}</td></tr>`;
 if(i.tipo=="fatura"){h+=`<tr class="sb"><td class="l pc">parcelas na fatura</td><td></td><td>${f(i.parcelas)}</td></tr><tr class="sb"><td class="l ct">compras no cartão até o fechamento</td><td></td><td>${f(i.compras)}</td></tr>`;
 for(const q of i.detalhe)h+=`<tr class="sb"><td class="l">${esc(q.descricao)}</td><td class="l">${q.tipo=="parcela"?"parcela":"compra"}</td><td>${f(q.valor)}</td></tr>`}}
-for(const k of ["regra_de_tres","regressao"])if(x.variavel[k]!=null)h+=`<tr><td class="l vr">Gasto variável estimado (${k=="regra_de_tres"?"regra de três":"regressão"})</td><td class="l">Estimativa</td><td>${f(-x.variavel[k])}</td></tr>`;
+for(const k of ["teto","regra_de_tres","regressao"])if(x.variavel[k]!=null)h+=`<tr><td class="l vr">Gasto variável (${k=="teto"?"teto recomendado":k=="regra_de_tres"?"regra de três":"regressão"})</td><td class="l">Estimativa</td><td>${f(-x.variavel[k])}</td></tr>`;
 h+="</table><p class='sub'>Saldo no fim do dia: "+Object.keys(x.saldo).map(k=>`${nomeC[k]}: <b class="${x.saldo[k]<0?"neg":""}">R$ ${f(x.saldo[k])}</b>`).join(" · ")+"</p>";el.innerHTML=h}
 document.getElementById("cp").onclick=()=>{m--;if(m<1){m=12;y--}desenha()};document.getElementById("cn").onclick=()=>{m++;if(m>12){m=1;y++}desenha()};
 document.querySelectorAll("#sg button").forEach(b=>b.onclick=()=>{cenV=b.dataset.c;document.querySelectorAll("#sg button").forEach(x=>x.classList.toggle("on",x===b));desenha();detalhe()});desenha()})();

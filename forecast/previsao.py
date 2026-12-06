@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 from datetime import date, datetime, timezone
 from statistics import mean
+from .pipeline import ultimos_saldos
 
 CAB = ["gerada_em", "metodo", "data_alvo", "horizonte_dias", "filtro_json", "saldo_projetado", "posso_gastar_dia",
        "premissas_json", "realizado"]
@@ -16,6 +17,8 @@ def linhas_previsao(res: dict, agora: datetime | None = None) -> list[list]:
     pg = {"sem_variavel": res["teto_sem_gasto_variavel"], **res["posso_gastar_alem_do_habitual"]}
     out = []
     for metodo, serie in res["serie"].items():
+        if metodo == "teto":   # hipótese de gasto, não uma previsão de saldo
+            continue
         for ate in [s["ate"] for s in res["semanas"]]:
             out.append([ts, metodo, "'" + ate, (date.fromisoformat(ate) - hoje).days, filtro, serie[ate],
                         pg[metodo]["por_dia"], prem, ""])
@@ -25,7 +28,7 @@ def linhas_previsao(res: dict, agora: datetime | None = None) -> list[list]:
 def saldo_em(dados: dict, dia: date, hoje: date) -> float | None:
     """Saldo de caixa em `dia`, reconstruído do saldo atual desfazendo o movimento das contas correntes."""
     tipo = {c["id_externo"]: c["tipo"] for c in dados["conta"]}
-    atual = sum(float(s["saldo"]) for s in dados["saldo_snapshot"] if tipo.get(s["conta_id_externo"]) == "BANK")
+    atual = sum(float(s["saldo"]) for c, s in ultimos_saldos(dados["saldo_snapshot"]).items() if tipo.get(c) == "BANK")
     mov = sum(float(t["valor"]) for t in dados["transacao"] if tipo.get(t["conta_id_externo"]) == "BANK"
               and dia < date.fromisoformat(str(t["data"])[:10]) <= hoje)
     return round(atual - mov, 2)

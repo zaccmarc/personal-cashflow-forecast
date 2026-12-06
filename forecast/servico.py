@@ -13,7 +13,7 @@ from .decisoes import ler_premissas, ler_decisoes, naturezas, ids_ignorados, eve
 from .filtro import Filtro
 from .modelos import Transacao, Compromisso
 from .normalizacao import chave_descricao
-from .pipeline import ABAS, de_matriz
+from .pipeline import ABAS, de_matriz, ultimos_saldos
 from .pode_gastar import posso_gastar
 from .projecao import projetar_saldo
 from .recorrentes import detectar_recorrentes, proximas_ocorrencias
@@ -140,11 +140,7 @@ def calcular(dados: dict, hoje: date, filtro: Filtro | None = None, eventos_extr
         if f and hoje < f.data <= fim and all(f.data != x.data for x in faturas):
             faturas.append(f)
         d += timedelta(days=28)
-    ultimo = {}   # o snapshot é histórico (só acrescenta): vale o mais recente de cada conta
-    for s in dados["saldo_snapshot"]:
-        c = s["conta_id_externo"]
-        if c not in ultimo or str(s["extraido_em"]) >= str(ultimo[c]["extraido_em"]):
-            ultimo[c] = s
+    ultimo = ultimos_saldos(dados["saldo_snapshot"])
     saldo0 = sum(float(s["saldo"]) for c, s in ultimo.items()
                  if tipo.get(c) == "BANK" and (not filtro.contas or c in filtro.contas))
     comprom = saidas_rec + faturas + [e for e in extra if e.valor < 0]
@@ -166,12 +162,29 @@ def calcular(dados: dict, hoje: date, filtro: Filtro | None = None, eventos_extr
         sobra[nome] = {**posso_gastar(sv_saldo, hoje, reserva), "saldo_final": sv_saldo[fim],
                        "menor_saldo": min(sv_saldo.values())}
     saida["posso_gastar_alem_do_habitual"] = sobra
+    # comportamento: o que acontece com o saldo em cada ritmo de gasto variável
+    teto_dia = saida["teto_sem_gasto_variavel"]["por_dia"]
+    series["teto"] = {x: round(proj.saldo_por_dia[x] - teto_dia * (i + 1), 2) for i, x in enumerate(dias)}
+    n = len(dias)
+    medias = {"teto": teto_dia, "regra_de_tres": r3["estimado_dia"],
+              "regressao": (sum(rg["por_dia"][x] for x in dias) / n) if rg else None}
+    comportamento = []
+    for nome in ("teto", "regra_de_tres", "regressao"):
+        if medias[nome] is None:
+            continue
+        sr = series[nome]
+        dmin = min(sr, key=sr.get)
+        neg = next((x for x in dias if sr[x] < reserva), None)
+        comportamento.append({"cenario": nome, "por_dia": round(medias[nome], 2), "por_semana": round(7 * medias[nome], 2),
+                              "por_mes": round(30 * medias[nome], 2), "saldo_final": sr[fim], "menor_saldo": sr[dmin],
+                              "dia_menor_saldo": dmin.isoformat(), "primeiro_dia_abaixo_da_reserva": neg.isoformat() if neg else None})
+    saida["comportamento"] = comportamento
     todos = sorted(comprom + receb, key=lambda e: e.data)
     saida["eventos"] = [_ev(e) for e in todos]
     saida["semanas"] = _grupo(dias, hoje, todos, proj.saldo_por_dia, fim)
     if serie:
         saida["serie"] = {k: {x.isoformat(): v for x, v in s.items()} for k, s in series.items()}
-        vd = {"regra_de_tres": {x: r3["estimado_dia"] for x in dias}}
+        vd = {"teto": {x: teto_dia for x in dias}, "regra_de_tres": {x: r3["estimado_dia"] for x in dias}}
         if rg:
             vd["regressao"] = rg["por_dia"]
         saida["calendario"] = _cal.montar(hoje, fim, todos, series, vd, cartao, int(prem["cartao_dia_fechamento"]))
