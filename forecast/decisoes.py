@@ -103,3 +103,23 @@ def eventos_decididos(decisoes: list[dict], hoje: date | None = None, fim: date 
                 avisos.append(f"Quitação '{d['alvo']}': pagamento de R$ {v['pagamento_planejado_brl']:,.2f} sem dia definido, "
                               "não entrou no cálculo. Use o cenário para simular.")
     return eventos, avisos
+
+
+def aplicar_mapeamento(dados: dict) -> dict:
+    """Decisão `mapeamento_categoria` (alvo = id ou nome da categoria, valor {"caixinha": nome}): preenche a caixinha
+    só das transações que não têm uma. Sem essa decisão devolve `dados` intacto (o fluxo atual não muda)."""
+    mapas = [d for d in ler_decisoes(dados.get("decisao", [])) if d.get("tipo") == "mapeamento_categoria"]
+    if not mapas:
+        return dados
+    cx = {str(c["nome"]).strip().lower(): str(c["id_externo"]) for c in dados.get("caixinha", [])}
+    cat = {str(c["nome"]).strip().lower(): str(c["id_externo"]) for c in dados.get("categoria", [])}
+    alvo = {}
+    for d in mapas:
+        c_id = cat.get(str(d["alvo"]).strip().lower(), str(d["alvo"]))
+        k = cx.get(str(d["valor"].get("caixinha", "")).strip().lower())
+        if k:
+            alvo[c_id] = k
+    novas = [({**t, "caixinha_id": alvo[str(t.get("categoria_id"))]}
+              if not str(t.get("caixinha_id") or "") and str(t.get("categoria_id")) in alvo else t)
+             for t in dados["transacao"]]
+    return {**dados, "transacao": novas}

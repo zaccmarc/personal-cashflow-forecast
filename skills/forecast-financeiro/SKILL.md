@@ -47,6 +47,7 @@ Quando a resposta depender de algo que não está em `decisao` ou `premissa` (na
 - `quitacao_plano`: pagamento planejado; só entra no cálculo quando tiver `mes_pagamento` e `dia_pagamento`.
 - `evento_futuro`: `{"data": "AAAA-MM-DD", "valor": -500, "descricao": "..."}`.
 - `ignorar_transacao`: alvo = `id_externo` da transação.
+- `mapeamento_categoria`: alvo = id ou nome da categoria, `{"caixinha": "Nome"}`. Preenche a caixinha só das transações que não têm uma. Sem essa decisão nada muda. Vem do onboarding (`onboarding-forecast`).
 
 ## Previsão guardada
 Depois de atualizar, rode `registrar-previsao` e acrescente as linhas em `previsao`. Uma vez por semana rode `avaliar` e preencha a coluna `realizado` nas linhas indicadas; reporte erro médio e viés por método.

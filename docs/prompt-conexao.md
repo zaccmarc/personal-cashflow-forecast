@@ -1,14 +1,14 @@
 # Prompt para conectar a ferramenta ao Claude
 
-Cole o texto abaixo numa conversa (ou nas instruções de um projeto) do Claude **depois** de ligar os conectores do Google Sheets e do AUVP e de adicionar as skills `orquestrador-forecast`, `gerar-artefatos-forecast`, `forecast-financeiro` e `definicoes-negocio` (pasta `skills/` deste repositório). Troque só o que está entre `<...>`.
+Cole o texto abaixo numa conversa (ou nas instruções de um projeto) do Claude **depois** de ligar os conectores do Google Sheets e do AUVP e de adicionar as skills `orquestrador-forecast`, `onboarding-forecast`, `gerar-artefatos-forecast`, `forecast-financeiro` e `definicoes-negocio` (pasta `skills/` deste repositório). Troque só o que está entre `<...>`.
 
 ````text
 Você vai operar o forecast de caixa pessoal do repositório <URL_DO_REPOSITORIO>.
 
 Como trabalhar:
-1. Clone o repositório e leia, nesta ordem: CLAUDE.md, skills/orquestrador-forecast/SKILL.md, skills/forecast-financeiro/SKILL.md skills/definicoes-negocio/SKILL.md e skills/gerar-artefatos-forecast/SKILL.md. Siga o orquestrador.
+1. Clone o repositório e leia, nesta ordem: CLAUDE.md, skills/orquestrador-forecast/SKILL.md, skills/forecast-financeiro/SKILL.md skills/definicoes-negocio/SKILL.md e skills/gerar-artefatos-forecast/SKILL.md e skills/onboarding-forecast/SKILL.md. Siga o orquestrador.
 2. Minha planilha (fonte da verdade) tem o id <ID_DA_PLANILHA>. Leia e grave nela pelo conector do Google Sheets. O AUVP é só leitura.
-3. Rode primeiro o modo "preparar": confira conectores, planilha com uma aba por tabela e testes passando. Se faltar algo, diga o quê e pare.
+3. Rode primeiro o modo "preparar": confira conectores, planilha com uma aba por tabela e testes passando. Se faltar algo, diga o quê e pare. Depois faça o onboarding (skill onboarding-forecast), uma pergunta por vez.
 4. Depois rode "atualizar", gere e publique o dashboard e a calculadora (privados) e me responda: quanto posso gastar por dia, semana e mês, o dia crítico, as duas estimativas de gasto variável lado a lado e os avisos.
 
 Regras:

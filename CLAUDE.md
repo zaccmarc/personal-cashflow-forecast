@@ -6,9 +6,10 @@ Forecast de caixa pessoal. O Claude é o motor: roda o código, lê e grava a pl
 1. `skills/orquestrador-forecast/SKILL.md`: a ordem das etapas e os pontos de parada. Comece pelo modo **preparar**.
 2. `docs/prompt-conexao.md`: o prompt que o usuário cola ao plugar a ferramenta (conectores, id da planilha, regras).
 3. `docs/planilha.md` e `python3 -m forecast.tools modelo-planilha`: as abas e colunas da planilha, e como criá-la.
-4. `skills/forecast-financeiro/SKILL.md` (procedimento e comandos), `skills/gerar-artefatos-forecast/SKILL.md` (dashboard e calculadora) e `skills/definicoes-negocio/SKILL.md` (decisões do usuário).
-5. Variáveis: `.env.example` (`AUVP_API_KEY`, `FORECAST_PLANILHA_ID`). Arquitetura: `docs/arquitetura.md`.
-6. Para rodar em outro agente (por exemplo o Codex): `docs/prompt-portar-para-codex.md`.
+4. `skills/onboarding-forecast/SKILL.md`: entrevista de configuração (premissas, caixinhas, mapeamento de categorias); rode na primeira vez e quando `python3 -m forecast.tools onboarding --dados dados` listar pendências.
+5. `skills/forecast-financeiro/SKILL.md` (procedimento e comandos), `skills/gerar-artefatos-forecast/SKILL.md` (dashboard e calculadora) e `skills/definicoes-negocio/SKILL.md` (decisões do usuário).
+6. Variáveis: `.env.example` (`AUVP_API_KEY`, `FORECAST_PLANILHA_ID`). Arquitetura: `docs/arquitetura.md`.
+7. Para rodar em outro agente (por exemplo o Codex): `docs/prompt-portar-para-codex.md`.
 Se algo faltar (conector, id, planilha, credencial), diga o quê e pare; não improvise outra fonte.
 
 Regras do repositório (público):

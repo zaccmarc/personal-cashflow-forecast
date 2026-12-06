@@ -9,7 +9,7 @@ from datetime import date, timedelta
 from pathlib import Path
 from .cartao import fatura_aberta
 from . import calendario as _cal
-from .decisoes import ler_premissas, ler_decisoes, naturezas, ids_ignorados, eventos_decididos, recorrentes_manuais
+from .decisoes import ler_premissas, ler_decisoes, naturezas, ids_ignorados, eventos_decididos, recorrentes_manuais, aplicar_mapeamento
 from .filtro import Filtro
 from .modelos import Transacao, Compromisso
 from .normalizacao import chave_descricao
@@ -33,7 +33,7 @@ def carregar_dir(pasta: str) -> dict[str, list[dict]]:
         m = json.loads(arq.read_text())
         m = m["values"] if isinstance(m, dict) else m
         dados[aba] = de_matriz(aba, m) if m else []
-    return dados
+    return aplicar_mapeamento(dados)
 
 
 def montar_filtro(dados: dict, contas=(), categorias=(), caixinhas=(), tags=()) -> Filtro:

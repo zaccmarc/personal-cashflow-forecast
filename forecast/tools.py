@@ -2,7 +2,7 @@
 
 python3 -m forecast.tools <comando> --dados PASTA [--hoje AAAA-MM-DD] [--conta X] [--categoria X] [--caixinha X] [--tag X]
 
-Comandos: posso-gastar, saldo, proximos, cenario, registrar-previsao, avaliar, extrair, dashboard, calculadora, modelo-planilha.
+Comandos: posso-gastar, saldo, proximos, cenario, registrar-previsao, avaliar, extrair, dashboard, calculadora, modelo-planilha, onboarding (pendências de configuração; --modelo 50-30-20|6-potes devolve as linhas sugeridas, sem gravar).
 dashboard e calculadora escrevem um HTML em --saida (dados reais: nunca commitar nem publicar fora de artifact privado).
 Os filtros podem repetir e aceitam id ou nome. Nenhum comando grava na planilha nem no AUVP.
 """
@@ -18,7 +18,7 @@ from .servico import carregar_dir, calcular, montar_filtro
 def _args(argv):
     p = argparse.ArgumentParser(prog="forecast.tools")
     p.add_argument("comando", choices=["posso-gastar", "saldo", "proximos", "cenario", "registrar-previsao", "avaliar",
-                                       "extrair", "dashboard", "calculadora", "modelo-planilha"])
+                                       "extrair", "dashboard", "calculadora", "modelo-planilha", "onboarding"])
     p.add_argument("--dados", default=".")
     p.add_argument("--hoje")
     for f in ("conta", "categoria", "caixinha", "tag"):
@@ -27,6 +27,7 @@ def _args(argv):
     p.add_argument("--pagar", type=float, help="atalho de cenário: saída de R$ X (use com --dia)")
     p.add_argument("--dia")
     p.add_argument("--serie", action="store_true")
+    p.add_argument("--modelo", help="onboarding: modelo de caixinhas (50-30-20 ou 6-potes)")
     p.add_argument("--saida", help="dashboard e calculadora: arquivo HTML de saída")
     p.add_argument("--meses", type=int, default=6, help="extrair: meses de histórico")
     return p.parse_args(argv)
@@ -54,6 +55,11 @@ def main(argv: list[str]) -> dict:
         return extrair(a.dados, a.meses, date.fromisoformat(a.hoje) if a.hoje else date.today())
     dados = carregar_dir(a.dados)
     hoje = date.fromisoformat(a.hoje) if a.hoje else date.today()
+    if a.comando == "onboarding":
+        from .onboarding import pendencias, linhas_modelo, MODELOS
+        if a.modelo:
+            return linhas_modelo(a.modelo) if a.modelo in MODELOS else {"erro": f"modelos: {', '.join(MODELOS)}"}
+        return {"pendencias": pendencias(dados, hoje), "nada_foi_gravado": True}
     filtro = montar_filtro(dados, a.conta, a.categoria, a.caixinha, a.tag)
     if a.comando in ("dashboard", "calculadora"):
         if not a.saida:

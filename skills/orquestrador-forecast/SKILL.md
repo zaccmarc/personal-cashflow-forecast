@@ -12,7 +12,7 @@ Escolha pelo pedido; na dúvida, pergunte uma vez.
 
 | Modo | Quando | Etapas |
 |---|---|---|
-| **preparar** | primeira vez ou algo faltando | 1 |
+| **preparar** | primeira vez ou algo faltando | 1 → 2 → 3 → onboarding (skill `onboarding-forecast`) |
 | **atualizar** | dados com mais de 1 dia | 1 → 2 → 3 |
 | **responder** | pergunta de gasto, saldo, "e se" | 1 → (2 → 3 se desatualizado) → 4 |
 | **dashboard** | pedido de painel ou rotina | 1 → 2 → 3 → 5 |
