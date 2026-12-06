@@ -24,7 +24,7 @@ Quem lê e escreve a planilha é o Claude, pelo conector do Google Sheets. O pro
 ## Usar
 1. Crie uma planilha com uma aba por tabela (cabeçalhos em `forecast/pipeline.py`, `ABAS`) e conecte o Google Sheets ao Claude.
 2. Conecte o AUVP (variável `AUVP_API_KEY`, de preferência uma chave só de leitura).
-3. Adicione `skills/forecast-financeiro/` e `skills/definicoes-negocio/` como skills e peça: *"atualize os dados e me diga quanto posso gastar"*.
+3. Adicione `skills/orquestrador-forecast/`, `skills/forecast-financeiro/` e `skills/definicoes-negocio/` como skills (o texto para colar está em [docs/prompt-conexao.md](docs/prompt-conexao.md)) e peça: *"atualize os dados e me diga quanto posso gastar"*.
 
 Sem Claude, os comandos funcionam sobre arquivos exportados da planilha:
 ```

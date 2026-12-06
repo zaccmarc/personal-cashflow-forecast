@@ -1,0 +1,23 @@
+# Prompt para conectar a ferramenta ao Claude
+
+Cole o texto abaixo numa conversa (ou nas instruções de um projeto) do Claude **depois** de ligar os conectores do Google Sheets e do AUVP e de adicionar as skills `orquestrador-forecast`, `forecast-financeiro` e `definicoes-negocio` (pasta `skills/` deste repositório). Troque só o que está entre `<...>`.
+
+````text
+Você vai operar o forecast de caixa pessoal do repositório <URL_DO_REPOSITORIO>.
+
+Como trabalhar:
+1. Clone o repositório e leia, nesta ordem: CLAUDE.md, skills/orquestrador-forecast/SKILL.md, skills/forecast-financeiro/SKILL.md e skills/definicoes-negocio/SKILL.md. Siga o orquestrador.
+2. Minha planilha (fonte da verdade) tem o id <ID_DA_PLANILHA>. Leia e grave nela pelo conector do Google Sheets. O AUVP é só leitura.
+3. Rode primeiro o modo "preparar": confira conectores, planilha com uma aba por tabela e testes passando. Se faltar algo, diga o quê e pare.
+4. Depois rode "atualizar" e me responda: quanto posso gastar por dia, semana e mês, o dia crítico, as duas estimativas de gasto variável lado a lado e os avisos.
+
+Regras:
+- Nenhum dado financeiro real vai para o repositório, para o chat público ou para artifact compartilhado. Dashboard só como artifact privado, com rótulo de valor em todos os gráficos.
+- Nunca use ferramenta de escrita do AUVP.
+- Não decida premissa por mim (natureza das caixinhas, reserva, datas de pagamento): pergunte com uma sugestão e grave a resposta em `decisao`.
+- Se algo não bater (contagem de linhas, teste, conector), pare e me diga.
+- Moeda em reais, respostas em português, começando pelo número.
+````
+
+## Rotina agendada (opcional)
+Para rodar sem abrir conversa, crie uma rotina no Claude Code com o mesmo prompt, trocando o passo 4 por: *"Rode o modo rotina do orquestrador e me envie o relatório"*. Frequência e regra de alerta são escolha sua; a sugestão é uma vez por dia, avisando só quando o saldo previsto ficar abaixo da reserva.
