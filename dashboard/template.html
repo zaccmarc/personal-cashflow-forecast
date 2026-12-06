@@ -7,20 +7,57 @@
 .box{background:#fff;border:1px solid #e1e5ec;border-radius:10px;padding:14px 16px;overflow-x:auto}table{border-collapse:collapse;width:100%}
 td,th{padding:6px 8px;border-bottom:1px solid #eceff4;text-align:right;font-size:14px}th:first-child,td:first-child,.l{text-align:left}th{color:#5b6475;font-weight:600}
 .warn{background:#fff7e6;border:1px solid #f0d9a8;border-radius:10px;padding:10px 16px;margin-top:12px}svg{width:100%;height:auto;display:block}.lg{font-size:13px;color:#5b6475;margin-top:6px}
+.cb{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0 10px}.cb button,.cb label{font:inherit;font-size:14px}
+.cb button{border:1px solid #94a3b8;background:#fff;color:#1d2433;-webkit-text-fill-color:#1d2433;border-radius:8px;padding:8px 14px;cursor:pointer;font-weight:600;font-size:15px}.cb button:disabled{opacity:.35;cursor:default}.cb button.on{background:#1d2433;color:#fff;-webkit-text-fill-color:#fff;border-color:#1d2433}
+.cb .mt{font-size:20px;font-weight:700;min-width:170px;text-align:center;color:#1d2433}.sg button{border:1px solid #94a3b8;background:#fff;color:#1d2433;-webkit-text-fill-color:#1d2433;border-radius:8px;padding:8px 14px;cursor:pointer;font-weight:600;font-size:14px}.sg button.on{background:#1d2433;color:#fff;-webkit-text-fill-color:#fff;border-color:#1d2433}.sg{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px}
+.cg{display:grid;grid-template-columns:repeat(7,minmax(118px,1fr));gap:5px;min-width:840px}.ch{font-size:13px;color:#5b6475;text-align:center;font-weight:600}
+.cd{background:#fff;border:1px solid #e1e5ec;border-radius:8px;min-height:128px;padding:6px 7px;cursor:pointer;font-size:13px;line-height:1.45;overflow:hidden}
+.cd.vz{background:transparent;border:0;cursor:default}.cd.ps{background:#f1f3f7;color:#9aa3b2;cursor:default}.cd.sel{outline:2px solid #2563eb}.cd.hj{border-color:#1d2433}
+.cd .n{display:flex;justify-content:space-between;font-size:14px;margin-bottom:2px}.cd .n b{font-size:15px}.neg{color:#b91c1c;font-weight:700}
+.ck{display:block;white-space:nowrap;font-weight:700;font-size:12.5px}.e{color:#15803d}.fx{color:#2563eb}.pc{color:#c2410c}.ct{color:#a16207}.dc{color:#1d2433}.vr{color:#7c3aed}
+.rs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:0 0 10px}.rs div{background:#f6f7f9;border-radius:8px;padding:6px 10px;font-size:13px}.rs b{display:block;font-size:16px}
+#dt table{margin-top:6px}#dt .sb td{padding-left:24px;color:#5b6475;font-size:13px}
+.hm td[data-t]{cursor:pointer}.hm td[data-t]:hover{outline:2px solid #1d2433}.hm td.sl{outline:3px solid #1d2433}.hm th[data-t]{cursor:pointer}
+.ex{background:#f6f7f9;margin:0 0 12px;font-size:14px}.ex ul{margin:6px 0 0 18px;padding:0}.ex li{margin:4px 0}.sm{display:block;font-size:12px;color:#5b6475;font-weight:400}
+.vd{display:inline-block;padding:6px 12px;border-radius:8px;font-weight:700;font-size:16px;margin:4px 0 8px}.vd.ok{background:#dcfce7;color:#166534}.vd.ap{background:#fef3c7;color:#92400e}.vd.no{background:#fee2e2;color:#991b1b}
+.cb input,.cb select{font:inherit;font-size:15px;padding:6px 8px;border:1px solid #94a3b8;border-radius:8px;background:#fff;color:#1d2433;-webkit-text-fill-color:#1d2433}.cb label{color:#1d2433;font-size:14px}
 .dot{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:middle}</style></head><body><div class="w">
 <h1>Forecast de caixa</h1>
 <p class="sub" id="sub"></p>
 <div class="k" id="k"></div>
+<h2>Calendário dia a dia</h2>
+<p class="sub">Use as setas para avançar os meses. Em cada dia: saldo projetado, entradas, gastos fixos, parcelas, fatura do cartão e gasto variável estimado. Clique em um dia para ver cada item.</p>
+<div class="box"><div class="cb"><button id="cp">&larr; mês anterior</button><span class="mt" id="cm"></span><button id="cn">próximo mês &rarr;</button></div>
+<div class="sg" id="sg"><button class="on" data-c="sem_variavel">saldo sem gasto variável</button><button data-c="teto">gastando o teto recomendado</button><button data-c="regra_de_tres">com variável (regra de três)</button><button data-c="regressao">com variável (regressão)</button></div>
+<div class="rs" id="cr"></div><div style="overflow-x:auto"><div class="cg" id="cg"></div></div>
+<div class="lg"><span class="e">■</span> entrada &nbsp; <span class="fx">■</span> gasto fixo &nbsp; <span class="pc">■</span> parcelas na fatura &nbsp; <span class="ct">■</span> compras no cartão (fatura) &nbsp; <span class="dc">■</span> decisão sua &nbsp; <span class="vr">■</span> gasto variável estimado</div>
+<div id="dt" style="margin-top:12px"></div></div>
+<h2>Simulador de compra</h2>
+<p class="sub">Veja se uma compra cabe e o que fazer se não couber. Nada aqui grava dado. Compra no cartão sai do caixa na fatura.</p>
+<div class="box ex"><b>Como ler o resultado</b>
+<ul><li><b>Cabe</b> (regra sugerida, você pode mudar): o saldo não fica abaixo da reserva em nenhum dia, <b>só com os compromissos</b> (fatura e parcelas, gastos fixos, entradas esperadas e as suas decisões), sem contar o seu gasto do dia a dia.</li>
+<li><b>Cabe, mas aperta</b>: cabe nos compromissos, mas se você <b>gastar no dia a dia como costuma</b> (média dos últimos 90 dias ou tendência das últimas 12 semanas) o saldo fica negativo em algum dia.</li>
+<li><b>Não cabe</b>: nem só com os compromissos o saldo aguenta; aí mostro o valor máximo, a primeira data em que cabe e o parcelamento que cabe.</li>
+<li><b>Teto</b>: quanto você pode gastar por dia, semana e mês no dia a dia depois da compra, sem ficar abaixo da reserva.</li></ul></div>
+<div class="box"><div class="cb" style="gap:14px"><label>Valor (R$) <input id="sv" type="number" min="0" step="0.01" value="600" style="width:110px"></label>
+<label>Data da compra <input id="sd" type="date"></label>
+<label>Forma <select id="sf"><option value="debito">Débito ou Pix (sai no dia)</option><option value="cartao">Cartão à vista (sai na fatura)</option><option value="parcelado">Cartão parcelado</option></select></label>
+<label id="snl" style="display:none">em <select id="sn"></select> vezes</label></div>
+<div id="sr"></div></div>
 <h2>O saldo fica positivo nos próximos dias?</h2>
-<p class="sub">Saldo de caixa projetado por dia. A linha azul tem só o que já é conhecido; as outras descontam o seu gasto variável habitual, pelas duas formas de estimar.</p>
+<p class="sub">Saldo de caixa projetado por dia. A linha azul tem só o que já é conhecido; as outras descontam o gasto variável em três ritmos: o teto recomendado, a regra de três e a regressão.</p>
 <div class="box"><svg id="s" viewBox="0 0 900 300"></svg><div class="lg" id="lg"></div></div>
-<h2>Quanto posso gastar?</h2>
-<p class="sub">Maior gasto diário constante que não deixa o saldo abaixo da reserva em nenhum dia do período. "Além do habitual" já desconta o gasto variável estimado.</p>
+<h2>Se eu seguir meu comportamento, o que acontece?</h2>
+<p class="sub">Aqui a pergunta é: <b>se eu gastar assim no dia a dia, o saldo aguenta?</b> Cada linha é um jeito de gastar no dia a dia (o gasto variável), colocado em cima do que já está certo.</p>
+<div class="box ex"><b>Como ler</b>
+<ul><li><b>Compromissos</b> = o que já está certo ou esperado, sem contar o seu dia a dia: fatura do cartão e parcelas, gastos fixos que se repetem todo mês (assinaturas, contas), entradas esperadas (salário, por exemplo) e as decisões que você registrou (os R$ 5 mil e o Pix de R$ 140).</li>
+<li><b>Gasto variável</b> = o dia a dia: mercado, comida, transporte, lazer, tudo que não é fixo nem parcela.</li>
+<li><b>Ritmo habitual</b> = quanto você costuma gastar de variável por dia. Dois jeitos de estimar: a <b>média dos últimos 90 dias</b> (regra de três: total variável ÷ dias) ou a <b>tendência das últimas 12 semanas</b> (regressão: uma reta ajustada aos totais semanais e projetada para frente).</li>
+<li><b>Teto recomendado</b> = o maior gasto variável por dia que o saldo aguenta sem ficar abaixo da reserva.</li></ul></div>
 <div class="box"><table id="p"></table></div>
 <h2>Os 3 tipos de gasto, mês a mês</h2>
-<p class="sub">Recorrentes (se repetem todo mês), parcelas (compras parceladas) e variável (o resto). Cada célula mostra o valor e a parte do mês; quanto mais escura, maior o valor naquela linha. O último mês está incompleto.</p>
-<div class="box"><table id="ct"></table></div>
-<div class="box" style="margin-top:12px"><table id="mi"></table></div>
+<p class="sub">Recorrentes (se repetem todo mês), parcelas (compras parceladas) e variável (o resto). Cada célula mostra o valor e a parte do mês; quanto mais escura, maior o valor naquela linha. Clique em uma célula para ver o gasto de cada caixinha naquele tipo e mês. O último mês está incompleto.</p>
+<div class="box"><table id="ct" class="hm"></table><div id="cx" style="margin-top:12px"></div></div>
 <h2>O que entra e o que sai da conta?</h2><div class="box"><table id="e"><tr><th>Data</th><th class="l">Evento</th><th>Origem</th><th>Valor (R$)</th></tr></table></div>
 <h2>Em que as caixinhas gastaram?</h2><p class="sub">Débitos e cartão, sem pagamento de fatura nem transferência entre contas.</p>
 <div class="box"><table id="m"></table></div>
@@ -29,12 +66,13 @@ td,th{padding:6px 8px;border-bottom:1px solid #eceff4;text-align:right;font-size
 </div><script>
 const D=__DATA__;const f=v=>v.toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2});
 const dt=s=>{const[a,m,d]=s.split("-");return d+"/"+m};
+function trecho(a,u){if(!a)return"";const dias=Object.keys(D.serie.sem_variavel).sort();const i=dias.indexOf(u);const fimP=i>=dias.length-1;return fimP?`fica negativo de ${dt(a)} até o fim do período (${dt(dias[dias.length-1])})`:`fica negativo de ${dt(a)} a ${dt(u)} e volta ao positivo em ${dt(dias[i+1])}`}
 const pg=D.posso_gastar_alem_do_habitual,t=D.teto_sem_gasto_variavel;
 document.getElementById("sub").textContent="Atualizado em "+dt(D.hoje)+" · caixa = contas correntes; o cartão entra como fatura no dia do pagamento.";
 const kp=[["Saldo de caixa hoje","R$ "+f(D.saldo_caixa),""],["Saldo em "+dt(D.fim),"R$ "+f(D.saldo_final),"sem gasto variável"],["Teto por dia","R$ "+f(t.por_dia),"sem descontar o variável · dia crítico "+dt(t.dia_critico)]];
 for(const[n,l]of[["regra_de_tres","Além do habitual (regra de três)"],["regressao","Além do habitual (regressão)"]])if(pg[n])kp.push([l,"R$ "+f(pg[n].por_dia)+"/dia","R$ "+f(pg[n].por_semana)+" por semana · R$ "+f(pg[n].por_mes)+" por mês"]);
 document.getElementById("k").innerHTML=kp.map(x=>`<div class="c"><span>${x[0]}</span><b>${x[1]}</b><span>${x[2]}</span></div>`).join("");
-const cor={sem_variavel:"#2563eb",regra_de_tres:"#d97706",regressao:"#7c3aed"},nome={sem_variavel:"sem gasto variável",regra_de_tres:"com variável (regra de três)",regressao:"com variável (regressão)"};
+const cor={sem_variavel:"#2563eb",teto:"#15803d",regra_de_tres:"#d97706",regressao:"#7c3aed"},nome={sem_variavel:"sem gasto variável",teto:"gastando o teto recomendado",regra_de_tres:"gastando como pela regra de três",regressao:"gastando como pela regressão"};
 (function(){const dias=Object.keys(D.serie.sem_variavel),W=900,H=300,L=64,R=78,T=14,B=30,n=dias.length;
 let vs=[];for(const k in D.serie)vs=vs.concat(Object.values(D.serie[k]));const mn=Math.min(0,...vs)*1.05,mx=Math.max(...vs)*1.05;
 const X=i=>L+(W-L-R)*i/(n-1),Y=v=>T+(H-T-B)*(1-(v-mn)/(mx-mn));let s="";
@@ -48,14 +86,18 @@ for(let i=1;i<fim.length;i++)if(fim[i].y-fim[i-1].y<14)fim[i].y=fim[i-1].y+14;
 for(const e of fim)s+=`<text x="${W-R+6}" y="${e.y+4}" font-size="11" font-weight="600" stroke="#fff" stroke-width="3" paint-order="stroke" fill="${cor[e.k]}">${fk(e.v)}</text>`;
 for(const k in D.serie){const vals=dias.map(d=>D.serie[k][d]),mi=vals.indexOf(Math.min(...vals));
 if(mi>14&&mi<n-1)s+=`<circle cx="${X(mi)}" cy="${Y(vals[mi])}" r="3.5" fill="${cor[k]}"/><text x="${X(mi)}" y="${Y(vals[mi])+15}" text-anchor="middle" font-size="11" font-weight="600" stroke="#fff" stroke-width="3" paint-order="stroke" fill="${cor[k]}">${fk(vals[mi])} (${dt(dias[mi])})</text>`;}
-s+=`<circle cx="${X(0)}" cy="${Y(D.serie.sem_variavel[dias[0]])}" r="3.5" fill="#1d2433"/><text x="${X(0)+6}" y="${Y(D.serie.sem_variavel[dias[0]])-8}" font-size="11" font-weight="600" stroke="#fff" stroke-width="3" paint-order="stroke" fill="#1d2433">hoje ${fk(D.serie.sem_variavel[dias[0]])}</text>`;
+s+=`<circle cx="${X(0)}" cy="${Y(D.serie.sem_variavel[dias[0]])}" r="3.5" fill="#1d2433"/><text x="${X(0)+6}" y="${Y(D.serie.sem_variavel[dias[0]])-8}" font-size="11" font-weight="600" stroke="#fff" stroke-width="3" paint-order="stroke" fill="#1d2433">${dt(dias[0])} ${fk(D.serie.sem_variavel[dias[0]])}</text>`;
 document.getElementById("s").innerHTML=s;
 document.getElementById("lg").innerHTML=Object.keys(D.serie).map(k=>`<span class="dot" style="background:${cor[k]}"></span>${nome[k]}`).join(" &nbsp; ")})();
-let rows="<tr><th class='l'>Cenário</th><th>por dia</th><th>por semana</th><th>por mês</th><th>dia crítico</th></tr>";
-rows+=`<tr><td class="l">Teto, sem gasto variável</td><td>${f(t.por_dia)}</td><td>${f(t.por_semana)}</td><td>${f(t.por_mes)}</td><td>${dt(t.dia_critico)}</td></tr>`;
-for(const n in pg)rows+=`<tr><td class="l">Além do habitual, ${nome[n].replace("com variável ","")}</td><td>${f(pg[n].por_dia)}</td><td>${f(pg[n].por_semana)}</td><td>${f(pg[n].por_mes)}</td><td>${pg[n].dia_critico?dt(pg[n].dia_critico):"-"}</td></tr>`;
+const CN={teto:"Gastar o teto recomendado por dia",regra_de_tres:"Gastar como nos últimos 90 dias (regra de três)",regressao:"Gastar pela tendência das últimas 12 semanas (regressão)"};
+const eomIso=(()=>{const[y,m]=D.hoje.split("-").map(Number),u=new Date(Date.UTC(y,m,0)).toISOString().slice(0,10);return u>D.fim?D.fim:u})();
+let rows="<tr><th class='l'>Cenário</th><th>gasto variável por dia</th><th>por semana</th><th>por mês</th><th>saldo no fim do mês ("+dt(eomIso)+")</th><th>saldo em "+dt(D.fim)+"</th><th>menor saldo (dia)</th><th class='l'>resultado</th></tr>";
+for(const c of D.comportamento){const ok=!c.primeiro_dia_abaixo_da_reserva;
+rows+=`<tr><td class="l"><span class="dot" style="background:${cor[c.cenario]}"></span><b>${CN[c.cenario]}</b></td><td>${f(c.por_dia)}</td><td>${f(c.por_semana)}</td><td>${f(c.por_mes)}</td>${(()=>{const v=D.serie[c.cenario][eomIso];return `<td class="${v<0?"neg":""}">${f(v)}</td>`})()}<td class="${c.saldo_final<0?"neg":""}">${f(c.saldo_final)}</td><td class="${c.menor_saldo<0?"neg":""}">${f(c.menor_saldo)} (${dt(c.dia_menor_saldo)})</td><td class="l" style="color:${ok?"#15803d":"#b91c1c"};font-weight:700">${ok?"cabe: o saldo não fica negativo":trecho(c.primeiro_dia_abaixo_da_reserva,c.ultimo_dia_abaixo_da_reserva)}</td></tr>`}
 document.getElementById("p").innerHTML=rows;
 document.getElementById("e").innerHTML+=D.eventos.map(e=>`<tr><td>${dt(e.data)}</td><td class="l">${e.descricao}</td><td>${e.origem}</td><td style="color:${e.valor<0?"#b91c1c":"#15803d"}">${f(e.valor)}</td></tr>`).join("");
+{const en=D.eventos.filter(e=>e.valor>0).reduce((a,e)=>a+e.valor,0),sa=D.eventos.filter(e=>e.valor<0).reduce((a,e)=>a+e.valor,0),tl=`style="border-top:2px solid #1d2433;font-weight:700"`;
+document.getElementById("e").innerHTML+=`<tr ${tl}><td colspan="3" class="l">Total de entradas · ${dt(D.hoje)} a ${dt(D.fim)}</td><td style="color:#15803d">${f(en)}</td></tr><tr style="font-weight:700"><td colspan="3" class="l">Total de saídas</td><td style="color:#b91c1c">${f(sa)}</td></tr><tr style="font-weight:700"><td colspan="3" class="l">Resultado do período (entradas − saídas)</td><td style="color:${en+sa<0?"#b91c1c":"#15803d"}">${f(en+sa)}</td></tr>`}
 const ms=Object.keys(D.gasto_caixinhas),cx=Object.keys(D.gasto_caixinhas[ms[0]]||{});
 document.getElementById("m").innerHTML="<tr><th>Caixinha</th>"+ms.map(m=>`<th>${m.slice(5)}/${m.slice(2,4)}</th>`).join("")+"</tr>"+cx.map(c=>`<tr><td>${c}</td>${ms.map(m=>`<td>${f(D.gasto_caixinhas[m][c])}</td>`).join("")}</tr>`).join("");
 (function(){const G=D.gasto_tipos,ms=G.meses,tp=["Recorrentes","Parcelas","Variável"],cn={Recorrentes:"37,99,235",Parcelas:"217,119,6","Variável":"124,58,237"};
@@ -63,13 +105,110 @@ const lm=m=>m.slice(5)+"/"+m.slice(2,4)+(m===G.mes_parcial?" (parcial)":"");
 const tm=m=>tp.reduce((a,g)=>a+G.totais[m][g],0);
 let h="<tr><th class='l'>Tipo</th>"+ms.map(m=>`<th>${lm(m)}</th>`).join("")+"<th>Média (meses fechados)</th></tr>";
 for(const g of tp){const vs=ms.map(m=>G.totais[m][g]),mx=Math.max(...vs,1),fech=ms.filter(m=>m!==G.mes_parcial);
-h+=`<tr><td class="l"><b>${g}</b></td>`+ms.map((m,i)=>{const a=0.08+0.5*vs[i]/mx,pc=tm(m)?Math.round(100*vs[i]/tm(m)):0;return `<td style="background:rgba(${cn[g]},${a.toFixed(2)})"><b>${f(vs[i])}</b><br><span style="font-size:12px">${pc}% do mês</span></td>`}).join("")+`<td><b>${f(fech.reduce((a,m)=>a+G.totais[m][g],0)/fech.length)}</b></td></tr>`}
-h+="<tr><td class='l'><b>Total</b></td>"+ms.map(m=>`<td><b>${f(tm(m))}</b></td>`).join("")+"<td><b>"+f(ms.filter(m=>m!==G.mes_parcial).reduce((a,m)=>a+tm(m),0)/ms.filter(m=>m!==G.mes_parcial).length)+"</b></td></tr>";
+h+=`<tr><td class="l"><b>${g}</b></td>`+ms.map((m,i)=>{const a=0.08+0.5*vs[i]/mx,pc=tm(m)?Math.round(100*vs[i]/tm(m)):0;return `<td data-t="${g}" data-m="${m}" style="background:rgba(${cn[g]},${a.toFixed(2)})"><b>${f(vs[i])}</b><br><span style="font-size:12px">${pc}% do mês</span></td>`}).join("")+`<td><b>${f(fech.reduce((a,m)=>a+G.totais[m][g],0)/fech.length)}</b></td></tr>`}
+h+="<tr><td class='l'><b>Total</b></td>"+ms.map(m=>`<td data-t="Todos" data-m="${m}"><b>${f(tm(m))}</b></td>`).join("")+"<td><b>"+f(ms.filter(m=>m!==G.mes_parcial).reduce((a,m)=>a+tm(m),0)/ms.filter(m=>m!==G.mes_parcial).length)+"</b></td></tr>";
 document.getElementById("ct").innerHTML=h;
-let r="<tr><th class='l'>Maiores itens</th>"+ms.map(m=>`<th>${lm(m)}</th>`).join("")+"</tr>";
-for(const g of ["Recorrentes","Parcelas"]){r+=`<tr><td class="l" colspan="${ms.length+1}" style="background:#f6f7f9"><b>${g}</b></td></tr>`;
-for(const x of G.maiores[g])r+=`<tr><td class="l">${x.item}</td>`+ms.map(m=>`<td>${x.meses[m]?f(x.meses[m]):"-"}</td>`).join("")+"</tr>"}
-document.getElementById("mi").innerHTML=r})();
+const fechados=ms.filter(m=>m!==G.mes_parcial);
+function porCx(g,m){const P=G.caixinhas[g][m]||{},nomes=new Set();for(const k of ms)for(const c in (G.caixinhas[g][k]||{}))nomes.add(c);
+const tt=Object.values(P).reduce((a,x)=>a+x.total,0);
+let r=`<b>${g==="Todos"?"Todos os tipos":g} em ${lm(m)}</b> · R$ ${f(tt)}<table style="margin-top:6px"><tr><th class="l">Caixinha</th><th>no mês</th><th>% do mês</th><th>média dos outros meses fechados</th><th>diferença</th><th class="l">maiores itens</th></tr>`;
+const ordem=[...nomes].sort((a,b)=>((P[b]||{}).total||0)-((P[a]||{}).total||0));
+for(const c of ordem){const v=(P[c]||{}).total||0,o=fechados.filter(k=>k!==m),md=o.length?o.reduce((a,k)=>a+(((G.caixinhas[g][k]||{})[c]||{}).total||0),0)/o.length:0,df=v-md;
+if(!v&&!md)continue;
+const it=(P[c]||{itens:[]}).itens.slice(0,3).map(x=>esc(x.descricao)+" ("+f(x.valor)+")").join("; ");
+r+=`<tr><td class="l"><b>${esc(c)}</b></td><td>${f(v)}</td><td>${tt?Math.round(100*v/tt):0}%</td><td>${f(md)}</td><td style="font-weight:700;color:${df>1?"#b91c1c":df<-1?"#15803d":"#5b6475"}">${df>0?"+":""}${f(df)}</td><td class="l" style="font-size:13px">${it||"-"}</td></tr>`}
+return r+"</table><p class='sub'>Diferença: vermelho = gastou mais que a média daquela caixinha nos outros meses fechados; verde = menos. A caixinha vem da categoria do AUVP.</p>"}
+const esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;");
+document.querySelectorAll("#ct td[data-t]").forEach(c=>c.onclick=()=>{document.querySelectorAll("#ct td.sl").forEach(x=>x.classList.remove("sl"));c.classList.add("sl");document.getElementById("cx").innerHTML=porCx(c.dataset.t,c.dataset.m)});})();
+
+(function(){const C=D.calendario;if(!C)return;
+const esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;");
+const kk=v=>{const a=Math.abs(v);return (v<0?"−":"+")+(a>=1000?(a/1000).toFixed(1).replace(".",",")+"k":Math.round(a))};
+const sk=v=>(v<0?"−":"")+(Math.abs(v)>=1000?(Math.abs(v)/1000).toFixed(1).replace(".",",")+"k":Math.round(Math.abs(v)));
+const MN=["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
+const hj=D.hoje,fim=D.fim;let [y,m]=hj.split("-").map(Number);const y0=y,m0=m,[y1,m1]=fim.split("-").map(Number);let sel=null;
+let cenV='sem_variavel';const cen=()=>cenV;
+const nomeC={sem_variavel:"sem gasto variável",teto:"gastando o teto",regra_de_tres:"com variável (regra de três)",regressao:"com variável (regressão)"};
+const TL={entrada:"Entrada",fixo:"Gasto fixo",decisao:"Decisão sua",fatura:"Fatura do cartão",parcela:"Parcela"};
+function soma(it){const r={e:0,fx:0,pc:0,ct:0,dc:0};for(const i of it){if(i.tipo=="entrada")r.e+=i.valor;else if(i.tipo=="fixo")r.fx+=i.valor;else if(i.tipo=="fatura"){r.pc+=i.parcelas;r.ct+=i.compras}else if(i.tipo=="parcela")r.pc+=i.valor;else r.dc+=i.valor}return r}
+function desenha(){const c=cen(),dm=new Date(y,m,0).getDate(),ini=new Date(y,m-1,1).getDay();
+document.getElementById("cm").textContent=MN[m-1]+" de "+y;
+document.getElementById("cp").disabled=(y==y0&&m==m0);document.getElementById("cn").disabled=(y==y1&&m==m1);
+let g=["dom","seg","ter","qua","qui","sex","sáb"].map(x=>`<div class="ch">${x}</div>`).join("");for(let i=0;i<ini;i++)g+='<div class="cd vz"></div>';
+const T={e:0,fx:0,pc:0,ct:0,dc:0,v:0};let ult=null;
+for(let d=1;d<=dm;d++){const iso=`${y}-${String(m).padStart(2,"0")}-${String(d).padStart(2,"0")}`,x=C[iso];
+if(!x){g+=`<div class="cd ps"><div class="n"><b>${d}</b>${iso==hj?"<span>hoje</span>":""}</div></div>`;continue}
+const s=soma(x.itens),v=c=="sem_variavel"?0:(x.variavel[c]||0);for(const k in s)T[k]+=s[k];T.v+=v;ult=x.saldo[c];
+const sd=x.saldo[c];let ch="";
+if(s.e)ch+=`<span class="ck e">${kk(s.e)} entrada</span>`;if(s.fx)ch+=`<span class="ck fx">${kk(s.fx)} fixo</span>`;
+if(s.pc)ch+=`<span class="ck pc">${kk(s.pc)} parcelas</span>`;if(s.ct)ch+=`<span class="ck ct">${kk(s.ct)} cartão</span>`;
+if(s.dc)ch+=`<span class="ck dc">${kk(s.dc)} decisão</span>`;if(v)ch+=`<span class="ck vr">${kk(-v)} variável</span>`;
+g+=`<div class="cd${sel==iso?" sel":""}" data-d="${iso}"><div class="n"><b>${d}</b><span class="${sd<0?"neg":""}">${sk(sd)}</span></div>${ch}</div>`}
+document.getElementById("cg").innerHTML=g;
+document.getElementById("cr").innerHTML=[["Entradas",T.e,"e"],["Gastos fixos",T.fx,"fx"],["Parcelas na fatura",T.pc,"pc"],["Compras no cartão",T.ct,"ct"],["Decisões suas",T.dc,"dc"]].map(([n,v,k])=>`<div><span class="${k}">${n}</span><b>R$ ${f(v)}</b></div>`).join("")+(c!="sem_variavel"?`<div><span class="vr">Variável estimado</span><b>R$ ${f(-T.v)}</b></div>`:"")+(ult!==null?`<div><span>Saldo no fim do mês</span><b class="${ult<0?"neg":""}">R$ ${f(ult)}</b></div>`:"");
+document.querySelectorAll("#cg .cd[data-d]").forEach(e=>e.onclick=()=>{sel=e.dataset.d;desenha();detalhe()});}
+function detalhe(){const el=document.getElementById("dt");if(!sel||!C[sel]){el.innerHTML="";return}
+const x=C[sel],c=cen();let h=`<b>${dt(sel)}/${sel.slice(0,4)}</b><table><tr><th class="l">Item</th><th class="l">Tipo</th><th>Valor (R$)</th></tr>`;
+if(!x.itens.length)h+='<tr><td class="l" colspan="3">Nenhum compromisso ou entrada conhecido neste dia.</td></tr>';
+for(const i of x.itens){h+=`<tr><td class="l">${esc(i.descricao)}</td><td class="l">${TL[i.tipo]}</td><td style="color:${i.valor<0?"#b91c1c":"#15803d"}">${f(i.valor)}</td></tr>`;
+if(i.tipo=="fatura"){h+=`<tr class="sb"><td class="l pc">parcelas na fatura</td><td></td><td>${f(i.parcelas)}</td></tr><tr class="sb"><td class="l ct">compras no cartão até o fechamento</td><td></td><td>${f(i.compras)}</td></tr>`;
+for(const q of i.detalhe)h+=`<tr class="sb"><td class="l">${esc(q.descricao)}</td><td class="l">${q.tipo=="parcela"?"parcela":"compra"}</td><td>${f(q.valor)}</td></tr>`}}
+for(const k of ["teto","regra_de_tres","regressao"])if(x.variavel[k]!=null)h+=`<tr><td class="l vr">Gasto variável (${k=="teto"?"teto recomendado":k=="regra_de_tres"?"regra de três":"regressão"})</td><td class="l">Estimativa</td><td>${f(-x.variavel[k])}</td></tr>`;
+h+="</table><p class='sub'>Saldo no fim do dia: "+Object.keys(x.saldo).map(k=>`${nomeC[k]}: <b class="${x.saldo[k]<0?"neg":""}">R$ ${f(x.saldo[k])}</b>`).join(" · ")+"</p>";el.innerHTML=h}
+document.getElementById("cp").onclick=()=>{m--;if(m<1){m=12;y--}desenha()};document.getElementById("cn").onclick=()=>{m++;if(m>12){m=1;y++}desenha()};
+document.querySelectorAll("#sg button").forEach(b=>b.onclick=()=>{cenV=b.dataset.c;document.querySelectorAll("#sg button").forEach(x=>x.classList.toggle("on",x===b));desenha();detalhe()});desenha()})();
+(function(){const S0=D.serie;if(!S0)return;
+const dias=Object.keys(S0.sem_variavel).sort(),res=Number(D.definicoes_usadas.reserva_minima)||0,F=D.definicoes_usadas.cartao.fechamento,P=D.definicoes_usadas.cartao.pagamento;
+const hoje=new Date(D.hoje+"T00:00:00Z"),T=iso=>Math.round((new Date(iso+"T00:00:00Z")-hoje)/864e5);
+const iso=(y,m,d)=>`${y}-${String(m).padStart(2,"0")}-${String(Math.min(d,28)).padStart(2,"0")}`;
+const addM=(y,m,k)=>{const z=y*12+(m-1)+k;return[Math.floor(z/12),z%12+1]};
+function fat(d,k){const[y,m,dd]=d.split("-").map(Number);let[cy,cm]=dd<F?[y,m]:addM(y,m,1);if(P<F)[cy,cm]=addM(cy,cm,1);[cy,cm]=addM(cy,cm,k);return iso(cy,cm,P)}
+function saidas(d,forma,n){const x=1/n;if(forma==="debito")return[[d,1]];const o=[];for(let i=0;i<(forma==="cartao"?1:n);i++)o.push([fat(d,i),forma==="cartao"?1:x]);return o}
+const sv=document.getElementById("sv"),sd=document.getElementById("sd"),sf=document.getElementById("sf"),sn=document.getElementById("sn");
+for(let i=2;i<=12;i++)sn.insertAdjacentHTML("beforeend",`<option value="${i}">${i}</option>`);sn.value="3";
+sd.min=dias[0];sd.max=dias[dias.length-1];sd.value=dias[2]||dias[0];
+function calc(k,out,v){const S=S0[k],sub=dias.map(d=>out.reduce((a,[dt_,fr])=>a+(dt_<=d?fr*v:0),0)),dep=dias.map((d,i)=>S[d]-sub[i]);
+let mi=0;dep.forEach((x,i)=>{if(x<dep[mi])mi=i});const ab=dias.findIndex((d,i)=>dep[i]<res-0.005);
+let ul=-1;dep.forEach((x,i)=>{if(x<res-0.005)ul=i});return{dep,min:dep[mi],dmin:dias[mi],abaixo:ab<0?null:dias[ab],ultimo:ul<0?null:dias[ul],fim:dep[dep.length-1]}}
+const teto=dep=>{let m=Infinity;dep.forEach((x,i)=>{const t=T(dias[i]);if(t>0)m=Math.min(m,(x-res)/t)});return Math.max(Math.floor(m*100)/100,0)};
+function cabe(d,forma,n,v){const o=saidas(d,forma,n);return calc("sem_variavel",o,v).min>=res-0.005}
+function vmax(d,forma,n){const o=saidas(d,forma,n);let m=Infinity;dias.forEach(x=>{const k=o.reduce((a,[dt_,fr])=>a+(dt_<=x?fr:0),0);if(k>0)m=Math.min(m,(S0.sem_variavel[x]-res)/k)});return Math.max(m,0)}
+function desenha(){const v=Number(sv.value)||0,d=sd.value,forma=sf.value,n=forma==="parcelado"?Number(sn.value):1;document.getElementById("snl").style.display=forma==="parcelado"?"":"none";
+const el=document.getElementById("sr");if(!d||v<=0||d<dias[0]||d>dias[dias.length-1]){el.innerHTML="<p class='sub'>Informe um valor e uma data entre "+dt(dias[0])+" e "+dt(dias[dias.length-1])+".</p>";return}
+const o=saidas(d,forma,n),dentro=o.filter(([x])=>x<=dias[dias.length-1]),fora=o.length-dentro.length;
+const ks=["sem_variavel","regra_de_tres","regressao"].filter(k=>S0[k]),A={},B={};
+for(const k of ks){A[k]=calc(k,[],0);B[k]=calc(k,o,v)}
+const ok=B.sem_variavel.min>=res-0.005,aperta=ok&&["regra_de_tres","regressao"].some(k=>B[k]&&B[k].abaixo);
+const cls=!ok?"no":aperta?"ap":"ok",tx=!ok?"Não cabe":aperta?"Cabe nos compromissos, mas aperta se você gastar como costuma no dia a dia":"Cabe";
+const t0=teto(A.sem_variavel.dep),t1=teto(B.sem_variavel.dep),vm=vmax(d,forma,n)*n;
+const tt=`<table style="margin-bottom:14px"><tr><th class="l">Teto de gasto variável</th><th>por dia</th><th>por semana</th><th>por mês</th></tr><tr><td class="l">Antes da compra</td><td>${f(t0)}</td><td>${f(7*t0)}</td><td>${f(30*t0)}</td></tr><tr><td class="l"><b>Depois da compra</b></td><td><b>${f(t1)}</b></td><td><b>${f(7*t1)}</b></td><td><b>${f(30*t1)}</b></td></tr></table>`;
+let rec=[];
+if(!ok){rec.push(`Nessa data e forma, o máximo que cabe é <b>R$ ${f(vm)}</b>.`);
+const di=dias.find(x=>x>=d&&cabe(x,forma,n,v));rec.push(di?`Primeira data em que essa compra cabe: <b>${dt(di)}</b>.`:`Essa compra não cabe em nenhuma data até ${dt(dias[dias.length-1])}.`);
+if(forma!=="debito"){let nn=null;for(let i=2;i<=12;i++)if(cabe(d,"parcelado",i,v)){nn=i;break}rec.push(nn?`No cartão, cabe parcelando em <b>${nn}x</b> (R$ ${f(v/nn)} por fatura).`:"Nem parcelando em até 12x ela cabe nessa data.")}
+else{let nn=null;for(let i=2;i<=12;i++)if(cabe(d,"parcelado",i,v)){nn=i;break}if(nn)rec.push(`No cartão, cabe parcelando em <b>${nn}x</b> (R$ ${f(v/nn)} por fatura).`)}}
+else{for(const k of ["regra_de_tres","regressao"])if(B[k]){const jeito=k==="regra_de_tres"?"nos últimos 90 dias":"na tendência das últimas 12 semanas";
+if(B[k].abaixo)rec.push(`<b>Se você fizer a compra e continuar gastando no dia a dia como ${jeito}</b>, o saldo <b>${trecho(B[k].abaixo,B[k].ultimo)}</b> (menor saldo R$ ${f(B[k].min)} em ${dt(B[k].dmin)}). ${A[k].abaixo?`Sem a compra isso já aconteceria em ${dt(A[k].abaixo)}, então a compra ${B[k].abaixo<A[k].abaixo?"antecipa":"aprofunda"} o problema.`:"Sem a compra o saldo não ficava negativo, então a compra é o que causa isso."}`);
+else rec.push(`Se você fizer a compra e continuar gastando no dia a dia como ${jeito}, o saldo <b>não</b> fica negativo.`)}
+if(aperta)rec.push("Para não estourar, o gasto variável precisa ficar dentro do teto da tabela abaixo.")}
+if(fora)rec.push(`<span style="color:#5b6475">${fora} parcela(s) cai(em) depois de ${dt(dias[dias.length-1])} e não entram na conta.</span>`);
+const nm={sem_variavel:"Compra + só os compromissos (sem o seu gasto do dia a dia)",regra_de_tres:"Compra + continuar gastando como nos últimos 90 dias (regra de três)",regressao:"Compra + continuar gastando pela tendência das últimas 12 semanas (regressão)"};
+const eomS=(()=>{const[y,m]=D.hoje.split("-").map(Number),u=new Date(Date.UTC(y,m,0)).toISOString().slice(0,10);return u>dias[dias.length-1]?dias[dias.length-1]:u})(),ie=dias.indexOf(eomS);
+let tb=`<table><tr><th class="l">Cenário</th><th>menor saldo sem a compra</th><th>menor saldo com a compra (dia)</th><th>saldo no fim do mês (${dt(eomS)}) com a compra</th><th>saldo em ${dt(dias[dias.length-1])} com a compra</th><th class="l">com a compra, o saldo...</th></tr>`;
+for(const k of ks)tb+=`<tr><td class="l"><b>${nm[k]}</b></td><td class="${A[k].min<res?"neg":""}">${f(A[k].min)}</td><td class="${B[k].min<res?"neg":""}"><b>${f(B[k].min)}</b> (${dt(B[k].dmin)})</td><td class="${B[k].dep[ie]<res?"neg":""}">${f(B[k].dep[ie])}<span class="sm">sem a compra ${f(A[k].dep[ie])}</span></td><td class="${B[k].fim<res?"neg":""}">${f(B[k].fim)}<span class="sm">sem a compra ${f(A[k].fim)}</span></td><td class="l" style="color:${B[k].abaixo?"#b91c1c":"#15803d"};font-weight:700">${B[k].abaixo?trecho(B[k].abaixo,B[k].ultimo):"não fica negativo"}</td></tr>`;
+tb+="</table>";
+const W=900,H=260,L=64,R=70,Tt=14,Bt=30,n2=dias.length,all=[...A.sem_variavel.dep,...B.sem_variavel.dep],mn=Math.min(0,...all)*1.05,mx=Math.max(...all)*1.05,X=i=>L+(W-L-R)*i/(n2-1),Y=x=>Tt+(H-Tt-Bt)*(1-(x-mn)/(mx-mn));
+const kk=x=>"R$ "+(Math.abs(x)>=1000?(x/1000).toFixed(1).replace(".",",")+"k":Math.round(x));let g="";
+for(let i=0;i<=4;i++){const x=mn+(mx-mn)*i/4;g+=`<line x1="${L}" x2="${W-R}" y1="${Y(x)}" y2="${Y(x)}" stroke="#e8ebf1"/><text x="${L-8}" y="${Y(x)+4}" text-anchor="end" font-size="11" fill="#5b6475">${(x/1000).toFixed(1)}k</text>`}
+g+=`<line x1="${L}" x2="${W-R}" y1="${Y(res)}" y2="${Y(res)}" stroke="#94a3b8" stroke-dasharray="4 3"/>`;
+for(let i=0;i<n2;i+=10)g+=`<text x="${X(i)}" y="${H-10}" text-anchor="middle" font-size="11" fill="#5b6475">${dt(dias[i])}</text>`;
+const ln=(dep,c,w)=>`<polyline fill="none" stroke="${c}" stroke-width="${w}" points="${dep.map((x,i)=>X(i)+","+Y(x)).join(" ")}"/>`;
+g+=ln(A.sem_variavel.dep,"#94a3b8",2)+ln(B.sem_variavel.dep,"#2563eb",2.6);
+const lab=(i,x,c,dy)=>`<circle cx="${X(i)}" cy="${Y(x)}" r="3.5" fill="${c}"/><text x="${X(i)}" y="${Y(x)+dy}" text-anchor="middle" font-size="11" font-weight="700" fill="${c}" stroke="#fff" stroke-width="3" paint-order="stroke">${kk(x)} (${dt(dias[i])})</text>`;
+g+=lab(B.sem_variavel.dep.indexOf(B.sem_variavel.min),B.sem_variavel.min,"#2563eb",16);
+g+=`<text x="${W-R+6}" y="${Y(A.sem_variavel.fim)+4}" font-size="11" font-weight="700" fill="#64748b">${kk(A.sem_variavel.fim)}</text><text x="${W-R+6}" y="${Y(B.sem_variavel.fim)+4}" font-size="11" font-weight="700" fill="#2563eb">${kk(B.sem_variavel.fim)}</text>`;
+el.innerHTML=`<span class="vd ${cls}">${tx}</span><ul style="margin:4px 0 10px 18px;padding:0">${rec.map(r=>`<li style="margin:3px 0">${r}</li>`).join("")}</ul>${ok?tt:""}${tb}<svg viewBox="0 0 ${W} ${H}" style="margin-top:10px">${g}</svg><div class="lg"><span class="dot" style="background:#94a3b8"></span>sem a compra &nbsp; <span class="dot" style="background:#2563eb"></span>com a compra (só compromissos) &nbsp; linha tracejada: reserva</div>`}
+[sv,sd,sf,sn].forEach(e=>e.oninput=desenha);desenha()})();
 const df=D.definicoes_usadas;
 document.getElementById("d").innerHTML="<table>"+Object.entries(df.natureza_das_caixinhas).map(([k,v])=>`<tr><td>${k}</td><td class="l">${v}</td></tr>`).join("")+`<tr><td>Reserva mínima</td><td class="l">R$ ${f(df.reserva_minima)}</td></tr><tr><td>Janelas</td><td class="l">regra de três: ${df.janelas.regra_de_tres_dias} dias · regressão: ${df.janelas.regressao_semanas} semanas</td></tr><tr><td>Cartão</td><td class="l">fecha dia ${df.cartao.fechamento}, pago dia ${df.cartao.pagamento}</td></tr></table>`;
 document.getElementById("w").innerHTML=D.avisos.map(a=>`<div class="warn">${a}</div>`).join("");

@@ -30,36 +30,46 @@ def gasto_por_caixinha(dados: dict, hoje: date, meses: int = 3) -> dict:
 
 
 def gasto_por_tipo(dados: dict, hoje: date, meses: int = 6) -> dict:
-    """Saídas reais por mês em 3 tipos: recorrentes, parcelas e variável (todo o resto).
+    """Saídas reais por mês em 3 tipos: recorrentes, parcelas e variável (todo o resto), e por caixinha dentro de cada um.
     Sem transferência interna nem pagamento de fatura; compra no cartão conta no dia da compra."""
     prem = ler_premissas(dados["premissa"])
     ign = ids_ignorados(ler_decisoes(dados["decisao"]))
     tipo = {c["id_externo"]: c["tipo"] for c in dados["conta"]}
+    nome_cx = {str(c["id_externo"]): c["nome"] for c in dados["caixinha"]}
     todas = [t for t in dados["transacao"] if str(t["id_externo"]) not in ign]
-    cc = [_tx(l, False) for l in todas if tipo.get(l["conta_id_externo"]) == "BANK"]
-    cart = [_tx(l) for l in todas if tipo.get(l["conta_id_externo"]) == "CREDIT" and not int(l.get("ignorada") or 0)]
-    lanc = [t for t in cc + cart if t.descricao.strip().lower() not in PAGAMENTOS]
-    passado = [t for t in lanc if t.data <= hoje and not e_parcela(t.descricao)]
+    pares = [(l, _tx(l, False)) for l in todas if tipo.get(l["conta_id_externo"]) == "BANK"]
+    pares += [(l, _tx(l)) for l in todas if tipo.get(l["conta_id_externo"]) == "CREDIT" and not int(l.get("ignorada") or 0)]
+    # transferência entre contas próprias não é gasto (o motor de caixa as soma e elas se anulam; aqui contaria em dobro)
+    pares = [(l, t) for l, t in pares if t.descricao.strip().lower() not in PAGAMENTOS and not int(l.get("interna") or 0)
+             and not t.descricao.strip().lower().startswith("transferência entre contas próprias")]
+    passado = [t for _, t in pares if t.data <= hoje and not e_parcela(t.descricao)]
     chaves_rec = {r.descricao for r in detectar_recorrentes(passado, sinal=-1, ultimos_meses=int(prem["recorrentes_meses"]))}
     ms, a, m = [], hoje.year, hoje.month
     for _ in range(meses):
         ms.append(f"{a}-{m:02d}")
         a, m = (a - 1, 12) if m == 1 else (a, m - 1)
     ms = sorted(ms)
-    tot = {k: {"Recorrentes": 0.0, "Parcelas": 0.0, "Variável": 0.0} for k in ms}
-    itens = {"Recorrentes": defaultdict(lambda: defaultdict(float)), "Parcelas": defaultdict(lambda: defaultdict(float))}
-    for t in lanc:
+    tipos = ("Recorrentes", "Parcelas", "Variável")
+    tot = {k: {g: 0.0 for g in tipos} for k in ms}
+    cx = {g: {k: defaultdict(lambda: {"total": 0.0, "itens": defaultdict(float)}) for k in ms} for g in (*tipos, "Todos")}
+    for l, t in pares:
         k = f"{t.data.year}-{t.data.month:02d}"
         if t.valor >= 0 or k not in tot or t.data > hoje or t.interna:
             continue
         g = "Parcelas" if e_parcela(t.descricao) else "Recorrentes" if chave_descricao(t.descricao) in chaves_rec else "Variável"
         tot[k][g] += -t.valor
-        if g in itens:
-            itens[g][chave_descricao(t.descricao)][k] += -t.valor
-    top = {g: sorted(({"item": i, "meses": {k: round(v.get(k, 0.0), 2) for k in ms}} for i, v in d.items()),
-                     key=lambda x: -sum(x["meses"].values()))[:6] for g, d in itens.items()}
-    return {"meses": ms, "totais": {k: {g: round(v, 2) for g, v in d.items()} for k, d in tot.items()}, "maiores": top,
-            "mes_parcial": f"{hoje.year}-{hoje.month:02d}"}
+        c = nome_cx.get(str(l.get("caixinha_id") or ""), "Sem caixinha")
+        for gg in (g, "Todos"):
+            e = cx[gg][k][c]
+            e["total"] += -t.valor
+            e["itens"][t.descricao] += -t.valor
+    caixinhas = {g: {k: {c: {"total": round(e["total"], 2),
+                             "itens": [{"descricao": d, "valor": round(v, 2)} for d, v in
+                                       sorted(e["itens"].items(), key=lambda x: -x[1])[:6]],
+                             "n_itens": len(e["itens"])} for c, e in sorted(por.items(), key=lambda x: -x[1]["total"])}
+                     for k, por in meses_.items()} for g, meses_ in cx.items()}
+    return {"meses": ms, "totais": {k: {g: round(v, 2) for g, v in d.items()} for k, d in tot.items()},
+            "caixinhas": caixinhas, "mes_parcial": f"{hoje.year}-{hoje.month:02d}"}
 
 
 def gerar(dados: dict, hoje: date, filtro=None) -> str:

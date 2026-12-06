@@ -122,3 +122,13 @@ def para_celulas(aba: str, linhas: list[dict]) -> list[list]:
             r.append(v)
         out.append(r)
     return out
+
+
+def ultimos_saldos(snapshots: list[dict]) -> dict[str, dict]:
+    """O snapshot só acrescenta linhas; vale o mais recente de cada conta (somar todos triplicaria o saldo)."""
+    ultimo: dict[str, dict] = {}
+    for s in snapshots:
+        c = s["conta_id_externo"]
+        if c not in ultimo or str(s["extraido_em"]) >= str(ultimo[c]["extraido_em"]):
+            ultimo[c] = s
+    return ultimo

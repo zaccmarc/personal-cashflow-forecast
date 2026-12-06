@@ -4,7 +4,7 @@ Nada aqui grava: quem muda uma definição é o usuário (ou o Claude, a pedido,
 """
 from __future__ import annotations
 import json
-from datetime import date
+from datetime import date, timedelta
 from .modelos import Compromisso
 
 PADRAO = {
@@ -71,9 +71,25 @@ def ids_ignorados(decisoes: list[dict]) -> set[str]:
     return {str(d["alvo"]) for d in decisoes if d.get("tipo") == "ignorar_transacao"}
 
 
-def eventos_decididos(decisoes: list[dict]) -> tuple[list[Compromisso], list[str]]:
+def recorrentes_manuais(decisoes: list[dict]) -> list[dict]:
+    """Saídas ou entradas que o usuário declarou recorrentes (o detector não pega: valor ou dia irregular)."""
+    return [{"descricao": d["valor"].get("descricao", d["alvo"]), "valor": float(d["valor"]["valor"]),
+             "dia": int(d["valor"]["dia"])} for d in decisoes
+            if d.get("tipo") == "recorrente_manual" and d["valor"].get("valor") and d["valor"].get("dia")]
+
+
+def eventos_decididos(decisoes: list[dict], hoje: date | None = None, fim: date | None = None
+                      ) -> tuple[list[Compromisso], list[str]]:
     """Eventos futuros que o usuário já decidiu (data e valor definidos) e avisos do que ficou pendente."""
     eventos, avisos = [], []
+    if hoje and fim:
+        for r in recorrentes_manuais(decisoes):
+            a, m = hoje.year, hoje.month
+            while (a, m) <= (fim.year, fim.month):
+                d = date(a, m, min(r["dia"], 28))
+                if hoje < d <= fim:
+                    eventos.append(Compromisso(d, r["descricao"], r["valor"], "decisao"))
+                a, m = (a + 1, 1) if m == 12 else (a, m + 1)
     for d in decisoes:
         v = d["valor"]
         if d.get("tipo") == "evento_futuro" and v.get("data"):

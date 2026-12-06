@@ -8,11 +8,12 @@ import json
 from datetime import date, timedelta
 from pathlib import Path
 from .cartao import fatura_aberta
-from .decisoes import ler_premissas, ler_decisoes, naturezas, ids_ignorados, eventos_decididos
+from . import calendario as _cal
+from .decisoes import ler_premissas, ler_decisoes, naturezas, ids_ignorados, eventos_decididos, recorrentes_manuais
 from .filtro import Filtro
 from .modelos import Transacao, Compromisso
 from .normalizacao import chave_descricao
-from .pipeline import ABAS, de_matriz
+from .pipeline import ABAS, de_matriz, ultimos_saldos
 from .pode_gastar import posso_gastar
 from .projecao import projetar_saldo
 from .recorrentes import detectar_recorrentes, proximas_ocorrencias
@@ -83,7 +84,7 @@ def calcular(dados: dict, hoje: date, filtro: Filtro | None = None, eventos_extr
     if (hoje - historico_ini).days < 150:
         avisos.append(f"Histórico de {(hoje - historico_ini).days} dias na planilha: recorrentes e regressão ficam fracos. "
                       "O ideal é pelo menos 6 meses.")
-    eventos_dec, av = eventos_decididos(dec)
+    eventos_dec, av = eventos_decididos(dec, hoje, fim)
     avisos += av
     extra = (eventos_dec if not recorte else []) + list(eventos_extra or [])
 
@@ -97,7 +98,10 @@ def calcular(dados: dict, hoje: date, filtro: Filtro | None = None, eventos_extr
     chaves_rec = {r.descricao for r in rec_saidas}
 
     # variável: sempre sobre o que o filtro deixou passar
-    sv = serie_variavel(calc, nat, bool(prem["sem_caixinha_e_variavel"]), chaves_rec, hoje, chave_descricao)
+    manuais = [(chave_descricao(r["descricao"]), r["valor"]) for r in recorrentes_manuais(dec)]
+    calc_var = [l for l in calc if not any(chave_descricao(l["descricao"]) == k and abs(float(l["valor"]) - v) <= 0.5
+                                           for k, v in manuais)]   # já contado como recorrente declarado
+    sv = serie_variavel(calc_var, nat, bool(prem["sem_caixinha_e_variavel"]), chaves_rec, hoje, chave_descricao)
     horizonte = (fim - hoje).days
     r3 = regra_de_tres(sv, hoje, int(prem["janela_regra_de_tres_dias"]), historico_ini)
     rg = regressao(sv, hoje, int(prem["janela_regressao_semanas"]), historico_ini, horizonte)
@@ -136,8 +140,9 @@ def calcular(dados: dict, hoje: date, filtro: Filtro | None = None, eventos_extr
         if f and hoje < f.data <= fim and all(f.data != x.data for x in faturas):
             faturas.append(f)
         d += timedelta(days=28)
-    saldo0 = sum(float(s["saldo"]) for s in dados["saldo_snapshot"]
-                 if tipo.get(s["conta_id_externo"]) == "BANK" and (not filtro.contas or s["conta_id_externo"] in filtro.contas))
+    ultimo = ultimos_saldos(dados["saldo_snapshot"])
+    saldo0 = sum(float(s["saldo"]) for c, s in ultimo.items()
+                 if tipo.get(c) == "BANK" and (not filtro.contas or c in filtro.contas))
     comprom = saidas_rec + faturas + [e for e in extra if e.valor < 0]
     receb = entradas + [e for e in extra if e.valor > 0]
     proj = projetar_saldo(saldo0, hoje, fim, comprom, receb)
@@ -157,11 +162,34 @@ def calcular(dados: dict, hoje: date, filtro: Filtro | None = None, eventos_extr
         sobra[nome] = {**posso_gastar(sv_saldo, hoje, reserva), "saldo_final": sv_saldo[fim],
                        "menor_saldo": min(sv_saldo.values())}
     saida["posso_gastar_alem_do_habitual"] = sobra
+    # comportamento: o que acontece com o saldo em cada ritmo de gasto variável
+    teto_dia = saida["teto_sem_gasto_variavel"]["por_dia"]
+    series["teto"] = {x: round(proj.saldo_por_dia[x] - teto_dia * (i + 1), 2) for i, x in enumerate(dias)}
+    n = len(dias)
+    medias = {"teto": teto_dia, "regra_de_tres": r3["estimado_dia"],
+              "regressao": (sum(rg["por_dia"][x] for x in dias) / n) if rg else None}
+    comportamento = []
+    for nome in ("teto", "regra_de_tres", "regressao"):
+        if medias[nome] is None:
+            continue
+        sr = series[nome]
+        dmin = min(sr, key=sr.get)
+        neg = next((x for x in dias if sr[x] < reserva), None)
+        ult = next((x for x in reversed(dias) if sr[x] < reserva), None)
+        comportamento.append({"cenario": nome, "por_dia": round(medias[nome], 2), "por_semana": round(7 * medias[nome], 2),
+                              "por_mes": round(30 * medias[nome], 2), "saldo_final": sr[fim], "menor_saldo": sr[dmin],
+                              "dia_menor_saldo": dmin.isoformat(), "primeiro_dia_abaixo_da_reserva": neg.isoformat() if neg else None,
+                              "ultimo_dia_abaixo_da_reserva": ult.isoformat() if ult else None})
+    saida["comportamento"] = comportamento
     todos = sorted(comprom + receb, key=lambda e: e.data)
     saida["eventos"] = [_ev(e) for e in todos]
     saida["semanas"] = _grupo(dias, hoje, todos, proj.saldo_por_dia, fim)
     if serie:
         saida["serie"] = {k: {x.isoformat(): v for x, v in s.items()} for k, s in series.items()}
+        vd = {"teto": {x: teto_dia for x in dias}, "regra_de_tres": {x: r3["estimado_dia"] for x in dias}}
+        if rg:
+            vd["regressao"] = rg["por_dia"]
+        saida["calendario"] = _cal.montar(hoje, fim, todos, series, vd, cartao, int(prem["cartao_dia_fechamento"]))
     for s in sobra.values():
         s["dia_critico"] = s["dia_critico"].isoformat() if s["dia_critico"] else None
     saida["teto_sem_gasto_variavel"]["dia_critico"] = saida["teto_sem_gasto_variavel"]["dia_critico"].isoformat() \

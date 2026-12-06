@@ -52,6 +52,55 @@ def test_quitacao_sem_dia_vira_aviso_e_com_dia_vira_evento():
     assert ev[0].data == date(2026, 12, 9) and ev[0].valor == -500.0 and av == []
 
 
+def test_recorrente_declarado_gera_um_evento_por_mes():
+    d = {"id": "r", "tipo": "recorrente_manual", "alvo": "pix mensal", "ativa": "SIM",
+         "valor_json": '{"descricao":"pix mensal","valor":-140,"dia":28}'}
+    ev, av = eventos_decididos(ler_decisoes([d]), date(2026, 12, 5), date(2027, 2, 4))
+    assert [(e.data, e.valor) for e in ev] == [(date(2026, 12, 28), -140.0), (date(2027, 1, 28), -140.0)] and av == []
+    assert eventos_decididos(ler_decisoes([d]))[0] == []   # sem período, nada é gerado
+
+
+def test_saldo_usa_so_o_snapshot_mais_recente_de_cada_conta():
+    d = dados_ficticios()
+    base = calcular(d, HOJE)["saldo_caixa"]
+    antigo = [{**s, "extraido_em": "2020-01-01T00:00:00+00:00", "saldo": "999999"} for s in d["saldo_snapshot"]]
+    d["saldo_snapshot"] = antigo + d["saldo_snapshot"]
+    assert calcular(d, HOJE)["saldo_caixa"] == base
+
+
+def test_calendario_bate_com_os_eventos_e_a_fatura_fecha_a_conta():
+    r = calcular(dados_ficticios(), HOJE, serie=True)
+    cal = r["calendario"]
+    itens = [i for dia in cal.values() for i in dia["itens"]]
+    assert round(sum(i["valor"] for i in itens), 2) == round(sum(e["valor"] for e in r["eventos"]), 2)
+    for i in itens:
+        if i["tipo"] == "fatura":
+            assert round(i["parcelas"] + i["compras"], 2) == i["valor"]
+    ultimo = max(cal)
+    assert cal[ultimo]["saldo"]["sem_variavel"] == r["saldo_final"]
+
+
+def test_comportamento_teto_zera_no_dia_critico_e_historico_pode_estourar():
+    r = calcular(dados_ficticios(), HOJE, serie=True)
+    c = {x["cenario"]: x for x in r["comportamento"]}
+    assert abs(c["teto"]["menor_saldo"]) < 0.1 * max(c["teto"]["por_dia"], 1) + 1   # teto: nunca abaixo da reserva
+    assert c["teto"]["primeiro_dia_abaixo_da_reserva"] is None
+    assert c["teto"]["por_dia"] == r["teto_sem_gasto_variavel"]["por_dia"]
+    assert c["regra_de_tres"]["por_dia"] == r["gasto_variavel"]["regra_de_tres"]["estimado_dia"]
+    assert r["calendario"][max(r["calendario"])]["saldo"]["teto"] == c["teto"]["saldo_final"]
+
+
+def test_gasto_por_tipo_nao_conta_transferencia_entre_contas_proprias():
+    from forecast.dashboard import gasto_por_tipo
+    d = dados_ficticios()
+    base = gasto_por_tipo(d, HOJE)
+    linha = dict(d["transacao"][0])
+    mes = str(linha["data"])[:7]
+    d["transacao"].append({**linha, "id_externo": "x-transf", "descricao": "Transferência entre contas próprias",
+                           "valor": -500.0, "interna": 0, "ignorada": 0})
+    assert gasto_por_tipo(d, HOJE)["totais"] == base["totais"]
+
+
 def test_calculo_completo_sobre_dados_ficticios():
     r = calcular(dados_ficticios(), HOJE)
     assert r["saldo_caixa"] == 5000.0 and not r["recorte_de_gasto"]
