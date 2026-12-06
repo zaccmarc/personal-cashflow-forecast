@@ -16,3 +16,10 @@ def test_gasto_por_caixinha_exclui_pagamento_de_fatura():
                            "data": "2026-11-16", "caixinha_id": ""})
     g = gasto_por_caixinha(d, HOJE, 2)
     assert g["2026-11"]["Fixos"] == 1240.0 and g["2026-11"]["Sem caixinha"] == 0.0
+
+
+def test_calculadora_celular_leva_so_o_necessario():
+    from forecast.dashboard import gerar_calculadora
+    html = gerar_calculadora(dados_ficticios(), HOJE)
+    assert "__DATA__" not in html and "viewport" in html
+    assert "transacoes" not in html and "gasto_tipos" not in html
