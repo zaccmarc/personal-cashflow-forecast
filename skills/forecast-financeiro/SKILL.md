@@ -28,7 +28,7 @@ Sempre `python3 -m forecast.tools <comando> --dados dados [--hoje AAAA-MM-DD]`, 
 | Quanto posso gastar por dia, semana e mês? | `posso-gastar` |
 | Como fica o saldo? | `saldo` (`--serie` para o dia a dia) |
 | O que vem aí? | `proximos` |
-| E se eu pagar ou comprar X? | `cenario --pagar 5000 --dia 2026-12-09` ou `--evento DATA:VALOR:DESCRICAO` |
+| E se eu pagar ou comprar X? | `cenario --pagar 1500 --dia 2026-12-09` ou `--evento DATA:VALOR:DESCRICAO` |
 | Como estou indo contra o previsto? | `avaliar` |
 | Dashboard e calculadora | `python3 -m forecast.tools dashboard --dados dados --saida dashboard.html` e `... calculadora --saida calculadora.html`; procedimento completo na skill `gerar-artefatos-forecast`. Publique como artifact **privado**. Todo gráfico precisa de rótulos de valor (preferência do usuário), não só eixos |
 
