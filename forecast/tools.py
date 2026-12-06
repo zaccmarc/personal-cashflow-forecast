@@ -2,7 +2,7 @@
 
 python3 -m forecast.tools <comando> --dados PASTA [--hoje AAAA-MM-DD] [--conta X] [--categoria X] [--caixinha X] [--tag X]
 
-Comandos: posso-gastar, saldo, proximos, cenario, registrar-previsao, avaliar, extrair, dashboard, calculadora.
+Comandos: posso-gastar, saldo, proximos, cenario, registrar-previsao, avaliar, extrair, dashboard, calculadora, modelo-planilha.
 dashboard e calculadora escrevem um HTML em --saida (dados reais: nunca commitar nem publicar fora de artifact privado).
 Os filtros podem repetir e aceitam id ou nome. Nenhum comando grava na planilha nem no AUVP.
 """
@@ -18,7 +18,7 @@ from .servico import carregar_dir, calcular, montar_filtro
 def _args(argv):
     p = argparse.ArgumentParser(prog="forecast.tools")
     p.add_argument("comando", choices=["posso-gastar", "saldo", "proximos", "cenario", "registrar-previsao", "avaliar",
-                                       "extrair", "dashboard", "calculadora"])
+                                       "extrair", "dashboard", "calculadora", "modelo-planilha"])
     p.add_argument("--dados", default=".")
     p.add_argument("--hoje")
     for f in ("conta", "categoria", "caixinha", "tag"):
@@ -44,6 +44,11 @@ def _eventos(a) -> list[Compromisso]:
 
 def main(argv: list[str]) -> dict:
     a = _args(argv)
+    if a.comando == "modelo-planilha":
+        from .pipeline import ABAS, ABAS_USUARIO
+        from .decisoes import PADRAO
+        return {"abas": ABAS | ABAS_USUARIO, "premissas_padrao": PADRAO,
+                "instrucao": "crie uma aba por chave com o cabeçalho na linha 1; a aba premissa só precisa das chaves que mudam o padrão"}
     if a.comando == "extrair":
         from .extracao_cli import extrair
         return extrair(a.dados, a.meses, date.fromisoformat(a.hoje) if a.hoje else date.today())

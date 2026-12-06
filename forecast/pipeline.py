@@ -20,6 +20,14 @@ ABAS = {
     "raw_extracao": ["id", "fonte", "ferramenta", "parametros_json", "extraido_em", "hash"],
 }
 
+# Abas de edição/controle do usuário: o código lê, mas não as grava em lote.
+ABAS_USUARIO = {
+    "decisao": ["id", "criada_em", "tipo", "alvo", "valor_json", "ativa", "nota"],
+    "premissa": ["chave", "valor", "atualizada_em", "nota"],
+    "previsao": ["gerada_em", "metodo", "data_alvo", "horizonte_dias", "filtro_json", "saldo_projetado",
+                 "posso_gastar_dia", "premissas_json", "realizado"],
+}
+
 
 def meses(de: date, ate: date) -> list[str]:
     out, a, m = [], de.year, de.month
