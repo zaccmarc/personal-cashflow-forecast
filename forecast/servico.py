@@ -175,9 +175,11 @@ def calcular(dados: dict, hoje: date, filtro: Filtro | None = None, eventos_extr
         sr = series[nome]
         dmin = min(sr, key=sr.get)
         neg = next((x for x in dias if sr[x] < reserva), None)
+        ult = next((x for x in reversed(dias) if sr[x] < reserva), None)
         comportamento.append({"cenario": nome, "por_dia": round(medias[nome], 2), "por_semana": round(7 * medias[nome], 2),
                               "por_mes": round(30 * medias[nome], 2), "saldo_final": sr[fim], "menor_saldo": sr[dmin],
-                              "dia_menor_saldo": dmin.isoformat(), "primeiro_dia_abaixo_da_reserva": neg.isoformat() if neg else None})
+                              "dia_menor_saldo": dmin.isoformat(), "primeiro_dia_abaixo_da_reserva": neg.isoformat() if neg else None,
+                              "ultimo_dia_abaixo_da_reserva": ult.isoformat() if ult else None})
     saida["comportamento"] = comportamento
     todos = sorted(comprom + receb, key=lambda e: e.data)
     saida["eventos"] = [_ev(e) for e in todos]
