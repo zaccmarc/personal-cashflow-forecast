@@ -5,7 +5,7 @@ description: Orquestra o forecast de caixa pessoal de ponta a ponta (preparar, a
 
 # Orquestrador do forecast
 
-Esta skill só **decide a ordem e os pontos de parada**. O como de cada etapa está em `forecast-financeiro` (procedimento e comandos) e `definicoes-negocio` (decisões do usuário). Leia as duas antes de agir.
+Esta skill só **decide a ordem e os pontos de parada**. O como de cada etapa está em `forecast-financeiro` (procedimento e comandos) e `definicoes-negocio` (decisões do usuário). Leia as duas antes de agir; a etapa 5 está na skill `gerar-artefatos-forecast`.
 
 ## Modos
 Escolha pelo pedido; na dúvida, pergunte uma vez.
@@ -23,7 +23,7 @@ Escolha pelo pedido; na dúvida, pergunte uma vez.
 2. **Ler a planilha** para `dados/<aba>.json` (rotina "atualizar" da skill `forecast-financeiro`).
 3. **Extrair e gravar o que é novo**: `extrair` → `append` só das linhas novas → releitura e conferência de contagem. Se a contagem não bater, **pare** e reporte; não grave por cima.
 4. **Calcular e responder**: comandos da tabela da skill, resposta na ordem dela (número, duas estimativas, definições e avisos).
-5. **Dashboard**: gerar com `forecast.dashboard` e publicar só como artifact **privado**, com rótulos de valor.
+5. **Dashboard e calculadora**: siga a skill `gerar-artefatos-forecast`. Gera os dois (tools `dashboard` e `calculadora`), confere e republica nos mesmos links, só como artifact **privado**.
 6. **Guardar e avaliar**: `registrar-previsao` e, uma vez por semana, `avaliar` (erro médio e viés por método).
 7. **Avisar** (só na rotina): mensagem curta com o teto por dia, semana e mês, o dia crítico e o que mudou desde a última rodada. Alerta destacado se o saldo previsto ficar abaixo da reserva em algum dia dos próximos 60. *Quando avisar e com que frequência é decisão do usuário; sem decisão gravada, sugira e não agende por conta própria.*
 

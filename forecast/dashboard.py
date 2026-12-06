@@ -79,11 +79,25 @@ def gerar(dados: dict, hoje: date, filtro=None) -> str:
     return MODELO.read_text().replace("__DATA__", json.dumps(r, ensure_ascii=False, default=str))
 
 
+CALCULADORA = Path(__file__).resolve().parent.parent / "dashboard" / "calculadora.html"
+
+
+def gerar_calculadora(dados: dict, hoje: date, filtro=None) -> str:
+    """Versão enxuta para celular: só o necessário para simular uma compra."""
+    r = calcular(dados, hoje, filtro, serie=True)
+    df = r["definicoes_usadas"]
+    mini = {"hoje": r["hoje"], "reserva": df["reserva_minima"], "cartao": df["cartao"],
+            "serie": {k: v for k, v in r["serie"].items() if k in ("sem_variavel", "regra_de_tres", "regressao")}}
+    return CALCULADORA.read_text().replace("__DATA__", json.dumps(mini, ensure_ascii=False, default=str))
+
+
 if __name__ == "__main__":
     p = argparse.ArgumentParser()
     p.add_argument("--dados", default=".")
     p.add_argument("--hoje")
     p.add_argument("--saida", required=True)
+    p.add_argument("--calculadora", action="store_true", help="gera a calculadora de compra para celular")
     a = p.parse_args()
     d = carregar_dir(a.dados)
-    Path(a.saida).write_text(gerar(d, date.fromisoformat(a.hoje) if a.hoje else date.today()))
+    h = date.fromisoformat(a.hoje) if a.hoje else date.today()
+    Path(a.saida).write_text(gerar_calculadora(d, h) if a.calculadora else gerar(d, h))

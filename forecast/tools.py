@@ -2,7 +2,8 @@
 
 python3 -m forecast.tools <comando> --dados PASTA [--hoje AAAA-MM-DD] [--conta X] [--categoria X] [--caixinha X] [--tag X]
 
-Comandos: posso-gastar, saldo, proximos, cenario, registrar-previsao, avaliar, extrair.
+Comandos: posso-gastar, saldo, proximos, cenario, registrar-previsao, avaliar, extrair, dashboard, calculadora.
+dashboard e calculadora escrevem um HTML em --saida (dados reais: nunca commitar nem publicar fora de artifact privado).
 Os filtros podem repetir e aceitam id ou nome. Nenhum comando grava na planilha nem no AUVP.
 """
 from __future__ import annotations
@@ -17,7 +18,7 @@ from .servico import carregar_dir, calcular, montar_filtro
 def _args(argv):
     p = argparse.ArgumentParser(prog="forecast.tools")
     p.add_argument("comando", choices=["posso-gastar", "saldo", "proximos", "cenario", "registrar-previsao", "avaliar",
-                                       "extrair"])
+                                       "extrair", "dashboard", "calculadora"])
     p.add_argument("--dados", default=".")
     p.add_argument("--hoje")
     for f in ("conta", "categoria", "caixinha", "tag"):
@@ -26,6 +27,7 @@ def _args(argv):
     p.add_argument("--pagar", type=float, help="atalho de cenário: saída de R$ X (use com --dia)")
     p.add_argument("--dia")
     p.add_argument("--serie", action="store_true")
+    p.add_argument("--saida", help="dashboard e calculadora: arquivo HTML de saída")
     p.add_argument("--meses", type=int, default=6, help="extrair: meses de histórico")
     return p.parse_args(argv)
 
@@ -48,6 +50,13 @@ def main(argv: list[str]) -> dict:
     dados = carregar_dir(a.dados)
     hoje = date.fromisoformat(a.hoje) if a.hoje else date.today()
     filtro = montar_filtro(dados, a.conta, a.categoria, a.caixinha, a.tag)
+    if a.comando in ("dashboard", "calculadora"):
+        if not a.saida:
+            return {"erro": "informe --saida arquivo.html"}
+        from .dashboard import gerar, gerar_calculadora
+        html = (gerar if a.comando == "dashboard" else gerar_calculadora)(dados, hoje, filtro)
+        Path(a.saida).write_text(html)
+        return {"arquivo": a.saida, "bytes": len(html.encode()), "publicar": "só como artifact privado"}
     if a.comando == "avaliar":
         return avaliar(dados, hoje)
     if a.comando == "cenario":

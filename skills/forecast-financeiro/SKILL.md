@@ -30,7 +30,7 @@ Sempre `python3 -m forecast.tools <comando> --dados dados [--hoje AAAA-MM-DD]`, 
 | O que vem aí? | `proximos` |
 | E se eu pagar ou comprar X? | `cenario --pagar 5000 --dia 2026-12-09` ou `--evento DATA:VALOR:DESCRICAO` |
 | Como estou indo contra o previsto? | `avaliar` |
-| Dashboard | `python3 -m forecast.dashboard --dados dados --saida dashboard.html` e publique como artifact **privado**. Todo gráfico precisa de rótulos de valor (preferência do usuário), não só eixos |
+| Dashboard e calculadora | `python3 -m forecast.tools dashboard --dados dados --saida dashboard.html` e `... calculadora --saida calculadora.html`; procedimento completo na skill `gerar-artefatos-forecast`. Publique como artifact **privado**. Todo gráfico precisa de rótulos de valor (preferência do usuário), não só eixos |
 
 Com filtro de caixinha, categoria ou tag a resposta é o gasto estimado e o comprometido **daquele recorte**; o teto vale para o caixa inteiro.
 Simulação (`cenario`) nunca grava nada. O dashboard tem um simulador de compra próprio (valor, data e forma de pagamento): cabe quando o saldo não fica abaixo da reserva só com os compromissos; se o ritmo habitual estourar, "cabe, mas aperta". É uma regra sugerida, não decidida pelo usuário.
