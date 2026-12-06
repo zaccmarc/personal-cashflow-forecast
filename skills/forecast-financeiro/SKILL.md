@@ -33,7 +33,7 @@ Sempre `python3 -m forecast.tools <comando> --dados dados [--hoje AAAA-MM-DD]`, 
 | Dashboard | `python3 -m forecast.dashboard --dados dados --saida dashboard.html` e publique como artifact **privado**. Todo gráfico precisa de rótulos de valor (preferência do usuário), não só eixos |
 
 Com filtro de caixinha, categoria ou tag a resposta é o gasto estimado e o comprometido **daquele recorte**; o teto vale para o caixa inteiro.
-Simulação (`cenario`) nunca grava nada.
+Simulação (`cenario`) nunca grava nada. O dashboard tem um simulador de compra próprio (valor, data e forma de pagamento): cabe quando o saldo não fica abaixo da reserva só com os compromissos; se o ritmo habitual estourar, "cabe, mas aperta". É uma regra sugerida, não decidida pelo usuário.
 
 ## Como responder
 1. Comece pela resposta: o número que ele pediu, em reais, por dia, semana e mês, e o **dia crítico**.
