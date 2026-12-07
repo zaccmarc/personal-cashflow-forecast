@@ -28,6 +28,12 @@ Pré-requisito: já existir saldo e pelo menos algumas transações em `dados/` 
 | `naturezas` | cada caixinha é fixa, variável, poupança, quitação ou fica fora do cálculo? | `decisao` tipo `significado_caixinha` |
 | `mapeamento` | em que caixinha entra cada categoria que está sem caixinha (as mais frequentes primeiro) | `decisao` tipo `mapeamento_categoria`: `alvo` = categoria, `valor_json` = `{"caixinha": "Nome"}` |
 
+| `entradas_extras` | tem entradas não mensais (13º, férias, PLR, bônus, restituição)? valor e data. Se não souber o líquido, estime com as tabelas vigentes de INSS e IRRF, cite a fonte e registre "estimativa" na nota | `decisao` tipo `evento_futuro` (valor positivo) |
+| `parcelas_futuras` | a fonte não traz as parcelas que ainda vão cair no cartão: quais compras parceladas estão em andamento? (descrição, valor, data da próxima, quantas faltam). `onboarding --parcelas 'DESC:VALOR:AAAA-MM-DD:N[:JA_PAGAS]'` devolve as linhas, sem gravar | `decisao` tipo `evento_futuro`, uma linha por parcela |
+| `recorrentes_cartao` | pouco histórico de cartão para achar o que se repete: quais assinaturas e cobranças fixas estão no cartão? (descrição, valor, dia) | `decisao` tipo `recorrente_manual` |
+
+Estas três são perguntas ao usuário porque nenhuma fonte entrega o dado pronto (o Open Finance, por exemplo, não traz parcelas futuras nem o 13º). O 13º, em particular, depende de data de efetivação, salário bruto e do que já foi pago; peça o que ele souber e deixe claro o que é estimativa.
+
 Depois do que a ferramenta lista, pergunte sobre o que ela não vê: pagamentos planejados com data (`quitacao_plano`), saídas mensais irregulares que o detector não pega (`recorrente_manual`) e entradas esperadas (`evento_futuro`). Os formatos estão em `forecast-financeiro`.
 
 ## Modelos de caixinhas (ponto de partida, não verdade)

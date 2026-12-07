@@ -4,6 +4,7 @@ Só lê. Nada aqui grava na planilha nem muda o cálculo; tudo é sugestão, at�
 """
 from __future__ import annotations
 from datetime import date
+import calendar, json
 from .decisoes import PADRAO, ler_premissas, ler_decisoes, naturezas
 
 # Percentuais clássicos de cada método; são ponto de partida, a decisão é do usuário.
@@ -38,6 +39,22 @@ def linhas_modelo(nome: str) -> dict:
                          "valor_json": '{"natureza":"%s"}' % nat, "ativa": "SIM",
                          "nota": f"sugestão do modelo {nome} ({m['fonte']}); não confirmado"})
     return {"modelo": nome, "fonte": m["fonte"], "caixinha": caixinhas, "decisao": decisoes}
+
+
+def linhas_parcelas(descricao: str, valor_parcela: float, primeira_data: str, n: int, ja_pagas: int = 0) -> dict:
+    """Parcelas que ainda vão cair de uma compra parcelada, como linhas `evento_futuro` para `decisao`. Não grava.
+    `primeira_data` é a data da 1ª parcela; `ja_pagas` pula as que já saíram. Uso: quando a fonte não traz as parcelas futuras."""
+    d0 = date.fromisoformat(primeira_data)
+    linhas = []
+    for i in range(ja_pagas, n):
+        z = d0.year * 12 + d0.month - 1 + i
+        a, m = z // 12, z % 12 + 1
+        dia = min(d0.day, calendar.monthrange(a, m)[1])
+        linhas.append({"id": f"onb-parc-{descricao[:12]}-{i + 1}", "tipo": "evento_futuro", "alvo": f"{descricao} {i + 1}/{n}",
+                       "valor_json": json.dumps({"data": date(a, m, dia).isoformat(), "valor": -abs(float(valor_parcela)),
+                                                 "descricao": f"{descricao} {i + 1}/{n}"}, ensure_ascii=False),
+                       "ativa": "SIM", "nota": "parcela declarada pelo usuário; a fonte não traz as parcelas futuras"})
+    return {"decisao": linhas}
 
 
 def pendencias(dados: dict, hoje: date) -> list[dict]:
@@ -80,4 +97,30 @@ def pendencias(dados: dict, hoje: date) -> list[dict]:
             out.append({"id": "mapeamento", "bloqueia": False, "grava_em": "decisao (mapeamento_categoria)",
                         "pergunta": "Em que caixinha entra cada categoria abaixo? (transações sem caixinha entram no variável)",
                         "categorias_sem_caixinha": dict(sorted(sem_cx.items(), key=lambda x: -x[1])[:15])})
+    out += _declaracoes(dados, dec, hoje)
+    return out
+
+
+def _declaracoes(dados: dict, dec: list[dict], hoje: date) -> list[dict]:
+    """O que nenhuma fonte entrega pronto e só o usuário sabe. Perguntar mesmo que as pendências acima estejam resolvidas."""
+    out = []
+    tipo = {str(c.get("id_externo")): c.get("tipo") for c in dados.get("conta", [])}
+    cartao = [t for t in dados.get("transacao", []) if tipo.get(str(t.get("conta_id_externo"))) == "CREDIT" and t.get("data")]
+    eventos = [d for d in dec if d.get("tipo") == "evento_futuro"]
+    if not any(float((d.get("valor") or {}).get("valor", 0) or 0) > 0 for d in eventos):
+        out.append({"id": "entradas_extras", "bloqueia": False, "grava_em": "decisao (evento_futuro, valor positivo)",
+                    "pergunta": "Você espera entradas que não são mensais: 13º, férias, PLR, bônus, restituição? Diga valor "
+                                "(ou o que você sabe: salário bruto, data de efetivação, parcelas já recebidas) e a data.",
+                    "dica": "Se não souber o valor líquido, estime com as tabelas vigentes de INSS e IRRF (pesquise e cite a fonte), "
+                            "diga que é estimativa e registre isso na nota."})
+    if not any(str(t["data"])[:10] > hoje.isoformat() for t in cartao):
+        out.append({"id": "parcelas_futuras", "bloqueia": False, "grava_em": "decisao (evento_futuro, uma linha por parcela)",
+                    "pergunta": "Sua fonte não mostra parcelas que ainda vão cair no cartão. Você tem compras parceladas em andamento? "
+                                "Para cada uma: descrição, valor da parcela, data da próxima e quantas faltam.",
+                    "ajuda": "python3 -m forecast.tools onboarding --parcelas 'DESCRICAO:VALOR:PRIMEIRA_DATA:N[:JA_PAGAS]' devolve as linhas, sem gravar"})
+    meses_cartao = len({str(t["data"])[:7] for t in cartao})
+    if meses_cartao < 4:
+        out.append({"id": "recorrentes_cartao", "bloqueia": False, "grava_em": "decisao (recorrente_manual)",
+                    "pergunta": f"Só há {meses_cartao} mês(es) de compras no cartão, pouco para achar o que se repete. "
+                                "Quais assinaturas e cobranças mensais fixas estão no cartão (descrição, valor, dia)?"})
     return out
