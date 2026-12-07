@@ -8,12 +8,26 @@ label{display:block;font-size:13px;color:var(--mu);margin:12px 0 4px}input,selec
 ul{margin:6px 0 0 18px;padding:0;font-size:15px}li{margin:6px 0}b{color:var(--tx)}
 .g{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:6px}.c{background:var(--p2);border:1px solid var(--bd);border-radius:14px;padding:11px 6px;text-align:center}.c b{display:block;font-size:17px}.c span{font-size:12px;color:var(--mu)}
 .row{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-top:1px solid var(--bd);font-size:15px}.row:first-of-type{border-top:0}.neg{color:var(--rd);font-weight:700}.pos{font-weight:700}
-.sm{font-size:12px;color:var(--mu)}.hd{font-size:12px;font-weight:700;color:var(--mu);text-transform:uppercase;letter-spacing:.06em;margin:0 0 4px}</style></head><body>
-<h1>Posso comprar?</h1><p class="sub" id="up"></p>
-<div class="box"><label for="v" style="margin-top:0">Valor (R$)</label><input id="v" type="number" inputmode="decimal" min="0" step="0.01" value="600">
-<label for="d">Data da compra</label><input id="d" type="date">
-<label for="f">Como vai pagar</label><select id="f"><option value="debito">Débito ou Pix (sai no dia)</option><option value="cartao">Cartão à vista (sai na fatura)</option><option value="parcelado">Cartão parcelado</option></select>
-<div id="nl" style="display:none"><label for="n">Número de parcelas</label><select id="n"></select></div></div>
+.sm{font-size:12px;color:var(--mu)}.hd{font-size:12px;font-weight:700;color:var(--mu);text-transform:uppercase;letter-spacing:.06em;margin:0 0 4px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:2px 0 14px}.nm{font-weight:700;font-size:15px}.nm i{font-style:normal;color:#a78bfa}.pill{font-size:12px;color:var(--mu);border:1px solid var(--bd);border-radius:999px;padding:5px 11px}.pill b{color:var(--te)}
+h1{font-size:24px}.fm{display:grid;grid-template-columns:1fr 1fr;gap:12px}.fm label{margin:0 0 4px}.fm input{font-size:17px;padding:0 12px;height:46px}.fm .vl{grid-column:1/-1}.fm input#v{font-size:30px;height:58px}
+.sg{display:none}.seg{position:relative;display:grid;grid-template-columns:repeat(3,1fr);gap:2px;background:var(--p2);border:1px solid var(--bd);border-radius:14px;padding:3px;margin-top:2px}
+.seg button{position:relative;z-index:1;height:40px;border:0;background:transparent;color:var(--mu);-webkit-text-fill-color:var(--mu);font:inherit;font-size:13px;font-weight:600;border-radius:11px;cursor:pointer;transition:color .2s,transform .12s;line-height:1.1;padding:0 4px}.seg button:active{transform:scale(.95)}
+.seg button.on{color:#fff;-webkit-text-fill-color:#fff}.ind{position:absolute;z-index:0;pointer-events:none;opacity:0;border-radius:11px;background:linear-gradient(135deg,#6d28d9,#8b5cf6);box-shadow:0 2px 12px rgba(139,92,246,.35)}.ind.rd{opacity:1}.ind.mv{transition:left .38s cubic-bezier(.3,.9,.3,1),width .38s cubic-bezier(.3,.9,.3,1)}
+.lb{display:block;font-size:13px;color:var(--mu);margin:14px 0 6px}
+input:focus,select:focus{outline:0;border-color:var(--vi);box-shadow:0 0 0 3px rgba(139,92,246,.25)}input,select{transition:border-color .2s,box-shadow .2s}
+details.dd{border:1px solid var(--bd);border-radius:14px;background:var(--p2);margin-top:12px}details>summary{cursor:pointer;list-style:none;padding:11px 14px;font-size:13px;font-weight:600;color:var(--mu);display:flex;align-items:center;gap:8px;user-select:none}
+details>summary::-webkit-details-marker{display:none}details>summary:before{content:"›";display:inline-block;transition:transform .2s;font-size:17px;line-height:1;color:#a78bfa}details[open]>summary:before{transform:rotate(90deg)}details[open]>summary{border-bottom:1px solid var(--bd)}details>.in{padding:6px 14px 12px}
+@keyframes fi{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}@keyframes pop{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:none}}
+details[open]>.in{animation:fi .28s cubic-bezier(.2,.7,.3,1)}.vd{animation:pop .25s cubic-bezier(.2,.7,.3,1)}.c{transition:transform .15s}.c:active{transform:scale(.96)}
+#r .box{animation:fi .3s cubic-bezier(.2,.7,.3,1) both}#r .box:nth-child(2){animation-delay:.05s}#r .box:nth-child(3){animation-delay:.1s}
+@media(prefers-reduced-motion:reduce){*,*:before{animation:none!important;transition:none!important}}
+</style></head><body>
+<div class="top"><div class="nm">Forecast<i>.</i>caixa</div><div class="pill" id="up"></div></div><h1>Posso comprar?</h1><p class="sub">Nada aqui grava informação.</p>
+<div class="box"><div class="fm"><div class="vl"><label for="v">Valor (R$)</label><input id="v" type="number" inputmode="decimal" min="0" step="0.01" value="600"></div>
+<div><label for="d">Data da compra</label><input id="d" type="date"></div><div id="nl" style="display:none"><label for="n">Parcelas</label><select id="n" style="height:46px;font-size:17px"></select></div></div>
+<span class="lb">Como vai pagar</span><div class="seg" id="sgf"><button type="button" data-f="debito" class="on">Débito ou Pix</button><button type="button" data-f="cartao">Cartão à vista</button><button type="button" data-f="parcelado">Parcelado</button></div>
+<select id="f" class="sg"><option value="debito">Débito ou Pix (sai no dia)</option><option value="cartao">Cartão à vista (sai na fatura)</option><option value="parcelado">Cartão parcelado</option></select></div>
 <div id="r"></div>
 <script>
 const D=__DATA__;const f=v=>v.toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -34,7 +48,7 @@ function vmax(d,forma,n){const o=saidas(d,forma,n);let m=Infinity;dias.forEach(x
 const sv=document.getElementById("v"),sd=document.getElementById("d"),sf=document.getElementById("f"),sn=document.getElementById("n"),el=document.getElementById("r");
 for(let i=2;i<=12;i++)sn.insertAdjacentHTML("beforeend",`<option value="${i}">${i}x</option>`);sn.value="3";
 sd.min=dias[0];sd.max=dias[dias.length-1];sd.value=dias[0];
-document.getElementById("up").textContent="Dados de "+dt(D.hoje)+". Nada aqui grava informação.";
+document.getElementById("up").innerHTML="Dados de <b>"+dt(D.hoje)+"</b>";
 function desenha(){const v=Number(sv.value)||0,d=sd.value,forma=sf.value,n=forma==="parcelado"?Number(sn.value):1;document.getElementById("nl").style.display=forma==="parcelado"?"":"none";
 if(!d||v<=0||d<dias[0]||d>dias[dias.length-1]){el.innerHTML=`<p class="sub">Informe um valor e uma data entre ${dt(dias[0])} e ${dt(dias[dias.length-1])}.</p>`;return}
 const o=saidas(d,forma,n),ks=["sem_variavel","regra_de_tres","regressao"].filter(k=>S0[k]),A={},B={};
@@ -48,12 +62,18 @@ let nn=null;if(forma!=="parcelado")for(let i=2;i<=12;i++)if(cabe(d,"parcelado",i
 else{rec.push(aperta?"Cabe só com os compromissos (fatura, parcelas, fixos, entradas). Se você gastar no dia a dia como costuma, o saldo fica negativo:":"Cabe, mesmo gastando no dia a dia como costuma.");
 if(aperta)for(const k of ["regra_de_tres","regressao"])if(B[k]&&B[k].abaixo)rec.push(`${k==="regra_de_tres"?"Como nos últimos 90 dias":"Pela tendência das 12 semanas"}: <b>${trecho(B[k].abaixo,B[k].ultimo)}</b> (menor saldo R$ ${f(B[k].min)} em ${dt(B[k].dmin)}).`)}
 const eom=(()=>{const[y,m]=D.hoje.split("-").map(Number),u=new Date(Date.UTC(y,m,0)).toISOString().slice(0,10);return u>dias[dias.length-1]?dias[dias.length-1]:u})(),ie=dias.indexOf(eom),b=B.sem_variavel;
-const cl=x=>x<res?"neg":"pos";
-el.innerHTML=`<div class="box"><span class="vd ${cls}">${tx}</span><ul>${rec.map(r=>`<li>${r}</li>`).join("")}</ul></div>
+const cl=x=>x<res?"neg":"pos";const abre=el.querySelector&&el.querySelector("details")&&el.querySelector("details").open;
+el.innerHTML=`<div class="box"><span class="vd ${cls}">${tx}</span><details class="dd" style="margin-top:0"><summary>Por que esse resultado?</summary><div class="in"><ul>${rec.map(r=>`<li>${r}</li>`).join("")}</ul></div></details></div>
 <div class="box"><p class="hd">Quanto posso gastar por dia depois da compra</p><div class="g"><div class="c"><b>${f(t1)}</b><span>por dia</span></div><div class="c"><b>${f(7*t1)}</b><span>por semana</span></div><div class="c"><b>${f(30*t1)}</b><span>por mês</span></div></div><p class="sm">Antes da compra: ${f(t0)} por dia, ${f(7*t0)} por semana, ${f(30*t0)} por mês.</p></div>
 <div class="box"><p class="hd">Saldo com a compra (só compromissos)</p>
 <div class="row"><span>Menor saldo (${dt(b.dmin)})</span><span class="${cl(b.min)}">R$ ${f(b.min)}</span></div>
 <div class="row"><span>Fim do mês (${dt(eom)})</span><span class="${cl(b.dep[ie])}">R$ ${f(b.dep[ie])}</span></div>
-<div class="row"><span>Em ${dt(dias[dias.length-1])}</span><span class="${cl(b.fim)}">R$ ${f(b.fim)}</span></div></div>`}
+<div class="row"><span>Em ${dt(dias[dias.length-1])}</span><span class="${cl(b.fim)}">R$ ${f(b.fim)}</span></div></div>`;if(abre)el.querySelector("details").open=true}
 [sv,sd,sf,sn].forEach(e=>e.oninput=desenha);desenha();
+</script>
+<script>
+(function(){const f=document.getElementById("f"),c=document.getElementById("sgf"),ind=document.createElement("i");ind.className="ind";c.prepend(ind);
+const place=()=>{const a=c.querySelector("button.on");ind.style.left=a.offsetLeft+"px";ind.style.top=a.offsetTop+"px";ind.style.width=a.offsetWidth+"px";ind.style.height=a.offsetHeight+"px";if(!ind.classList.contains("rd"))ind.classList.add("rd")};
+c.querySelectorAll("button").forEach(b=>b.onclick=()=>{c.querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));f.value=b.dataset.f;f.dispatchEvent(new Event("input"));place()});
+place();requestAnimationFrame(()=>requestAnimationFrame(()=>ind.classList.add("mv")));new ResizeObserver(place).observe(c)})();
 </script></body></html>
