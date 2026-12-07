@@ -2,7 +2,7 @@
 
 python3 -m forecast.tools <comando> --dados PASTA [--hoje AAAA-MM-DD] [--conta X] [--categoria X] [--caixinha X] [--tag X]
 
-Comandos: posso-gastar, saldo, proximos, cenario, registrar-previsao, avaliar, extrair, dashboard, calculadora, modelo-planilha, onboarding (pendências de configuração; --parcelas DESC:VALOR:DATA:N; --modelo 50-30-20|6-potes devolve as linhas sugeridas, sem gravar).
+Comandos: posso-gastar, saldo, proximos, cenario, registrar-previsao, avaliar, extrair, dashboard, calculadora, modelo-planilha, onboarding (pendências de configuração; --fonte pluggy; --parcelas DESC:VALOR:DATA:N; --modelo 50-30-20|6-potes devolve as linhas sugeridas, sem gravar).
 dashboard e calculadora escrevem um HTML em --saida (dados reais: nunca commitar nem publicar fora de artifact privado).
 Os filtros podem repetir e aceitam id ou nome. Nenhum comando grava na planilha nem no AUVP.
 """
@@ -29,6 +29,7 @@ def _args(argv):
     p.add_argument("--serie", action="store_true")
     p.add_argument("--modelo", help="onboarding: modelo de caixinhas (50-30-20 ou 6-potes)")
     p.add_argument("--parcelas", action="append", default=[], help="onboarding: DESCRICAO:VALOR:PRIMEIRA_DATA:N[:JA_PAGAS]")
+    p.add_argument("--fonte", help="onboarding: guia de conexão de uma fonte de dados (pluggy)")
     p.add_argument("--saida", help="dashboard e calculadora: arquivo HTML de saída")
     p.add_argument("--meses", type=int, default=6, help="extrair: meses de histórico")
     return p.parse_args(argv)
@@ -58,6 +59,9 @@ def main(argv: list[str]) -> dict:
     hoje = date.fromisoformat(a.hoje) if a.hoje else date.today()
     if a.comando == "onboarding":
         from .onboarding import pendencias, linhas_modelo, MODELOS
+        if a.fonte:
+            from .onboarding import guia_fonte, GUIAS_FONTE
+            return guia_fonte(a.fonte) if a.fonte in GUIAS_FONTE else {"erro": f"fontes: {', '.join(GUIAS_FONTE)}"}
         if a.parcelas:
             from .onboarding import linhas_parcelas
             try:

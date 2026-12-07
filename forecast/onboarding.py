@@ -4,7 +4,7 @@ Só lê. Nada aqui grava na planilha nem muda o cálculo; tudo é sugestão, at�
 """
 from __future__ import annotations
 from datetime import date
-import calendar, json
+import calendar, json, os
 from .decisoes import PADRAO, ler_premissas, ler_decisoes, naturezas
 
 # Percentuais clássicos de cada método; são ponto de partida, a decisão é do usuário.
@@ -39,6 +39,32 @@ def linhas_modelo(nome: str) -> dict:
                          "valor_json": '{"natureza":"%s"}' % nat, "ativa": "SIM",
                          "nota": f"sugestão do modelo {nome} ({m['fonte']}); não confirmado"})
     return {"modelo": nome, "fonte": m["fonte"], "caixinha": caixinhas, "decisao": decisoes}
+
+
+GUIAS_FONTE = {
+    "pluggy": {
+        "nome": "Meu Pluggy (Open Finance)",
+        "variaveis": ["PLUGGY_CLIENT_ID", "PLUGGY_CLIENT_SECRET"],
+        "etapas": [
+            "Criar a conta pessoal em meu.pluggy.ai e conectar cada banco (Nubank, BTG etc.), autorizando no app do próprio banco. Cada banco precisa ser autorizado à parte; o consentimento vence em 1 ano e se renova na mesma tela.",
+            "Criar a conta de desenvolvedor em dashboard.pluggy.ai (login diferente da conta pessoal) e ativar a verificação em dois passos com um app autenticador. Guarde os códigos de recuperação num gerenciador de senhas.",
+            "No assistente de boas-vindas, 'Nome do time' é livre (ex.: Pessoal) e o convite de colaboradores fica em branco. Os passos de Connect Token, widget e webhooks são para quem constrói produto: pule.",
+            "Em 'Suas credenciais', copiar o Client ID e gerar o Client Secret. O secret só aparece uma vez: copie na hora. Nunca cole o secret no chat, em issue ou em PR.",
+            "No ambiente de nuvem do projeto (Project settings > Ambiente > Editar > Variáveis de ambiente), acrescentar duas linhas: PLUGGY_CLIENT_ID=... e PLUGGY_CLIENT_SECRET=... (sem aspas). Quem usa o ambiente consegue ler esses valores; se o ambiente tiver Segredos de rede e funcionar para o corpo do login, prefira. Salvar.",
+            "Abrir uma sessão nova: só ela enxerga as variáveis. Rodar `onboarding --fonte pluggy` e conferir que as duas aparecem como definidas.",
+            "Teste só de leitura antes de trocar a fonte: cobertura de bancos, tamanho do histórico, compras do cartão do ciclo atual, parcelas futuras e transferências entre contas próprias. O AUVP continua sendo a fonte até o usuário escolher outra.",
+            "Para revogar: desautorizar o banco em meu.pluggy.ai e gerar um novo Client Secret (ou apagar a aplicação) no Dashboard; remover as variáveis do ambiente.",
+        ],
+        "nao_fazer": ["colar Client Secret, QR code ou código de 2FA no chat", "commitar credenciais ou id de item no repositório",
+                      "trocar a fonte padrão sem o usuário confirmar depois de comparar as duas"],
+    },
+}
+
+
+def guia_fonte(nome: str) -> dict:
+    """Passo a passo para conectar uma fonte de dados. Só lê: informa se as variáveis de ambiente existem, nunca o valor."""
+    g = GUIAS_FONTE[nome]
+    return {**g, "variaveis_definidas": {v: bool(os.environ.get(v)) for v in g["variaveis"]}, "nada_foi_gravado": True}
 
 
 def linhas_parcelas(descricao: str, valor_parcela: float, primeira_data: str, n: int, ja_pagas: int = 0) -> dict:

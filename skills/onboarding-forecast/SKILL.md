@@ -36,6 +36,10 @@ Estas três são perguntas ao usuário porque nenhuma fonte entrega o dado pront
 
 Depois do que a ferramenta lista, pergunte sobre o que ela não vê: pagamentos planejados com data (`quitacao_plano`), saídas mensais irregulares que o detector não pega (`recorrente_manual`) e entradas esperadas (`evento_futuro`). Os formatos estão em `forecast-financeiro`.
 
+## Conectar outra fonte de dados (Meu Pluggy)
+Quando o usuário quiser usar o Open Finance em vez do AUVP (ou ao lado dele), rode `python3 -m forecast.tools onboarding --dados dados --fonte pluggy`: devolve as etapas (conta pessoal e bancos, conta de desenvolvedor com 2FA, credenciais, variáveis de ambiente, sessão nova, teste, revogação) e diz se `PLUGGY_CLIENT_ID` e `PLUGGY_CLIENT_SECRET` já estão definidas, sem mostrar o valor.
+Conduza **uma etapa por vez**, espere o usuário dizer que terminou e, se ele mandar um print, ajude sem pedir que cole segredo, QR code ou código de 2FA. As variáveis só aparecem em sessão nova. A fonte padrão continua sendo o AUVP; só troque depois do teste de leitura e da comparação, com a confirmação dele.
+
 ## Modelos de caixinhas (ponto de partida, não verdade)
 `python3 -m forecast.tools onboarding --dados dados --modelo 50-30-20` (ou `6-potes`) devolve as linhas prontas para `caixinha` e `decisao`, **sem gravar**. 50/30/20: Warren e Tyagi. Seis potes: T. Harv Eker. Os percentuais são os clássicos de cada método; apresente como sugestão, deixe o usuário ajustar nomes, percentuais e naturezas, e só então grave. Registre na nota que veio do modelo e que o usuário confirmou.
 

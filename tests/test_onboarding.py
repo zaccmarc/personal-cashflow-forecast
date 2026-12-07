@@ -72,3 +72,12 @@ def test_entrada_extra_declarada_some_da_pergunta():
 def test_tool_onboarding_parcelas():
     r = main(["onboarding", "--dados", "/nonexistent", "--parcelas", "TV:300:2026-12-20:3"])
     assert len(r["decisao"]) == 3 and r["nada_foi_gravado"]
+
+
+def test_guia_da_fonte_pluggy_nao_vaza_valor(monkeypatch):
+    monkeypatch.delenv("PLUGGY_CLIENT_ID", raising=False)
+    monkeypatch.setenv("PLUGGY_CLIENT_SECRET", "segredo-que-nao-pode-aparecer")
+    r = main(["onboarding", "--dados", "/nonexistent", "--fonte", "pluggy"])
+    assert r["variaveis_definidas"] == {"PLUGGY_CLIENT_ID": False, "PLUGGY_CLIENT_SECRET": True}
+    assert "segredo-que-nao-pode-aparecer" not in json.dumps(r) and len(r["etapas"]) >= 6
+    assert "erro" in main(["onboarding", "--dados", "/nonexistent", "--fonte", "x"])
