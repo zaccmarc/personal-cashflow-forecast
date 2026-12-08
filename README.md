@@ -22,7 +22,7 @@ AUVP / Pluggy / manual ─▶ extrair ─▶ bruto (hash) ─▶ normalizar ─�
 Quem lê e escreve a planilha é o Claude, pelo conector do Google Sheets. O procedimento está em [skills/forecast-financeiro/SKILL.md](skills/forecast-financeiro/SKILL.md); a arquitetura, em [docs/arquitetura.md](docs/arquitetura.md).
 
 ## Usar
-1. Crie uma planilha com uma aba por tabela (cabeçalhos em `forecast/pipeline.py`, `ABAS`) e conecte o Google Sheets ao Claude.
+1. Conecte o Google Drive e o Google Sheets ao Claude. Não precisa criar a planilha: o agente cria a base (uma aba por tabela, cabeçalhos em `forecast/pipeline.py`, `ABAS`) no seu Drive no modo `preparar`. Se você já tem uma, informe o id.
 2. Escolha a fonte de dados (uma por planilha): **AUVP** (`AUVP_API_KEY`, de preferência chave só de leitura), **Meu Pluggy**, gratuito, para quem não tem AUVP (`PLUGGY_CLIENT_ID`, `PLUGGY_CLIENT_SECRET` e o itemId do banco; passo a passo em `python3 -m forecast.tools onboarding --fonte pluggy`) ou **manual** (sem conta em nenhum dos dois; `--fonte manual`). Com o Pluggy, a caixinha de cada transação é dita por você na aba Transações do dashboard.
 3. Adicione `skills/orquestrador-forecast/`, `skills/gerar-artefatos-forecast/`, `skills/forecast-financeiro/` e `skills/definicoes-negocio/` como skills (o texto para colar está em [docs/prompt-conexao.md](docs/prompt-conexao.md)) e peça: *"atualize os dados e me diga quanto posso gastar"*.
 
