@@ -4,6 +4,13 @@ Forecast rolante de caixa para finanças pessoais, feito para o **Claude rodar c
 
 *EN: a rolling personal cash-flow forecast designed to be run by Claude as the engine. It reads a finance aggregator, stores everything in a private Google Sheet, and answers "how much can I spend per day/week/month over the next 2 months". Synthetic data only in this repo. Not financial advice.*
 
+## Comece aqui (para você e para o seu Claude)
+Abra o Claude (Claude Code ou um chat com acesso a este repositório e aos conectores do Google Drive e Sheets) e cole:
+
+> Leia o `README.md` e o `CLAUDE.md` deste repositório e siga o `CLAUDE.md` à risca: carregue as skills na ordem indicada e comece pelo modo **preparar** (`skills/orquestrador-forecast/SKILL.md`). Se faltar conector, credencial ou id de planilha, me diga o que falta e pare. Nunca me peça para colar chaves no chat: eu as coloco no ambiente.
+
+O Claude lê as skills sozinho a partir do `CLAUDE.md`; você não precisa adicioná-las à mão. O passo a passo abaixo é só o que você mesmo precisa ter pronto.
+
 ## O que ele responde
 - **Posso gastar?** O teto por dia, semana e mês e o dia crítico, sem e com o gasto variável habitual.
 - **Gasto variável, duas formas lado a lado:** regra de três (média diária da janela) e regressão linear (tendência semanal).
@@ -24,7 +31,7 @@ Quem lê e escreve a planilha é o Claude, pelo conector do Google Sheets. O pro
 ## Usar
 1. Conecte o Google Drive e o Google Sheets ao Claude. Não precisa criar a planilha: o agente cria a base (uma aba por tabela, cabeçalhos em `forecast/pipeline.py`, `ABAS`) no seu Drive no modo `preparar`. Se você já tem uma, informe o id.
 2. Escolha a fonte de dados (uma por planilha): **AUVP** (`AUVP_API_KEY`, de preferência chave só de leitura), **Meu Pluggy**, gratuito, para quem não tem AUVP (`PLUGGY_CLIENT_ID`, `PLUGGY_CLIENT_SECRET` e o itemId do banco; passo a passo em `python3 -m forecast.tools onboarding --fonte pluggy`) ou **manual** (sem conta em nenhum dos dois; `--fonte manual`). Com o Pluggy, a caixinha de cada transação é dita por você na aba Transações do dashboard.
-3. Adicione `skills/orquestrador-forecast/`, `skills/gerar-artefatos-forecast/`, `skills/forecast-financeiro/` e `skills/definicoes-negocio/` como skills (o texto para colar está em [docs/prompt-conexao.md](docs/prompt-conexao.md)) e peça: *"atualize os dados e me diga quanto posso gastar"*.
+3. Peça o prompt de "Comece aqui" acima (as skills são lidas do repositório; se quiser instalá-las como skills do Claude, o texto está em [docs/prompt-conexao.md](docs/prompt-conexao.md)) e depois: *"atualize os dados e me diga quanto posso gastar"*.
 
 Sem Claude, os comandos funcionam sobre arquivos exportados da planilha:
 ```
