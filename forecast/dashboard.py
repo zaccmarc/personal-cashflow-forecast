@@ -72,10 +72,18 @@ def gasto_por_tipo(dados: dict, hoje: date, meses: int = 6) -> dict:
             "caixinhas": caixinhas, "mes_parcial": f"{hoje.year}-{hoje.month:02d}"}
 
 
-def gerar(dados: dict, hoje: date, filtro=None) -> str:
+def _resultado(dados: dict, hoje: date, filtro=None) -> dict:
     r = calcular(dados, hoje, filtro, serie=True)
     r["gasto_caixinhas"] = gasto_por_caixinha(dados, hoje)
     r["gasto_tipos"] = gasto_por_tipo(dados, hoje)
+    return r
+
+
+def gerar(dados: dict, hoje: date, filtro=None, dados_pluggy: dict | None = None) -> str:
+    """Com `dados_pluggy`, embute as duas fontes e o botão AUVP/Pluggy; sem ele, o dashboard é o de sempre."""
+    r = _resultado(dados, hoje, filtro)
+    if dados_pluggy is not None:
+        r = {"fontes": {"auvp": r, "pluggy": _resultado(dados_pluggy, hoje, filtro)}}
     return MODELO.read_text().replace("__DATA__", json.dumps(r, ensure_ascii=False, default=str))
 
 
@@ -96,8 +104,16 @@ if __name__ == "__main__":
     p.add_argument("--dados", default=".")
     p.add_argument("--hoje")
     p.add_argument("--saida", required=True)
+    p.add_argument("--pluggy-item", action="append", default=[], help="itemId do Meu Pluggy: embute a 2ª fonte e o botão")
     p.add_argument("--calculadora", action="store_true", help="gera a calculadora de compra para celular")
     a = p.parse_args()
     d = carregar_dir(a.dados)
     h = date.fromisoformat(a.hoje) if a.hoje else date.today()
-    Path(a.saida).write_text(gerar_calculadora(d, h) if a.calculadora else gerar(d, h))
+    dp = None
+    if a.pluggy_item and not a.calculadora:
+        from datetime import datetime, timedelta, timezone
+        from .fontes.pluggy import ClientePluggy, ler_pluggy, dados_pluggy
+        de = date(h.year - (h.month <= 6), (h.month - 7) % 12 + 1, 1)
+        dp = dados_pluggy(d, ler_pluggy(ClientePluggy(), a.pluggy_item, de, h + timedelta(days=90)),
+                          datetime.now(timezone.utc).isoformat(timespec="seconds"))
+    Path(a.saida).write_text(gerar_calculadora(d, h) if a.calculadora else gerar(d, h, dados_pluggy=dp))

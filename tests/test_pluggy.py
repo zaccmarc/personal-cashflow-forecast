@@ -51,3 +51,34 @@ def test_comparar_conta_iguais_e_sobras():
     a = [{"data": "2026-03-01", "valor": -10}, {"data": "2026-03-03", "valor": 5}]
     r = comparar(p, a, "2026-03-01", "2026-03-31")
     assert (r["iguais"], r["so_no_pluggy"], r["so_no_auvp"]) == (1, [("2026-03-02", -20.0)], [("2026-03-03", 5.0)])
+
+
+def _bruto(valores):
+    return {"contas": [{"id": "cp", "type": "BANK", "subtype": "CHECKING_ACCOUNT", "name": "Conta P", "balance": 123.0}],
+            "transacoes": {"cp": [_t(id=f"p{i}", amount=abs(v), type="CREDIT" if v > 0 else "DEBIT", date=d + "T03:00:00.000Z",
+                                    accountId="cp") for i, (d, v) in enumerate(valores)]}}
+
+
+def test_dados_pluggy_herda_caixinha_interna_e_ignorar_por_par():
+    from forecast.fontes.pluggy import dados_pluggy
+    from tests.fixtures import dados_ficticios
+    base = dados_ficticios()
+    alvo = next(l for l in base["transacao"] if l["descricao"] == "ALUGUEL")
+    alvo["interna"] = 1
+    base["decisao"] = [{"id": "d1", "criada_em": "x", "tipo": "ignorar_transacao", "alvo": alvo["id_externo"],
+                        "valor_json": "{}", "ativa": 1, "nota": ""}]
+    out = dados_pluggy(base, _bruto([(alvo["data"], alvo["valor"]), ("2026-01-02", -7)]), "agora")
+    a, b = out["transacao"]
+    assert (a["caixinha_id"], a["interna"], b["caixinha_id"]) == (alvo["caixinha_id"], 1, "")
+    assert out["decisao"][0]["alvo"] == a["id_externo"]          # a decisão passa a apontar para o id do Pluggy
+    assert out["saldo_snapshot"][0]["saldo"] == 123.0 and out["conta"][0]["tipo"] == "BANK"
+    assert base["transacao"][0]["fonte"] == "x"                 # a base não é alterada
+
+
+def test_dashboard_com_duas_fontes_embute_as_duas():
+    import json, re
+    from forecast.dashboard import gerar
+    from tests.fixtures import dados_ficticios, HOJE
+    html = gerar(dados_ficticios(), HOJE, dados_pluggy=dados_ficticios())
+    raw = json.loads(re.search(r"const RAW=(\{.*?\});const FT=", html, re.S).group(1))
+    assert set(raw["fontes"]) == {"auvp", "pluggy"} and raw["fontes"]["pluggy"]["saldo_caixa"] == 5000.0

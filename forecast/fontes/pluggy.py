@@ -78,3 +78,49 @@ def comparar(pluggy: list[dict], auvp: list[dict], de: str, ate: str) -> dict:
     so_p, so_a = p - a, a - p
     return {"periodo": [de, ate], "pluggy": sum(p.values()), "auvp": sum(a.values()),
             "iguais": sum((p & a).values()), "so_no_pluggy": sorted(so_p.elements()), "so_no_auvp": sorted(so_a.elements())}
+
+
+def ler_pluggy(cliente, itens: list[str], de: date, ate: date) -> dict:
+    """Leitura (só GET): contas com saldo e transações de cada uma. Devolve o bruto, sem regra de negócio."""
+    contas, tx = [], {}
+    for item in itens:
+        for c in cliente.contas(item):
+            contas.append(c)
+            tx[c["id"]] = cliente.transacoes(c["id"], de, ate)
+    return {"contas": contas, "transacoes": tx}
+
+
+def dados_pluggy(base: dict, bruto: dict, agora: str) -> dict:
+    """Monta as abas que o motor lê, com contas, saldos e transações vindos do Pluggy.
+
+    Do `base` (planilha, fonte AUVP) vêm só as regras do usuário: caixinhas, categorias, decisões e premissas.
+    O Pluggy não informa a caixinha: cada transação herda caixinha, `interna` e as decisões `ignorar_transacao`
+    da transação do AUVP que casa por data e valor. Sem par, fica sem caixinha. Nada é gravado.
+    """
+    tipo = {"BANK": "BANK", "CREDIT": "CREDIT"}
+    contas = [{"fonte": "pluggy", "id_externo": c["id"], "nome": c.get("name") or "", "tipo": tipo.get(c["type"], c["type"]),
+               "subtipo": c.get("subtype") or ""} for c in bruto["contas"]]
+    pares: dict = {}
+    for l in base["transacao"]:
+        pares.setdefault((str(l["data"])[:10], round(float(l["valor"]), 2)), []).append(l)
+    ignorar = {str(d["alvo"]): d for d in _ler_ignorar(base)}
+    linhas, trocas = [], {}
+    for t in (x for ts in bruto["transacoes"].values() for x in ts):
+        l = normalizar_transacao(t)
+        l["visto_primeira_vez"] = l["visto_ultima_vez"] = agora
+        cands = pares.get((l["data"], round(l["valor"], 2)))
+        if cands:
+            m = cands.pop(0)
+            l["caixinha_id"], l["interna"] = m.get("caixinha_id", ""), int(m.get("interna") or 0)
+            if str(m["id_externo"]) in ignorar:
+                trocas[str(m["id_externo"])] = l["id_externo"]
+        linhas.append(l)
+    decisao = [dict(d, alvo=trocas.get(str(d.get("alvo")), d.get("alvo"))) if d.get("tipo") == "ignorar_transacao" else d
+               for d in base.get("decisao", [])]
+    saldos = [{"conta_id_externo": c["id"], "extraido_em": agora, "saldo": c.get("balance") or 0} for c in bruto["contas"]]
+    return {**base, "transacao": linhas, "conta": contas, "saldo_snapshot": saldos, "fatura": [], "decisao": decisao}
+
+
+def _ler_ignorar(base: dict) -> list[dict]:
+    from ..decisoes import ler_decisoes
+    return [d for d in ler_decisoes(base.get("decisao", [])) if d.get("tipo") == "ignorar_transacao"]
