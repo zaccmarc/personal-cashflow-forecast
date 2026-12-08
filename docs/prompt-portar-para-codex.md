@@ -15,7 +15,7 @@ Portátil, não reescreva: o pacote Python `forecast/` (motor, tools, dashboard,
 Específico do Claude e a converter:
 - `CLAUDE.md` e as skills em `skills/*/SKILL.md` (instruções do agente);
 - o uso do conector do Google Sheets para ler e gravar a planilha;
-- o uso do AUVP por servidor MCP (só leitura);
+- o uso do AUVP por servidor MCP (só leitura) ou do Meu Pluggy por API (`forecast/fontes/pluggy.py`, só leitura);
 - a publicação do dashboard e da calculadora como artifact privado do Claude;
 - a rotina agendada.
 

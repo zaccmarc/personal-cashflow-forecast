@@ -2,7 +2,7 @@
 from __future__ import annotations
 import argparse, json
 from collections import defaultdict
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 from .decisoes import ler_premissas, ler_decisoes, ids_ignorados
 from .normalizacao import chave_descricao
@@ -72,22 +72,54 @@ def gasto_por_tipo(dados: dict, hoje: date, meses: int = 6) -> dict:
             "caixinhas": caixinhas, "mes_parcial": f"{hoje.year}-{hoje.month:02d}"}
 
 
-def gerar(dados: dict, hoje: date, filtro=None) -> str:
+def lista_transacoes(dados: dict, hoje: date, dias: int = 185, a_frente: int = 90, limite: int = 1500) -> dict:
+    """Para a aba Transações: o que o usuário pode ver e classificar (id, data, valor, categoria, conta e a caixinha de hoje),
+    dos últimos `dias` até `a_frente` dias à frente (parcelas já lançadas no cartão). Sem transferência entre contas próprias."""
+    cx = {str(c["id_externo"]): c["nome"] for c in dados["caixinha"]}
+    cat = {str(c["id_externo"]): c["nome"] for c in dados["categoria"]}
+    conta = {str(c["id_externo"]): c for c in dados["conta"]}
+    de, ate = (hoje - timedelta(days=dias)).isoformat(), (hoje + timedelta(days=a_frente)).isoformat()
+    itens = [{"id": str(t["id_externo"]), "data": str(t["data"])[:10], "descricao": t["descricao"], "valor": round(float(t["valor"]), 2),
+              "categoria": cat.get(str(t.get("categoria_id")), ""), "caixinha": cx.get(str(t.get("caixinha_id") or ""), ""),
+              "conta": conta.get(str(t.get("conta_id_externo")), {}).get("tipo", ""),
+              "conta_nome": conta.get(str(t.get("conta_id_externo")), {}).get("nome", "")}
+             for t in dados["transacao"] if de <= str(t["data"])[:10] <= ate and not int(t.get("interna") or 0)]
+    itens.sort(key=lambda x: (x["data"], x["id"]), reverse=True)
+    metas = {c["nome"]: float(c.get("meta_pct") or 0) for c in dados["caixinha"]}
+    return {"itens": itens[:limite], "total": len(itens), "caixinhas": [c["nome"] for c in dados["caixinha"]], "metas": metas}
+
+
+def _resultado(dados: dict, hoje: date, filtro=None) -> dict:
     r = calcular(dados, hoje, filtro, serie=True)
+    r["transacoes"] = lista_transacoes(dados, hoje)
     r["gasto_caixinhas"] = gasto_por_caixinha(dados, hoje)
     r["gasto_tipos"] = gasto_por_tipo(dados, hoje)
+    return r
+
+
+def gerar(dados: dict, hoje: date, filtro=None, dados_pluggy: dict | None = None) -> str:
+    """Com `dados_pluggy`, embute as duas fontes e o botão AUVP/Pluggy; sem ele, o dashboard é o de sempre."""
+    r = _resultado(dados, hoje, filtro)
+    if dados_pluggy is not None:
+        r = {"fontes": {"auvp": r, "pluggy": _resultado(dados_pluggy, hoje, filtro)}}
     return MODELO.read_text().replace("__DATA__", json.dumps(r, ensure_ascii=False, default=str))
 
 
 CALCULADORA = Path(__file__).resolve().parent.parent / "dashboard" / "calculadora.html"
 
 
-def gerar_calculadora(dados: dict, hoje: date, filtro=None) -> str:
-    """Versão enxuta para celular: só o necessário para simular uma compra."""
+def _mini(dados: dict, hoje: date, filtro=None) -> dict:
     r = calcular(dados, hoje, filtro, serie=True)
     df = r["definicoes_usadas"]
-    mini = {"hoje": r["hoje"], "reserva": df["reserva_minima"], "cartao": df["cartao"],
+    return {"hoje": r["hoje"], "reserva": df["reserva_minima"], "cartao": df["cartao"],
             "serie": {k: v for k, v in r["serie"].items() if k in ("sem_variavel", "regra_de_tres", "regressao")}}
+
+
+def gerar_calculadora(dados: dict, hoje: date, filtro=None, dados_pluggy: dict | None = None) -> str:
+    """Versão enxuta para celular: só o necessário para simular uma compra. Com `dados_pluggy`, traz o botão AUVP | Pluggy."""
+    mini = _mini(dados, hoje, filtro)
+    if dados_pluggy is not None:
+        mini = {"fontes": {"auvp": mini, "pluggy": _mini(dados_pluggy, hoje, filtro)}}
     return CALCULADORA.read_text().replace("__DATA__", json.dumps(mini, ensure_ascii=False, default=str))
 
 
@@ -96,8 +128,17 @@ if __name__ == "__main__":
     p.add_argument("--dados", default=".")
     p.add_argument("--hoje")
     p.add_argument("--saida", required=True)
+    p.add_argument("--pluggy-item", action="append", default=[], help="itemId do Meu Pluggy: embute a 2ª fonte e o botão")
+    p.add_argument("--parear-auvp", action="store_true", help="no modo Pluggy, herda caixinha e ignorados do AUVP (só para comparar)")
     p.add_argument("--calculadora", action="store_true", help="gera a calculadora de compra para celular")
     a = p.parse_args()
     d = carregar_dir(a.dados)
     h = date.fromisoformat(a.hoje) if a.hoje else date.today()
-    Path(a.saida).write_text(gerar_calculadora(d, h) if a.calculadora else gerar(d, h))
+    dp = None
+    if a.pluggy_item:
+        from datetime import datetime, timedelta, timezone
+        from .fontes.pluggy import ClientePluggy, ler_pluggy, dados_pluggy
+        de = date(h.year - (h.month <= 6), (h.month - 7) % 12 + 1, 1)
+        dp = dados_pluggy(d, ler_pluggy(ClientePluggy(), a.pluggy_item, de, h + timedelta(days=90)),
+                          datetime.now(timezone.utc).isoformat(timespec="seconds"), a.parear_auvp)
+    Path(a.saida).write_text(gerar_calculadora(d, h, dados_pluggy=dp) if a.calculadora else gerar(d, h, dados_pluggy=dp))

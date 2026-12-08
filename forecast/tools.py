@@ -2,7 +2,7 @@
 
 python3 -m forecast.tools <comando> --dados PASTA [--hoje AAAA-MM-DD] [--conta X] [--categoria X] [--caixinha X] [--tag X]
 
-Comandos: posso-gastar, saldo, proximos, cenario, registrar-previsao, avaliar, extrair, dashboard, calculadora, modelo-planilha.
+Comandos: posso-gastar, saldo, proximos, cenario, registrar-previsao, avaliar, extrair, dashboard, calculadora, modelo-planilha, comparar-fontes (lê o Meu Pluggy só para leitura e compara com a aba transacao; --item ID), onboarding (pendências de configuração; --fonte pluggy; --parcelas DESC:VALOR:DATA:N; --modelo 50-30-20|6-potes devolve as linhas sugeridas, sem gravar).
 dashboard e calculadora escrevem um HTML em --saida (dados reais: nunca commitar nem publicar fora de artifact privado).
 Os filtros podem repetir e aceitam id ou nome. Nenhum comando grava na planilha nem no AUVP.
 """
@@ -18,7 +18,7 @@ from .servico import carregar_dir, calcular, montar_filtro
 def _args(argv):
     p = argparse.ArgumentParser(prog="forecast.tools")
     p.add_argument("comando", choices=["posso-gastar", "saldo", "proximos", "cenario", "registrar-previsao", "avaliar",
-                                       "extrair", "dashboard", "calculadora", "modelo-planilha"])
+                                       "extrair", "dashboard", "calculadora", "modelo-planilha", "onboarding", "comparar-fontes"])
     p.add_argument("--dados", default=".")
     p.add_argument("--hoje")
     for f in ("conta", "categoria", "caixinha", "tag"):
@@ -27,6 +27,12 @@ def _args(argv):
     p.add_argument("--pagar", type=float, help="atalho de cenário: saída de R$ X (use com --dia)")
     p.add_argument("--dia")
     p.add_argument("--serie", action="store_true")
+    p.add_argument("--modelo", help="onboarding: modelo de caixinhas (50-30-20 ou 6-potes)")
+    p.add_argument("--parcelas", action="append", default=[], help="onboarding: DESCRICAO:VALOR:PRIMEIRA_DATA:N[:JA_PAGAS]")
+    p.add_argument("--caixinha-transacao", action="append", default=[], help="onboarding: ID_DA_TRANSACAO:CAIXINHA")
+    p.add_argument("--fonte", help="extrair: auvp (padrão) ou pluggy; onboarding: guia de conexão de uma fonte (auvp, pluggy, manual)")
+    p.add_argument("--item", action="append", default=[], help="comparar-fontes e extrair --fonte pluggy: itemId do Meu Pluggy (repetir)")
+    p.add_argument("--meses-comparar", type=int, default=6)
     p.add_argument("--saida", help="dashboard e calculadora: arquivo HTML de saída")
     p.add_argument("--meses", type=int, default=6, help="extrair: meses de histórico")
     return p.parse_args(argv)
@@ -43,6 +49,17 @@ def _eventos(a) -> list[Compromisso]:
 
 
 def main(argv: list[str]) -> dict:
+    try:
+        return _main(argv)
+    except (RuntimeError, PermissionError) as e:   # credencial ausente, fonte fora do ar: mensagem clara, sem traceback
+        return {"erro": str(e)}
+
+
+SEM_SALDO = {"erro": "A planilha não tem saldo das contas (aba saldo_snapshot vazia), então não há de onde partir. "
+                     "Rode `extrair` (AUVP ou Pluggy) ou preencha conta, saldo_snapshot e transacao à mão (`onboarding --fonte manual`)."}
+
+
+def _main(argv: list[str]) -> dict:
     a = _args(argv)
     if a.comando == "modelo-planilha":
         from .pipeline import ABAS, ABAS_USUARIO
@@ -51,9 +68,43 @@ def main(argv: list[str]) -> dict:
                 "instrucao": "crie uma aba por chave com o cabeçalho na linha 1; a aba premissa só precisa das chaves que mudam o padrão"}
     if a.comando == "extrair":
         from .extracao_cli import extrair
-        return extrair(a.dados, a.meses, date.fromisoformat(a.hoje) if a.hoje else date.today())
+        return extrair(a.dados, a.meses, date.fromisoformat(a.hoje) if a.hoje else date.today(),
+                       fonte=a.fonte or "auvp", itens=a.item)
     dados = carregar_dir(a.dados)
     hoje = date.fromisoformat(a.hoje) if a.hoje else date.today()
+    if a.comando == "comparar-fontes":
+        from .fontes.pluggy import ClientePluggy, normalizar_transacao, comparar
+        if not a.item:
+            return {"erro": "informe --item <itemId do Meu Pluggy> (e PLUGGY_CLIENT_ID/PLUGGY_CLIENT_SECRET no ambiente)"}
+        de = date(hoje.year - (hoje.month <= a.meses_comparar), (hoje.month - a.meses_comparar - 1) % 12 + 1, 1)
+        c, brutas = ClientePluggy(), []
+        for item in a.item:
+            for conta in c.contas(item):
+                brutas += c.transacoes(conta["id"], de, hoje)
+        r = comparar([normalizar_transacao(t) for t in brutas], dados["transacao"], de.isoformat(), hoje.isoformat())
+        return r | {"nada_foi_gravado": True}
+    if a.comando == "onboarding":
+        from .onboarding import pendencias, linhas_modelo, MODELOS
+        if a.fonte:
+            from .onboarding import guia_fonte, GUIAS_FONTE
+            return guia_fonte(a.fonte) if a.fonte in GUIAS_FONTE else {"erro": f"fontes: {', '.join(GUIAS_FONTE)}"}
+        if a.caixinha_transacao:
+            from .onboarding import linhas_caixinha_transacao
+            ls = [linhas_caixinha_transacao(*x.split(":", 1))["decisao"][0] for x in a.caixinha_transacao if ":" in x]
+            return {"decisao": ls, "nada_foi_gravado": True} if ls else {"erro": "use ID_DA_TRANSACAO:CAIXINHA"}
+        if a.parcelas:
+            from .onboarding import linhas_parcelas
+            try:
+                ls = [linhas_parcelas(x[0], float(x[1]), x[2], int(x[3]), int(x[4]) if len(x) > 4 else 0)["decisao"]
+                      for x in (q.split(":") for q in a.parcelas)]
+            except (ValueError, IndexError):
+                return {"erro": "use DESCRICAO:VALOR:PRIMEIRA_DATA(AAAA-MM-DD):N[:JA_PAGAS]"}
+            return {"decisao": [l for g in ls for l in g], "nada_foi_gravado": True}
+        if a.modelo:
+            return linhas_modelo(a.modelo) if a.modelo in MODELOS else {"erro": f"modelos: {', '.join(MODELOS)}"}
+        return {"pendencias": pendencias(dados, hoje), "nada_foi_gravado": True}
+    if not dados.get("saldo_snapshot"):
+        return SEM_SALDO
     filtro = montar_filtro(dados, a.conta, a.categoria, a.caixinha, a.tag)
     if a.comando in ("dashboard", "calculadora"):
         if not a.saida:

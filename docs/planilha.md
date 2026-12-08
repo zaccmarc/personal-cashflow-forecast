@@ -15,4 +15,6 @@ python3 -m forecast.tools modelo-planilha
 
 Regras de gravação pelo conector: datas como texto com apóstrofo, células vazias como `""`, no máximo 1.000 linhas por aba (aumente antes de faltar), conferir a contagem depois de gravar.
 
-Para criar a planilha do zero: rode `modelo-planilha`, crie uma aba por chave com o cabeçalho, informe o id em `FORECAST_PLANILHA_ID` e rode o modo `preparar` do orquestrador.
+Para criar a planilha do zero, **o agente cria** pelo conector do Google (Drive ou Sheets), sem o usuário montar nada à mão: (1) rode `modelo-planilha` para obter as abas e os cabeçalhos; (2) crie uma planilha nova no Drive do usuário (nome sugerido: "Forecast financeiro (base de dados)"), uma aba por chave com o cabeçalho na linha 1; (3) confira com o usuário o nome e onde ela ficou, e entregue o link; (4) guarde o id em `FORECAST_PLANILHA_ID` (ou na instrução do projeto) para as próximas sessões; (5) siga o modo `preparar` do orquestrador. Se o conector do Google não estiver ligado, diga que falta e pare: sem ele o agente não grava, e o usuário só precisa ligá-lo, não criar a planilha.
+
+Premissa `fonte_ativa` (auvp, pluggy ou manual): se a planilha tiver linhas de mais de uma fonte, só a ativa entra no cálculo; sem ela, tudo entra. Decisão `caixinha_transacao` (alvo = id da transação, `valor_json` = `{"caixinha": "Nome"}`): a caixinha que o usuário diz para uma transação; vale mais que `mapeamento_categoria`.

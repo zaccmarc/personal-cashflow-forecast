@@ -11,7 +11,7 @@ ul{margin:6px 0 0 18px;padding:0;font-size:15px}li{margin:6px 0}b{color:var(--tx
 .sm{font-size:12px;color:var(--mu)}.hd{font-size:12px;font-weight:700;color:var(--mu);text-transform:uppercase;letter-spacing:.06em;margin:0 0 4px}
 .top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:2px 0 14px}.nm{font-weight:700;font-size:15px}.nm i{font-style:normal;color:#a78bfa}.pill{font-size:12px;color:var(--mu);border:1px solid var(--bd);border-radius:999px;padding:5px 11px}.pill b{color:var(--te)}
 h1{font-size:24px}.fm{display:grid;grid-template-columns:1fr 1fr;gap:12px}.fm label{margin:0 0 4px}.fm input{font-size:17px;padding:0 12px;height:46px}.fm .vl{grid-column:1/-1}.fm input#v{font-size:30px;height:58px}
-.sg{display:none}.seg{position:relative;display:grid;grid-template-columns:repeat(3,1fr);gap:2px;background:var(--p2);border:1px solid var(--bd);border-radius:14px;padding:3px;margin-top:2px}
+.sg{display:none}.seg.fonte{display:inline-flex;margin:0 0 0 auto}.seg.fonte[hidden]{display:none}.seg.fonte button{height:30px;padding:0 12px;font-size:12px}.seg.fonte button.on{background:linear-gradient(135deg,#6d28d9,#8b5cf6)!important;color:#fff}.top{gap:10px}.seg{position:relative;display:grid;grid-template-columns:repeat(3,1fr);gap:2px;background:var(--p2);border:1px solid var(--bd);border-radius:14px;padding:3px;margin-top:2px}
 .seg button{position:relative;z-index:1;height:40px;border:0;background:transparent;color:var(--mu);-webkit-text-fill-color:var(--mu);font:inherit;font-size:13px;font-weight:600;border-radius:11px;cursor:pointer;transition:color .2s,transform .12s;line-height:1.1;padding:0 4px}.seg button:active{transform:scale(.95)}
 .seg button.on{color:#fff;-webkit-text-fill-color:#fff}.ind{position:absolute;z-index:0;pointer-events:none;opacity:0;border-radius:11px;background:linear-gradient(135deg,#6d28d9,#8b5cf6);box-shadow:0 2px 12px rgba(139,92,246,.35)}.ind.rd{opacity:1}.ind.mv{transition:left .38s cubic-bezier(.3,.9,.3,1),width .38s cubic-bezier(.3,.9,.3,1)}
 .lb{display:block;font-size:13px;color:var(--mu);margin:14px 0 6px}
@@ -23,14 +23,18 @@ details[open]>.in{animation:fi .28s cubic-bezier(.2,.7,.3,1)}.vd{animation:pop .
 #r .box{animation:fi .3s cubic-bezier(.2,.7,.3,1) both}#r .box:nth-child(2){animation-delay:.05s}#r .box:nth-child(3){animation-delay:.1s}
 @media(prefers-reduced-motion:reduce){*,*:before{animation:none!important;transition:none!important}}
 </style></head><body>
-<div class="top"><div class="nm">Forecast<i>.</i>caixa</div><div class="pill" id="up"></div></div><h1>Posso comprar?</h1><p class="sub">Nada aqui grava informação.</p>
+<div class="top"><div class="nm">Forecast<i>.</i>caixa</div><div class="seg fonte" id="fonte" hidden></div><div class="pill" id="up"></div></div><h1>Posso comprar?</h1><p class="sub">Nada aqui grava informação.</p>
 <div class="box"><div class="fm"><div class="vl"><label for="v">Valor (R$)</label><input id="v" type="number" inputmode="decimal" min="0" step="0.01" value="600"></div>
 <div><label for="d">Data da compra</label><input id="d" type="date"></div><div id="nl" style="display:none"><label for="n">Parcelas</label><select id="n" style="height:46px;font-size:17px"></select></div></div>
 <span class="lb">Como vai pagar</span><div class="seg" id="sgf"><button type="button" data-f="debito" class="on">Débito ou Pix</button><button type="button" data-f="cartao">Cartão à vista</button><button type="button" data-f="parcelado">Parcelado</button></div>
 <select id="f" class="sg"><option value="debito">Débito ou Pix (sai no dia)</option><option value="cartao">Cartão à vista (sai na fatura)</option><option value="parcelado">Cartão parcelado</option></select></div>
 <div id="r"></div>
 <script>
-const D=__DATA__;const f=v=>v.toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2});
+const RAW=__DATA__;const FT=RAW.fontes||null;let SRC="auvp";
+if(FT){try{const m=/fonte=(\w+)/.exec(window.name);if(m&&FT[m[1]])SRC=m[1]}catch(e){}}
+const D=FT?FT[SRC]:RAW;
+if(FT){const fb=document.getElementById("fonte");fb.hidden=false;fb.innerHTML=Object.keys(FT).map(k=>`<button data-fonte="${k}" class="${k===SRC?"on":""}">${k==="pluggy"?"Pluggy":"AUVP"}</button>`).join("");fb.onclick=e=>{const b=e.target.closest("button");if(!b||b.dataset.fonte===SRC)return;window.name="fonte="+b.dataset.fonte;location.reload()}}
+const f=v=>v.toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2});
 const dt=s=>{const[a,m,d]=s.split("-");return d+"/"+m};
 const S0=D.serie,dias=Object.keys(S0.sem_variavel).sort(),res=Number(D.reserva)||0,F=D.cartao.fechamento,P=D.cartao.pagamento;
 const hoje=new Date(D.hoje+"T00:00:00Z"),T=iso=>Math.round((new Date(iso+"T00:00:00Z")-hoje)/864e5);

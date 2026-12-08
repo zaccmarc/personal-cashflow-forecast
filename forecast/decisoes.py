@@ -11,7 +11,7 @@ PADRAO = {
     "horizonte_dias": 61, "janela_regra_de_tres_dias": 90, "janela_regressao_semanas": 12,
     "reserva_minima_brl": 0.0, "meta_poupanca_mensal_brl": 0.0, "cartao_dia_fechamento": 16,
     "cartao_dia_pagamento": 16, "cartao_conta_no_dia_da_compra": True, "recorrentes_meses": 6,
-    "sem_caixinha_e_variavel": True,
+    "sem_caixinha_e_variavel": True, "fonte_ativa": "",
 }
 NATUREZAS = {"fixo", "variavel", "poupanca", "quitacao", "ignorar"}
 PADRAO_FONTE = {"SPENDING": "variavel", "SAVINGS": "poupanca"}   # o que o AUVP diz, sempre "não confirmado"
@@ -103,3 +103,51 @@ def eventos_decididos(decisoes: list[dict], hoje: date | None = None, fim: date 
                 avisos.append(f"Quitação '{d['alvo']}': pagamento de R$ {v['pagamento_planejado_brl']:,.2f} sem dia definido, "
                               "não entrou no cálculo. Use o cenário para simular.")
     return eventos, avisos
+
+
+def aplicar_fonte(dados: dict) -> dict:
+    """Premissa `fonte_ativa` (auvp, pluggy, manual): a planilha pode guardar linhas de mais de uma fonte, mas só a ativa entra
+    no cálculo (senão a mesma compra contaria duas vezes). Vazia = tudo entra, como antes."""
+    ativa = str(ler_premissas(dados.get("premissa", [])).get("fonte_ativa") or "").strip().lower()
+    if not ativa:
+        return dados
+    contas = [c for c in dados.get("conta", []) if str(c.get("fonte", "")).lower() == ativa]
+    ids = {str(c["id_externo"]) for c in contas}
+    return {**dados, "conta": contas,
+            "transacao": [t for t in dados["transacao"] if str(t.get("fonte", "")).lower() == ativa],
+            "saldo_snapshot": [s for s in dados.get("saldo_snapshot", []) if str(s["conta_id_externo"]) in ids]}
+
+
+def aplicar_mapeamento(dados: dict) -> dict:
+    """Caixinha dita pelo usuário, na ordem de força:
+    1. `caixinha_transacao` (alvo = id_externo da transação, valor {"caixinha": nome}): vale mesmo que a fonte traga outra;
+    2. `mapeamento_categoria` (alvo = id ou nome da categoria, valor {"caixinha": nome}): só onde ainda não há caixinha.
+    Sem nenhuma dessas decisões devolve `dados` intacto (o fluxo atual não muda)."""
+    dec = ler_decisoes(dados.get("decisao", []))
+    mapas = [d for d in dec if d.get("tipo") == "mapeamento_categoria"]
+    unicas = [d for d in dec if d.get("tipo") == "caixinha_transacao"]
+    if not mapas and not unicas:
+        return dados
+    cx = {str(c["nome"]).strip().lower(): str(c["id_externo"]) for c in dados.get("caixinha", [])}
+    cat = {str(c["nome"]).strip().lower(): str(c["id_externo"]) for c in dados.get("categoria", [])}
+    alvo = {}
+    for d in mapas:
+        c_id = cat.get(str(d["alvo"]).strip().lower(), str(d["alvo"]))
+        k = cx.get(str(d["valor"].get("caixinha", "")).strip().lower())
+        if k:
+            alvo[c_id] = k
+    por_id = {}
+    for d in unicas:   # a última decisão da lista vale
+        nome = str(d["valor"].get("caixinha", "")).strip().lower()
+        if nome in ("", "nenhuma", "sem caixinha"):
+            por_id[str(d["alvo"])] = ""
+        elif nome in cx:
+            por_id[str(d["alvo"])] = cx[nome]
+    def nova(t):
+        i = str(t.get("id_externo"))
+        if i in por_id:
+            return {**t, "caixinha_id": por_id[i]}
+        if not str(t.get("caixinha_id") or "") and str(t.get("categoria_id")) in alvo:
+            return {**t, "caixinha_id": alvo[str(t.get("categoria_id"))]}
+        return t
+    return {**dados, "transacao": [nova(t) for t in dados["transacao"]]}

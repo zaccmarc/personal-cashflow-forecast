@@ -12,16 +12,16 @@ Escolha pelo pedido; na dúvida, pergunte uma vez.
 
 | Modo | Quando | Etapas |
 |---|---|---|
-| **preparar** | primeira vez ou algo faltando | 1 |
+| **preparar** | primeira vez ou algo faltando | 1 → 2 → 3 → onboarding (skill `onboarding-forecast`) |
 | **atualizar** | dados com mais de 1 dia | 1 → 2 → 3 |
 | **responder** | pergunta de gasto, saldo, "e se" | 1 → (2 → 3 se desatualizado) → 4 |
 | **dashboard** | pedido de painel ou rotina | 1 → 2 → 3 → 5 |
 | **rotina** | execução agendada, sem ninguém na conversa | 1 → 2 → 3 → 4 (`posso-gastar`) → 6 → 7 |
 
 ## Etapas
-1. **Pré-checagem.** Confirme: repositório clonado, conector do Google Sheets e do AUVP ligados, id da planilha (`FORECAST_PLANILHA_ID` ou informado), `python3 -m pytest -q tests` passando. Se algo faltar, diga o quê e **pare**; não improvise com outra fonte.
+1. **Pré-checagem.** Confirme: repositório clonado, conector do Google Sheets ligado, fonte de dados escolhida e acessível (AUVP, Meu Pluggy ou manual; `onboarding --fonte <nome>` mostra o que falta), id da planilha (`FORECAST_PLANILHA_ID` ou informado; **se o usuário não tem planilha, crie-a pelo conector do Google** conforme `docs/planilha.md`, entregue o link e só então siga), `python3 -m pytest -q tests` passando. Se algo faltar, diga o quê e **pare**; não improvise com outra fonte.
 2. **Ler a planilha** para `dados/<aba>.json` (rotina "atualizar" da skill `forecast-financeiro`).
-3. **Extrair e gravar o que é novo**: `extrair` → `append` só das linhas novas → releitura e conferência de contagem. Se a contagem não bater, **pare** e reporte; não grave por cima.
+3. **Extrair e gravar o que é novo**: `extrair` (`--fonte pluggy --item <itemId>` para o Pluggy; na fonte manual não há extração: use as linhas que o usuário preencheu ou colou) → `append` só das linhas novas → releitura e conferência de contagem. Se a contagem não bater, **pare** e reporte; não grave por cima.
 4. **Calcular e responder**: comandos da tabela da skill, resposta na ordem dela (número, duas estimativas, definições e avisos).
 5. **Dashboard e calculadora**: siga a skill `gerar-artefatos-forecast`. Gera os dois (tools `dashboard` e `calculadora`), confere e republica nos mesmos links, só como artifact **privado**.
 6. **Guardar e avaliar**: `registrar-previsao` e, uma vez por semana, `avaliar` (erro médio e viés por método).

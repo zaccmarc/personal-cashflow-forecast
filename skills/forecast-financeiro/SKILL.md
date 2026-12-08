@@ -15,7 +15,7 @@ O AUVP só é lido (lista branca de leitura). A planilha é a única fonte da ve
 
 ## Rotina "atualizar" (antes de responder se os dados tiverem mais de 1 dia)
 1. Leia cada aba (`transacao`, `conta`, `saldo_snapshot`, `caixinha`, `categoria`, `decisao`, `premissa`, `fatura`, `previsao`) com `get_values` e salve em `dados/<aba>.json`. Resposta grande vem salva em arquivo: use esse arquivo (aceita `{"values": [...]}`).
-2. `python3 -m forecast.tools extrair --dados dados --meses 6` lê o AUVP, grava o bruto em `dados/bruto/` e escreve `dados/novas.json` só com as linhas que ainda não estão na planilha.
+2. `python3 -m forecast.tools extrair --dados dados --meses 6` lê a fonte (AUVP por padrão; `--fonte pluggy --item <itemId>` para o Meu Pluggy), grava o bruto em `dados/bruto/` e escreve `dados/novas.json` só com as linhas que ainda não estão na planilha.
 3. Para cada aba com `novas > 0`, acrescente as linhas na planilha com `append_values`/`update_values` a partir de `proxima_linha`, em blocos de até ~110 linhas, **sem cabeçalho**. A planilha tem 1.000 linhas por aba: aumente antes se for faltar. Datas já vêm com apóstrofo para virarem texto.
 4. Releia a aba e **confira**: contagem na planilha = antes + novas, sem duplicata. Se não bater, pare e diga.
 5. Refaça o passo 1 das abas que mudaram.
@@ -47,6 +47,7 @@ Quando a resposta depender de algo que não está em `decisao` ou `premissa` (na
 - `quitacao_plano`: pagamento planejado; só entra no cálculo quando tiver `mes_pagamento` e `dia_pagamento`.
 - `evento_futuro`: `{"data": "AAAA-MM-DD", "valor": -500, "descricao": "..."}`.
 - `ignorar_transacao`: alvo = `id_externo` da transação.
+- `mapeamento_categoria`: alvo = id ou nome da categoria, `{"caixinha": "Nome"}`. Preenche a caixinha só das transações que não têm uma. Sem essa decisão nada muda. Vem do onboarding (`onboarding-forecast`).
 
 ## Previsão guardada
 Depois de atualizar, rode `registrar-previsao` e acrescente as linhas em `previsao`. Uma vez por semana rode `avaliar` e preencha a coluna `realizado` nas linhas indicadas; reporte erro médio e viés por método.
