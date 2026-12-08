@@ -120,3 +120,6 @@ Fora da v1: `PlanilhaSheets` pela API do Google (para rodar sem o Claude), faixa
 - A chave atual **escreve** no AUVP. Mitigação: lista branca no código; pedir à AUVP uma chave só de leitura.
 - O AUVP marca pagamentos de fatura de forma inconsistente. Mitigação: visão de caixa, que não depende dessa marcação.
 - Só ~17 meses de histórico. Mitigação: guardar tudo desde a primeira extração.
+
+## Fonte alternativa: Meu Pluggy (opcional)
+`forecast/fontes/pluggy.py` lê o Meu Pluggy só para leitura (lista branca; `/v2/transactions`, pois a v1 devolve 410) e converte para a mesma linha da aba `transacao` (`fonte = pluggy`). O sinal vem do campo `type`; a parcela (N de M), quando informada, entra na descrição como `N/M`, que o motor de parcelas já entende. O AUVP continua a fonte padrão: nada no motor muda. Para comparar as duas, rode `python3 -m forecast.tools comparar-fontes --dados PASTA --item <itemId>`; o comando só lê e não grava. Diferenças esperadas: o Pluggy tem cerca de 12 meses de histórico (o AUVP, mais), traz lançamentos futuros do cartão e pode listar pares de entrada e saída que o AUVP não mostra.
