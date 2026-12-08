@@ -24,10 +24,19 @@ class ClientePluggy:
             cab["X-API-KEY"] = self._chave
         dados = json.dumps(corpo).encode() if corpo is not None else None
         req = urllib.request.Request(self.base + caminho, dados, cab, method=metodo)
-        with urllib.request.urlopen(req, timeout=30) as r:
-            return json.loads(r.read() or b"null")
+        try:
+            with urllib.request.urlopen(req, timeout=30) as r:
+                return json.loads(r.read() or b"null")
+        except urllib.error.HTTPError as e:
+            dica = {400: "pedido recusado: confira o itemId", 401: "credencial recusada: gere um novo Client Secret",
+                    403: "sem permissão para este item", 404: "item ou conta não encontrado: confira o itemId"}.get(e.code, "erro do Pluggy")
+            raise RuntimeError(f"Pluggy respondeu HTTP {e.code} em {caminho.split('?')[0]}: {dica}") from None
 
     def entrar(self):
+        faltam = [v for v in ("PLUGGY_CLIENT_ID", "PLUGGY_CLIENT_SECRET") if not os.environ.get(v)]
+        if faltam:
+            raise RuntimeError(f"faltam as variáveis de ambiente {', '.join(faltam)} (veja `onboarding --fonte pluggy`; "
+                               "elas só existem em sessões abertas depois de definidas)")
         self._chave = self._http("/auth", "POST", {"clientId": os.environ["PLUGGY_CLIENT_ID"],
                                                      "clientSecret": os.environ["PLUGGY_CLIENT_SECRET"]})["apiKey"]
 

@@ -154,3 +154,20 @@ def test_onboarding_pergunta_a_fonte_e_tem_guias():
     assert guia_fonte("manual")["variaveis_definidas"] == {}
     dois = {"saldo_snapshot": [{"x": 1}], "premissa": [], "transacao": [{"fonte": "auvp", "data": "2026-01-01"}, {"fonte": "pluggy", "data": "2026-01-02"}]}
     assert any(x["id"] == "fonte_ativa" for x in pendencias(dois, date(2026, 3, 1)))
+
+
+def test_planilha_com_apostrofo_de_texto_e_lida_sem_ele():
+    from forecast.pipeline import de_matriz
+    l = de_matriz("saldo_snapshot", [["conta_id_externo", "extraido_em", "saldo"], ["c1", "'2026-12-06", 10]])
+    assert l[0]["extraido_em"] == "2026-12-06" and l[0]["saldo"] == 10
+
+
+def test_erro_http_do_pluggy_vira_mensagem_clara(monkeypatch):
+    import urllib.error, urllib.request
+    from forecast.fontes.pluggy import ClientePluggy
+
+    def boom(req, timeout=0):
+        raise urllib.error.HTTPError(req.full_url, 400, "Bad", {}, None)
+    monkeypatch.setattr(urllib.request, "urlopen", boom)
+    with pytest.raises(RuntimeError, match="HTTP 400.*itemId"):
+        ClientePluggy()._http("/accounts?itemId=x")

@@ -49,6 +49,17 @@ def _eventos(a) -> list[Compromisso]:
 
 
 def main(argv: list[str]) -> dict:
+    try:
+        return _main(argv)
+    except (RuntimeError, PermissionError) as e:   # credencial ausente, fonte fora do ar: mensagem clara, sem traceback
+        return {"erro": str(e)}
+
+
+SEM_SALDO = {"erro": "A planilha não tem saldo das contas (aba saldo_snapshot vazia), então não há de onde partir. "
+                     "Rode `extrair` (AUVP ou Pluggy) ou preencha conta, saldo_snapshot e transacao à mão (`onboarding --fonte manual`)."}
+
+
+def _main(argv: list[str]) -> dict:
     a = _args(argv)
     if a.comando == "modelo-planilha":
         from .pipeline import ABAS, ABAS_USUARIO
@@ -92,6 +103,8 @@ def main(argv: list[str]) -> dict:
         if a.modelo:
             return linhas_modelo(a.modelo) if a.modelo in MODELOS else {"erro": f"modelos: {', '.join(MODELOS)}"}
         return {"pendencias": pendencias(dados, hoje), "nada_foi_gravado": True}
+    if not dados.get("saldo_snapshot"):
+        return SEM_SALDO
     filtro = montar_filtro(dados, a.conta, a.categoria, a.caixinha, a.tag)
     if a.comando in ("dashboard", "calculadora"):
         if not a.saida:
