@@ -130,3 +130,22 @@ def dados_pluggy(base: dict, bruto: dict, agora: str, parear_auvp: bool = False)
 def _ler_ignorar(base: dict) -> list[dict]:
     from ..decisoes import ler_decisoes
     return [d for d in ler_decisoes(base.get("decisao", [])) if d.get("tipo") == "ignorar_transacao"]
+
+
+def normalizar_pluggy(bruto: dict, ts: str) -> dict[str, list[dict]]:
+    """Bruto do Pluggy -> as abas da planilha (mesmo esquema do AUVP, `fonte = pluggy`). Sem caixinha: quem diz é o usuário."""
+    todas = [t for ts_ in bruto["transacoes"].values() for t in ts_]
+    linhas = []
+    for t in todas:
+        l = normalizar_transacao(t)
+        l["visto_primeira_vez"] = l["visto_ultima_vez"] = ts
+        linhas.append(l)
+    cats = {l["categoria_id"]: t.get("category") or l["categoria_id"] for l, t in zip(linhas, todas) if l["categoria_id"]}
+    return {
+        "transacao": linhas,
+        "conta": [{"fonte": "pluggy", "id_externo": c["id"], "nome": c.get("name") or "", "tipo": c["type"],
+                   "subtipo": c.get("subtype") or ""} for c in bruto["contas"]],
+        "categoria": [{"fonte": "pluggy", "id_externo": i, "nome": n} for i, n in sorted(cats.items())],
+        "caixinha": [], "fatura": [],
+        "saldo_snapshot": [{"conta_id_externo": c["id"], "extraido_em": ts, "saldo": c.get("balance") or 0} for c in bruto["contas"]],
+    }

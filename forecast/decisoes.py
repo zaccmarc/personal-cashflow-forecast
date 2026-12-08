@@ -11,7 +11,7 @@ PADRAO = {
     "horizonte_dias": 61, "janela_regra_de_tres_dias": 90, "janela_regressao_semanas": 12,
     "reserva_minima_brl": 0.0, "meta_poupanca_mensal_brl": 0.0, "cartao_dia_fechamento": 16,
     "cartao_dia_pagamento": 16, "cartao_conta_no_dia_da_compra": True, "recorrentes_meses": 6,
-    "sem_caixinha_e_variavel": True,
+    "sem_caixinha_e_variavel": True, "fonte_ativa": "",
 }
 NATUREZAS = {"fixo", "variavel", "poupanca", "quitacao", "ignorar"}
 PADRAO_FONTE = {"SPENDING": "variavel", "SAVINGS": "poupanca"}   # o que o AUVP diz, sempre "não confirmado"
@@ -103,6 +103,19 @@ def eventos_decididos(decisoes: list[dict], hoje: date | None = None, fim: date 
                 avisos.append(f"Quitação '{d['alvo']}': pagamento de R$ {v['pagamento_planejado_brl']:,.2f} sem dia definido, "
                               "não entrou no cálculo. Use o cenário para simular.")
     return eventos, avisos
+
+
+def aplicar_fonte(dados: dict) -> dict:
+    """Premissa `fonte_ativa` (auvp, pluggy, manual): a planilha pode guardar linhas de mais de uma fonte, mas só a ativa entra
+    no cálculo (senão a mesma compra contaria duas vezes). Vazia = tudo entra, como antes."""
+    ativa = str(ler_premissas(dados.get("premissa", [])).get("fonte_ativa") or "").strip().lower()
+    if not ativa:
+        return dados
+    contas = [c for c in dados.get("conta", []) if str(c.get("fonte", "")).lower() == ativa]
+    ids = {str(c["id_externo"]) for c in contas}
+    return {**dados, "conta": contas,
+            "transacao": [t for t in dados["transacao"] if str(t.get("fonte", "")).lower() == ativa],
+            "saldo_snapshot": [s for s in dados.get("saldo_snapshot", []) if str(s["conta_id_externo"]) in ids]}
 
 
 def aplicar_mapeamento(dados: dict) -> dict:

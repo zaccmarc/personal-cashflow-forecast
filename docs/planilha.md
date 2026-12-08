@@ -16,3 +16,5 @@ python3 -m forecast.tools modelo-planilha
 Regras de gravação pelo conector: datas como texto com apóstrofo, células vazias como `""`, no máximo 1.000 linhas por aba (aumente antes de faltar), conferir a contagem depois de gravar.
 
 Para criar a planilha do zero: rode `modelo-planilha`, crie uma aba por chave com o cabeçalho, informe o id em `FORECAST_PLANILHA_ID` e rode o modo `preparar` do orquestrador.
+
+Premissa `fonte_ativa` (auvp, pluggy ou manual): se a planilha tiver linhas de mais de uma fonte, só a ativa entra no cálculo; sem ela, tudo entra. Decisão `caixinha_transacao` (alvo = id da transação, `valor_json` = `{"caixinha": "Nome"}`): a caixinha que o usuário diz para uma transação; vale mais que `mapeamento_categoria`.

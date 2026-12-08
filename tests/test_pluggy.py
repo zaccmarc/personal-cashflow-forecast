@@ -111,3 +111,46 @@ def test_onboarding_linha_de_caixinha_por_transacao():
     from forecast.onboarding import linhas_caixinha_transacao
     l = linhas_caixinha_transacao("abc", "Conforto", "Mercado")["decisao"][0]
     assert (l["tipo"], l["alvo"], l["id"]) == ("caixinha_transacao", "abc", "cx-abc") and "Conforto" in l["valor_json"]
+
+
+def test_extrair_pluggy_gera_linhas_novas_sem_duplicar(tmp_path):
+    import json
+    from datetime import date
+    from forecast.extracao_cli import extrair
+
+    class Falso:
+        def contas(self, item):
+            return [{"id": "cp", "type": "BANK", "subtype": "CHECKING_ACCOUNT", "name": "Conta", "balance": 10.0}]
+
+        def transacoes(self, conta, de, ate):
+            return [_t(id="a1", accountId="cp"), _t(id="a2", accountId="cp", type="CREDIT", amount=9)]
+
+    r = extrair(str(tmp_path), 3, date(2026, 3, 20), cliente=Falso(), fonte="pluggy", itens=["i1"])
+    assert r["resumo"]["transacao"]["novas"] == 2 and r["resumo"]["conta"]["novas"] == 1
+    novas = json.loads((tmp_path / "novas.json").read_text())
+    assert novas["transacao"][0][0] == "pluggy" and novas["saldo_snapshot"][0][2] == 10.0
+    assert "erro" in extrair(str(tmp_path), 3, date(2026, 3, 20), fonte="pluggy", itens=[])
+    assert "erro" in extrair(str(tmp_path), 3, date(2026, 3, 20), fonte="manual")
+
+
+def test_fonte_ativa_filtra_para_nao_contar_duas_vezes():
+    from forecast.decisoes import aplicar_fonte
+    d = {"premissa": [{"chave": "fonte_ativa", "valor": "pluggy"}],
+         "conta": [{"fonte": "auvp", "id_externo": "x"}, {"fonte": "pluggy", "id_externo": "y"}],
+         "transacao": [{"fonte": "auvp", "id_externo": "1"}, {"fonte": "pluggy", "id_externo": "2"}],
+         "saldo_snapshot": [{"conta_id_externo": "x"}, {"conta_id_externo": "y"}]}
+    o = aplicar_fonte(d)
+    assert [t["id_externo"] for t in o["transacao"]] == ["2"] and len(o["saldo_snapshot"]) == 1
+    d["premissa"] = []
+    assert aplicar_fonte(d) is d     # sem a premissa nada muda
+
+
+def test_onboarding_pergunta_a_fonte_e_tem_guias():
+    from datetime import date
+    from forecast.onboarding import pendencias, guia_fonte, GUIAS_FONTE
+    assert set(GUIAS_FONTE) >= {"auvp", "pluggy", "manual"}
+    p = pendencias({"saldo_snapshot": [], "transacao": []}, date(2026, 3, 1))
+    assert p[0]["id"] == "saldo" and "Meu Pluggy" in p[0]["fonte"]
+    assert guia_fonte("manual")["variaveis_definidas"] == {}
+    dois = {"saldo_snapshot": [{"x": 1}], "premissa": [], "transacao": [{"fonte": "auvp", "data": "2026-01-01"}, {"fonte": "pluggy", "data": "2026-01-02"}]}
+    assert any(x["id"] == "fonte_ativa" for x in pendencias(dois, date(2026, 3, 1)))

@@ -30,8 +30,8 @@ def _args(argv):
     p.add_argument("--modelo", help="onboarding: modelo de caixinhas (50-30-20 ou 6-potes)")
     p.add_argument("--parcelas", action="append", default=[], help="onboarding: DESCRICAO:VALOR:PRIMEIRA_DATA:N[:JA_PAGAS]")
     p.add_argument("--caixinha-transacao", action="append", default=[], help="onboarding: ID_DA_TRANSACAO:CAIXINHA")
-    p.add_argument("--fonte", help="onboarding: guia de conexão de uma fonte de dados (pluggy)")
-    p.add_argument("--item", action="append", default=[], help="comparar-fontes: itemId do Meu Pluggy (repetir)")
+    p.add_argument("--fonte", help="extrair: auvp (padrão) ou pluggy; onboarding: guia de conexão de uma fonte (auvp, pluggy, manual)")
+    p.add_argument("--item", action="append", default=[], help="comparar-fontes e extrair --fonte pluggy: itemId do Meu Pluggy (repetir)")
     p.add_argument("--meses-comparar", type=int, default=6)
     p.add_argument("--saida", help="dashboard e calculadora: arquivo HTML de saída")
     p.add_argument("--meses", type=int, default=6, help="extrair: meses de histórico")
@@ -57,7 +57,8 @@ def main(argv: list[str]) -> dict:
                 "instrucao": "crie uma aba por chave com o cabeçalho na linha 1; a aba premissa só precisa das chaves que mudam o padrão"}
     if a.comando == "extrair":
         from .extracao_cli import extrair
-        return extrair(a.dados, a.meses, date.fromisoformat(a.hoje) if a.hoje else date.today())
+        return extrair(a.dados, a.meses, date.fromisoformat(a.hoje) if a.hoje else date.today(),
+                       fonte=a.fonte or "auvp", itens=a.item)
     dados = carregar_dir(a.dados)
     hoje = date.fromisoformat(a.hoje) if a.hoje else date.today()
     if a.comando == "comparar-fontes":

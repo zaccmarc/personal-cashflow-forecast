@@ -24,7 +24,7 @@ Na base de dados do usuário (planilha privada), nas abas `decisao` e `premissa`
 - Cada definição vira uma linha em `decisao` (tipo, alvo, `valor_json`, `ativa`, nota) ou em `premissa` (chave, valor, nota).
 - Marque sempre a origem na nota: **"Definido pelo usuário"** ou **"Sugestão, a confirmar"**. Uma sugestão só vira definição depois da confirmação dele.
 - **Nunca apague.** Para mudar, marque a linha antiga como `ativa = NAO` (e informe a vigência) e crie a nova. O histórico precisa permitir recalcular o passado.
-- Tipos de decisão: `significado_caixinha` (natureza: fixo, variável, poupança, quitação, ignorar; rótulo; vigência), `mapeamento_categoria`, `recorrente_aprovada`, `recorrente_rejeitada`, `entrada_unica`, `destino`, `quitacao_plano`, `premissa`.
+- Tipos de decisão: `significado_caixinha` (natureza: fixo, variável, poupança, quitação, ignorar; rótulo; vigência), `mapeamento_categoria`, `caixinha_transacao` (alvo = id da transação, `{"caixinha": nome}`; vale mais que o mapeamento por categoria), `recorrente_aprovada`, `recorrente_rejeitada`, `entrada_unica`, `destino`, `quitacao_plano`, `premissa`.
 
 ## Como aplicar
 - Toda resposta mostra **quais definições foram usadas** e **quais eram padrão não confirmado**.

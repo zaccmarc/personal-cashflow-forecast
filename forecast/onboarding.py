@@ -42,6 +42,30 @@ def linhas_modelo(nome: str) -> dict:
 
 
 GUIAS_FONTE = {
+    "auvp": {
+        "nome": "AUVP Finance (agregador com conector MCP)",
+        "variaveis": ["AUVP_API_KEY"],
+        "etapas": [
+            "Ter conta no AUVP Finance com os bancos já conectados lá. Sem conta no AUVP, use o Meu Pluggy ou a opção manual.",
+            "Gerar uma chave de API no AUVP, de preferência só de leitura (a chave de escrita funciona, mas o código só chama as 8 ferramentas de leitura da lista branca).",
+            "No ambiente de nuvem do projeto, definir AUVP_API_KEY (ou usar Segredos de rede, se o ambiente tiver). Nunca colar a chave no chat nem commitar.",
+            "Numa sessão nova, rodar `extrair` (modo preparar do orquestrador) e conferir a contagem de linhas gravadas por aba.",
+        ],
+        "nao_fazer": ["colar a chave no chat", "usar ferramentas de escrita do AUVP"],
+    },
+    "manual": {
+        "nome": "Sem fonte automática (planilha preenchida à mão ou por extrato)",
+        "variaveis": [],
+        "etapas": [
+            "Criar a planilha com `python3 -m forecast.tools modelo-planilha` (uma aba por tabela).",
+            "Em `conta`: uma linha por conta (fonte = manual, id_externo único, nome, tipo BANK para conta corrente e CREDIT para cartão).",
+            "Em `saldo_snapshot`: o saldo atual de cada conta corrente e a data. Atualize quando quiser que o forecast parta de um saldo novo.",
+            "Em `transacao`: uma linha por lançamento (fonte = manual, id_externo único, data AAAA-MM-DD, descrição, valor com sinal: entrada positiva, saída negativa). O usuário pode colar o extrato do banco (CSV ou texto) no chat e o agente converte para essas linhas, sem gravar antes de mostrar.",
+            "Para parcelas e entradas futuras que o extrato não mostra, use as perguntas do onboarding (`--parcelas`, entradas extras). Defina a premissa `fonte_ativa = manual` se a planilha também tiver linhas de outra fonte.",
+            "Classificar as transações por caixinha na aba Transações do dashboard e colar as linhas no chat.",
+        ],
+        "nao_fazer": ["misturar na mesma planilha, sem `fonte_ativa`, linhas de duas fontes que mostram as mesmas compras"],
+    },
     "pluggy": {
         "nome": "Meu Pluggy (Open Finance)",
         "variaveis": ["PLUGGY_CLIENT_ID", "PLUGGY_CLIENT_SECRET"],
@@ -97,7 +121,14 @@ def pendencias(dados: dict, hoje: date) -> list[dict]:
     """O que ainda não foi configurado, na ordem em que vale perguntar."""
     out = []
     if not dados.get("saldo_snapshot"):
-        out.append({"id": "saldo", "bloqueia": True, "pergunta": "Sem saldo das contas: rode a extração antes de configurar."})
+        out.append({"id": "saldo", "bloqueia": True, "pergunta": "Sem saldo das contas: rode a extração antes de configurar.",
+                    "fonte": "Qual é a sua fonte de dados? AUVP (precisa de conta no AUVP), Meu Pluggy (Open Finance gratuito) ou manual "
+                             "(sem conta em nenhum dos dois)."} | {"guias": "onboarding --fonte auvp | pluggy | manual"})
+    fontes = {str(t.get("fonte", "")).lower() for t in dados.get("transacao", []) if t.get("fonte")}
+    if len(fontes) > 1 and not str(ler_premissas(dados.get("premissa", [])).get("fonte_ativa") or ""):
+        out.append({"id": "fonte_ativa", "bloqueia": False, "grava_em": "premissa", "fontes_na_planilha": sorted(fontes),
+                    "pergunta": "A planilha tem transações de mais de uma fonte, e as mesmas compras podem contar duas vezes. "
+                                "Qual fonte vale para o cálculo? (grava a premissa fonte_ativa)"})
     datas = [str(t["data"])[:10] for t in dados.get("transacao", []) if t.get("data")]
     dias = (hoje - date.fromisoformat(min(datas))).days if datas else 0
     if dias < 150:

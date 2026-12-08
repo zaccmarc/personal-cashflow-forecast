@@ -16,12 +16,27 @@ CHAVE = {"transacao": "id_externo", "conta": "id_externo", "categoria": "id_exte
 SEMPRE = ("saldo_snapshot", "raw_extracao")   # uma linha nova a cada extração
 
 
-def extrair(pasta: str, meses: int, hoje: date, cliente=None) -> dict:
+def extrair(pasta: str, meses: int, hoje: date, cliente=None, fonte: str = "auvp", itens: list[str] | None = None) -> dict:
     existente = carregar_dir(pasta)
-    cliente = cliente or ClienteAUVP()
     de = date(hoje.year - (hoje.month <= meses), (hoje.month - meses - 1) % 12 + 1, 1)
-    bruto, log = extrair_bruto(cliente, de, hoje + timedelta(days=90))
-    norm = normalizar(bruto)
+    if fonte == "pluggy":
+        import hashlib
+        from datetime import datetime, timezone
+        from .fontes.pluggy import ClientePluggy, ler_pluggy, normalizar_pluggy
+        if not itens:
+            return {"erro": "informe --item <itemId do Meu Pluggy> (e PLUGGY_CLIENT_ID/PLUGGY_CLIENT_SECRET no ambiente)"}
+        bruto = ler_pluggy(cliente or ClientePluggy(), itens, de, hoje + timedelta(days=90))
+        bruto["_ts"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
+        norm = normalizar_pluggy(bruto, bruto["_ts"])
+        h = hashlib.sha256(json.dumps(bruto, sort_keys=True, default=str).encode()).hexdigest()[:16]
+        log = [{"id": f"{bruto['_ts']}|pluggy", "fonte": "pluggy", "ferramenta": "contas+v2/transacoes",
+                "parametros_json": json.dumps({"de": str(de), "itens": len(itens)}), "extraido_em": bruto["_ts"], "hash": h}]
+    elif fonte == "auvp":
+        cliente = cliente or ClienteAUVP()
+        bruto, log = extrair_bruto(cliente, de, hoje + timedelta(days=90))
+        norm = normalizar(bruto)
+    else:
+        return {"erro": "fontes que extraem: auvp, pluggy. Sem fonte automática, preencha as abas à mão (veja onboarding --fonte manual)."}
     norm["raw_extracao"] = log
     Path(pasta, "bruto").mkdir(parents=True, exist_ok=True)
     Path(pasta, "bruto", f"{bruto['_ts'][:10]}.json").write_text(json.dumps(bruto, ensure_ascii=False, default=str))
