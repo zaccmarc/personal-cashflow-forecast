@@ -72,18 +72,21 @@ def gasto_por_tipo(dados: dict, hoje: date, meses: int = 6) -> dict:
             "caixinhas": caixinhas, "mes_parcial": f"{hoje.year}-{hoje.month:02d}"}
 
 
-def lista_transacoes(dados: dict, hoje: date, dias: int = 180, limite: int = 500) -> dict:
-    """Para a aba Transações: o que o usuário pode classificar (id, data, valor, categoria e a caixinha de hoje)."""
+def lista_transacoes(dados: dict, hoje: date, dias: int = 185, a_frente: int = 90, limite: int = 1500) -> dict:
+    """Para a aba Transações: o que o usuário pode ver e classificar (id, data, valor, categoria, conta e a caixinha de hoje),
+    dos últimos `dias` até `a_frente` dias à frente (parcelas já lançadas no cartão). Sem transferência entre contas próprias."""
     cx = {str(c["id_externo"]): c["nome"] for c in dados["caixinha"]}
     cat = {str(c["id_externo"]): c["nome"] for c in dados["categoria"]}
-    tipo = {str(c["id_externo"]): c["tipo"] for c in dados["conta"]}
-    de = (hoje - timedelta(days=dias)).isoformat()
+    conta = {str(c["id_externo"]): c for c in dados["conta"]}
+    de, ate = (hoje - timedelta(days=dias)).isoformat(), (hoje + timedelta(days=a_frente)).isoformat()
     itens = [{"id": str(t["id_externo"]), "data": str(t["data"])[:10], "descricao": t["descricao"], "valor": round(float(t["valor"]), 2),
               "categoria": cat.get(str(t.get("categoria_id")), ""), "caixinha": cx.get(str(t.get("caixinha_id") or ""), ""),
-              "conta": tipo.get(str(t.get("conta_id_externo")), "")}
-             for t in dados["transacao"] if de <= str(t["data"])[:10] <= hoje.isoformat() and not int(t.get("interna") or 0)]
+              "conta": conta.get(str(t.get("conta_id_externo")), {}).get("tipo", ""),
+              "conta_nome": conta.get(str(t.get("conta_id_externo")), {}).get("nome", "")}
+             for t in dados["transacao"] if de <= str(t["data"])[:10] <= ate and not int(t.get("interna") or 0)]
     itens.sort(key=lambda x: (x["data"], x["id"]), reverse=True)
-    return {"itens": itens[:limite], "total": len(itens), "caixinhas": [c["nome"] for c in dados["caixinha"]]}
+    metas = {c["nome"]: float(c.get("meta_pct") or 0) for c in dados["caixinha"]}
+    return {"itens": itens[:limite], "total": len(itens), "caixinhas": [c["nome"] for c in dados["caixinha"]], "metas": metas}
 
 
 def _resultado(dados: dict, hoje: date, filtro=None) -> dict:
