@@ -106,6 +106,7 @@ details.inf{border:0;background:none;margin:0 0 12px}details.inf>summary{display
 .cxb{font:inherit;font-size:12.5px;font-weight:600;display:inline-flex;align-items:center;gap:8px;min-width:150px;padding:6px 10px;border-radius:10px;border:1px solid var(--bd);background:var(--p2);color:var(--tx);cursor:pointer;text-align:left;transition:border-color .15s,background .15s,box-shadow .15s}.cxb:hover,.cxb.op{border-color:#3b3361;box-shadow:0 0 0 3px rgba(139,92,246,.18)}.cxb i{width:9px;height:9px;border-radius:50%;flex:none}.cxb span{flex:1}.cxb:after{content:"⌄";color:var(--mu);font-size:14px;line-height:1;margin-top:-4px}.cxb.vz{color:var(--mu);font-weight:500;border-style:dashed}
 .cxm{position:fixed;z-index:50;min-width:200px;max-height:300px;overflow:auto;padding:6px;border-radius:14px;background:rgba(27,23,48,.97);border:1px solid #3b3361;box-shadow:0 16px 40px rgba(0,0,0,.5);backdrop-filter:blur(8px);animation:pop .15s ease}.cxm[hidden]{display:none}.cxm button{font:inherit;font-size:13px;display:flex;align-items:center;gap:9px;width:100%;padding:8px 10px;border:0;border-radius:9px;background:transparent;color:var(--tx);cursor:pointer;text-align:left}.cxm button:hover{background:rgba(139,92,246,.18)}.cxm button.on{background:rgba(139,92,246,.28)}.cxm button i{width:9px;height:9px;border-radius:50%;flex:none}.cxm button.vz{color:var(--mu)}
 .trh{flex-wrap:nowrap;align-items:flex-start;margin-bottom:18px}.trh>div:first-child{flex:1 1 auto;min-width:0}.trh .sub{max-width:560px}.trm{flex:none;margin-top:4px;white-space:nowrap}#trk{margin:0 0 24px}@media(max-width:720px){.trh{flex-wrap:wrap}.trm{flex-wrap:wrap}}
+.seg[hidden]{display:none}.vtb{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 10px}.vtb .seg button{height:32px;padding:0 12px;font-size:12px}#sw rect{transition:opacity .15s}#sw .bar:hover rect{opacity:.8}#sw .bar{cursor:default}
 .tp{position:absolute;z-index:5;pointer-events:none;min-width:230px;background:rgba(27,23,48,.96);border:1px solid #3b3361;border-radius:12px;padding:10px 12px;font-size:12px;box-shadow:0 12px 32px rgba(0,0,0,.5);opacity:0;transform:translateY(4px);transition:opacity .12s,transform .12s;backdrop-filter:blur(8px)}.tp.on{opacity:1;transform:none}
 .tp b{display:block;margin-bottom:6px;font-size:12px;color:var(--tx)}.tp div{display:flex;justify-content:space-between;gap:14px;padding:2px 0;color:var(--mu)}.tp span{display:flex;align-items:center;gap:6px}.tp i{width:8px;height:8px;border-radius:3px;display:inline-block}.tp em{font-style:normal;font-weight:700;color:var(--tx);font-variant-numeric:tabular-nums}.tp em.neg{color:var(--rd)}
 #s{cursor:crosshair;touch-action:pan-y}
@@ -132,8 +133,8 @@ details.inf{border:0;background:none;margin:0 0 12px}details.inf>summary{display
 <label id="snl" style="display:none">Parcelas<select id="sn"></select></label></div>
 <div id="sr"></div></div>
 <h2 id="s-saldo">O saldo fica positivo nos próximos dias?</h2>
-<p class="sub">Saldo de caixa por dia. A linha roxa só tem o que já é conhecido; as outras descontam o gasto variável em três ritmos.</p>
-<div class="box"><svg id="s" viewBox="0 0 900 300"></svg><div class="lg" id="lg"></div></div>
+<p class="sub">Saldo de caixa por dia. Em <b>Linha</b>, a linha roxa só tem o que já é conhecido e as outras descontam o gasto variável em três ritmos. Em <b>Cascata</b>, você vê de onde vem o saldo final: o saldo de hoje, o que entra e o que sai por tipo, até o saldo no fim do período.</p>
+<div class="box" id="bxs"><div class="vtb"><div class="seg" id="vs"><button class="on" data-v="linha">Linha</button><button data-v="cascata">Cascata</button></div><div class="seg" id="vsc" hidden><button data-k="sem_variavel" class="on">sem gasto variável</button><button data-k="teto">gastando o teto</button><button data-k="regra_de_tres">regra de três</button><button data-k="regressao">regressão</button></div></div><svg id="s" viewBox="0 0 900 300"></svg><svg id="sw" viewBox="0 0 900 320" style="display:none"></svg><div class="lg" id="lg"></div><p class="sub" id="swn" hidden style="margin:8px 0 0"></p></div>
 <h2 id="s-comp">Se eu seguir meu comportamento, o que acontece?</h2>
 <p class="sub"><b>Se eu gastar assim no dia a dia, o saldo aguenta?</b></p>
 <details class="ex"><summary>Como ler</summary><div class="in"><ul><li><b>Compromissos</b> = o que já está certo ou esperado, sem contar o seu dia a dia: fatura do cartão e parcelas, gastos fixos que se repetem todo mês (assinaturas, contas), entradas esperadas (salário, por exemplo) e as decisões que você registrou (um pagamento planejado ou uma saída mensal declarada, por exemplo).</li>
@@ -384,4 +385,32 @@ q("trcx").onclick=e=>{const c=e.target.closest(".trc");if(!c)return;q("tf").valu
 q("tq").oninput=q("tf").onchange=()=>{n=100;render()};q("tmais").onclick=()=>{n+=100;render()};
 q("tcp").onclick=()=>{q("tpt").select();try{navigator.clipboard.writeText(q("tpt").value);q("tcp").textContent="Copiado"}catch(e){document.execCommand&&document.execCommand("copy")}};
 render()})();
+</script><script>
+(()=>{const sw=document.getElementById("sw"),sl=document.getElementById("s"),lg=document.getElementById("lg"),vs=document.getElementById("vs"),vsc=document.getElementById("vsc"),bx=document.getElementById("bxs"),nt=document.getElementById("swn");if(!sw||!D.eventos)return;
+const NM={sem_variavel:"sem gasto variável",teto:"gastando o teto recomendado",regra_de_tres:"gastando pela regra de três",regressao:"gastando pela regressão"},CO={sem_variavel:"#8b5cf6",teto:"#ec4899",regra_de_tres:"#fbbf24",regressao:"#2dd4bf"};
+const R=v=>"R$ "+f(v),fk=v=>{const a=Math.abs(v),s=v<0?"-":"";return s+"R$ "+(a>=1000?(a/1000).toFixed(1).replace(".",",")+"k":Math.round(a))};
+bx.style.position="relative";const tp=document.createElement("div");tp.className="tp";bx.appendChild(tp);
+function grupos(k){const ev=D.eventos,g=(fn)=>ev.filter(fn),S=a=>a.reduce((x,e)=>x+e.valor,0),fim=D.serie[k],dias=Object.keys(D.serie.sem_variavel).sort(),ult=dias[dias.length-1];
+const ent=g(e=>e.valor>0&&e.origem!=="cenario"),fix=g(e=>e.origem==="recorrente"&&e.valor<0),par=g(e=>e.origem==="parcela"&&e.valor<0),fat=g(e=>e.origem==="fatura"&&e.valor<0),dec=g(e=>e.origem==="decisao"&&e.valor<0),
+vv=fim[ult]-D.serie.sem_variavel[ult];
+const L=[{n:"Saldo hoje",v:D.saldo_caixa,t:"total",ev:[]},{n:"Entradas",v:S(ent),ev:ent},{n:"Gastos fixos",v:S(fix),ev:fix},{n:"Parcelas",v:S(par),ev:par},{n:"Fatura do cartão",v:S(fat),ev:fat},{n:"Decisões suas",v:S(dec),ev:dec}];
+if(Math.abs(vv)>0.005)L.push({n:"Gasto variável",v:vv,ev:[],nota:NM[k]});
+L.push({n:"Saldo final",v:fim[ult],t:"final",ev:[],ult});return L.filter(x=>x.t||Math.abs(x.v)>0.005)}
+function desenha(k){const L=grupos(k),W=900,H=320,m={l:20,r:20,t:34,b:44},n=L.length,bw=Math.min(84,(W-m.l-m.r)/n*0.62),gap=(W-m.l-m.r)/n;let ac=0;const bars=[];
+L.forEach((x,i)=>{if(x.t==="total"){bars.push({x,a:0,b:x.v});ac=x.v}else if(x.t==="final"){bars.push({x,a:0,b:x.v})}else{bars.push({x,a:ac,b:ac+x.v});ac+=x.v}});
+const vals=bars.flatMap(b=>[b.a,b.b]).concat(0),lo=Math.min(...vals),hi=Math.max(...vals),pad=(hi-lo)*.08||1,Y=v=>m.t+(H-m.t-m.b)*(1-(v-(lo-pad))/((hi+pad)-(lo-pad)));
+let s=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(0)}" y2="${Y(0)}" stroke="#3b3361" stroke-dasharray="3 3"/>`;
+bars.forEach((b,i)=>{const cx=m.l+gap*(i+.5),x0=cx-bw/2,tot=b.x.t,pos=b.b>=b.a,cor=tot==="total"?"#a78bfa":tot==="final"?CO[k]:pos?"#34d399":"#fb7185",y1=Y(Math.max(b.a,b.b)),h=Math.max(2,Math.abs(Y(b.a)-Y(b.b)));
+s+=`<g class="bar" data-i="${i}"><rect x="${x0}" y="${y1}" width="${bw}" height="${h}" rx="6" fill="${cor}"/><text x="${cx}" y="${y1-8}" text-anchor="middle" font-size="12" font-weight="700" fill="#ece9fb" stroke="#14111f" stroke-width="3" paint-order="stroke">${tot?fk(b.b):(b.x.v>=0?"+":"")+fk(b.x.v)}</text><text x="${cx}" y="${H-m.b+18}" text-anchor="middle" font-size="11" fill="#9a95b8">${b.x.n}</text></g>`;
+if(i<bars.length-1)s+=`<line x1="${x0+bw}" x2="${m.l+gap*(i+1.5)-bw/2}" y1="${Y(b.b)}" y2="${Y(b.b)}" stroke="#4b4470" stroke-width="1" stroke-dasharray="2 3"/>`});
+sw.innerHTML=s;sw._b=bars;nt.textContent=`De ${dt(D.hoje)} até ${dt(L[L.length-1].ult||D.fim)}. ${k==="sem_variavel"?"Sem gasto variável: só o que já é conhecido.":"Gasto variável: "+NM[k]+"."} Cada barra soma o que entra ou sai naquele tipo; passe o mouse para ver os itens.`}
+let k="sem_variavel";
+const modo=m=>{const c=m==="cascata";sl.style.display=c?"none":"";lg.hidden=c;sw.style.display=c?"":"none";vsc.hidden=!c;nt.hidden=!c;tp.classList.remove("on");if(c)desenha(k)};
+vs.onclick=e=>{const b=e.target.closest("button");if(!b)return;vs.querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));modo(b.dataset.v)};
+vsc.onclick=e=>{const b=e.target.closest("button");if(!b)return;vsc.querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));k=b.dataset.k;desenha(k)};
+const mv=e=>{const g=e.target.closest(".bar");if(!g){tp.classList.remove("on");return}const b=sw._b[+g.dataset.i],x=b.x,top=x.ev.slice().sort((a,c)=>Math.abs(c.valor)-Math.abs(a.valor)).slice(0,6);
+tp.innerHTML=`<b>${x.n}: ${x.t?R(b.b):(x.v>=0?"+":"")+R(x.v)}</b>`+(x.nota?`<div><span>${x.nota}</span></div>`:"")+top.map(v=>`<div><span>${dt(v.data)} ${String(v.descricao).slice(0,26)}</span><em class="${v.valor<0?"neg":""}">${R(v.valor)}</em></div>`).join("")+(x.ev.length>top.length?`<div><span>e mais ${x.ev.length-top.length}</span></div>`:"");
+tp.classList.add("on");const br=bx.getBoundingClientRect(),px=e.clientX-br.left,w=tp.offsetWidth;tp.style.left=Math.max(8,Math.min(px+16>br.width-w-8?px-w-16:px+16,br.width-w-8))+"px";tp.style.top=Math.max(8,e.clientY-br.top-tp.offsetHeight/2)+"px"};
+sw.addEventListener("pointermove",mv);sw.addEventListener("pointerleave",()=>tp.classList.remove("on"));
+})();
 </script></body></html>
