@@ -29,6 +29,7 @@ def _args(argv):
     p.add_argument("--serie", action="store_true")
     p.add_argument("--modelo", help="onboarding: modelo de caixinhas (50-30-20 ou 6-potes)")
     p.add_argument("--parcelas", action="append", default=[], help="onboarding: DESCRICAO:VALOR:PRIMEIRA_DATA:N[:JA_PAGAS]")
+    p.add_argument("--caixinha-transacao", action="append", default=[], help="onboarding: ID_DA_TRANSACAO:CAIXINHA")
     p.add_argument("--fonte", help="onboarding: guia de conexão de uma fonte de dados (pluggy)")
     p.add_argument("--item", action="append", default=[], help="comparar-fontes: itemId do Meu Pluggy (repetir)")
     p.add_argument("--meses-comparar", type=int, default=6)
@@ -75,6 +76,10 @@ def main(argv: list[str]) -> dict:
         if a.fonte:
             from .onboarding import guia_fonte, GUIAS_FONTE
             return guia_fonte(a.fonte) if a.fonte in GUIAS_FONTE else {"erro": f"fontes: {', '.join(GUIAS_FONTE)}"}
+        if a.caixinha_transacao:
+            from .onboarding import linhas_caixinha_transacao
+            ls = [linhas_caixinha_transacao(*x.split(":", 1))["decisao"][0] for x in a.caixinha_transacao if ":" in x]
+            return {"decisao": ls, "nada_foi_gravado": True} if ls else {"erro": "use ID_DA_TRANSACAO:CAIXINHA"}
         if a.parcelas:
             from .onboarding import linhas_parcelas
             try:

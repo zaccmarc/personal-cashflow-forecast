@@ -3,7 +3,7 @@ from forecast.fontes.pluggy import ClientePluggy, normalizar_transacao, comparar
 
 
 def _t(**k):
-    base = {"id": "x1", "accountId": "c1", "amount": 50.0, "date": "2026-03-10T03:00:00.000Z", "type": "DEBIT",
+    base = {"id": "x1", "accountId": "c1", "category": "Test", "amount": 50.0, "date": "2026-03-10T03:00:00.000Z", "type": "DEBIT",
             "description": "Mercado", "categoryId": "0100", "status": "POSTED", "creditCardMetadata": None}
     return base | k
 
@@ -67,7 +67,7 @@ def test_dados_pluggy_herda_caixinha_interna_e_ignorar_por_par():
     alvo["interna"] = 1
     base["decisao"] = [{"id": "d1", "criada_em": "x", "tipo": "ignorar_transacao", "alvo": alvo["id_externo"],
                         "valor_json": "{}", "ativa": 1, "nota": ""}]
-    out = dados_pluggy(base, _bruto([(alvo["data"], alvo["valor"]), ("2026-01-02", -7)]), "agora")
+    out = dados_pluggy(base, _bruto([(alvo["data"], alvo["valor"]), ("2026-01-02", -7)]), "agora", parear_auvp=True)
     a, b = out["transacao"]
     assert (a["caixinha_id"], a["interna"], b["caixinha_id"]) == (alvo["caixinha_id"], 1, "")
     assert out["decisao"][0]["alvo"] == a["id_externo"]          # a decisão passa a apontar para o id do Pluggy
@@ -82,3 +82,32 @@ def test_dashboard_com_duas_fontes_embute_as_duas():
     html = gerar(dados_ficticios(), HOJE, dados_pluggy=dados_ficticios())
     raw = json.loads(re.search(r"const RAW=(\{.*?\});const FT=", html, re.S).group(1))
     assert set(raw["fontes"]) == {"auvp", "pluggy"} and raw["fontes"]["pluggy"]["saldo_caixa"] == 5000.0
+
+
+def test_sem_parear_a_caixinha_so_vem_do_que_o_usuario_diz():
+    from forecast.fontes.pluggy import dados_pluggy
+    from tests.fixtures import dados_ficticios
+    base = dados_ficticios()
+    alvo = next(l for l in base["transacao"] if l["descricao"] == "ALUGUEL")
+    bruto = _bruto([(alvo["data"], alvo["valor"]), ("2026-01-02", -7)])
+    sem = dados_pluggy(base, bruto, "agora")
+    assert [t["caixinha_id"] for t in sem["transacao"]] == ["", ""] and sem["categoria"][0]["nome"] == "Test"
+    base["decisao"] = [{"id": "c1", "tipo": "caixinha_transacao", "alvo": "p1", "valor_json": '{"caixinha": "Livre"}', "ativa": "SIM"},
+                       {"id": "c2", "tipo": "mapeamento_categoria", "alvo": "Test", "valor_json": '{"caixinha": "Fixos"}', "ativa": "SIM"}]
+    com = dados_pluggy(base, bruto, "agora")
+    # p1 pela decisão da transação (Livre = 2); p0 pela categoria (Fixos = 1); a da transação vale mais
+    assert [t["caixinha_id"] for t in com["transacao"]] == ["1", "2"]
+
+
+def test_lista_transacoes_traz_caixinha_e_categoria():
+    from forecast.dashboard import lista_transacoes
+    from tests.fixtures import dados_ficticios, HOJE
+    r = lista_transacoes(dados_ficticios(), HOJE)
+    aluguel = next(x for x in r["itens"] if x["descricao"] == "ALUGUEL")
+    assert aluguel["caixinha"] == "Fixos" and r["caixinhas"] == ["Fixos", "Livre"] and r["total"] >= len(r["itens"])
+
+
+def test_onboarding_linha_de_caixinha_por_transacao():
+    from forecast.onboarding import linhas_caixinha_transacao
+    l = linhas_caixinha_transacao("abc", "Conforto", "Mercado")["decisao"][0]
+    assert (l["tipo"], l["alvo"], l["id"]) == ("caixinha_transacao", "abc", "cx-abc") and "Conforto" in l["valor_json"]

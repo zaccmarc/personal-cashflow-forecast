@@ -48,3 +48,7 @@ Conduza **uma etapa por vez**, espere o usuário dizer que terminou e, se ele ma
 - Dado pessoal e financeiro dele fica só na planilha privada; não vai para o repositório, para logs públicos nem para PR.
 - O onboarding só **acrescenta** decisões e premissas. Ele não muda o código, a extração nem o histórico, e sem nenhuma decisão nova o forecast se comporta como antes.
 - Se algo falhar (conector fora, contagem de linhas que não bate), pare e diga o que viu.
+
+
+## Caixinha por transação (fontes sem caixinha, como o Meu Pluggy)
+O Pluggy não informa a caixinha. Pergunte por categoria (`mapeamento_categoria`) e, para exceções, por transação: `python3 -m forecast.tools onboarding --caixinha-transacao ID:CAIXINHA` devolve a linha `caixinha_transacao` para a aba `decisao`, sem gravar. O usuário também pode escolher na aba Transações do dashboard e colar as linhas no chat; grave-as na aba `decisao` e confira a contagem. A decisão por transação vale mais que a por categoria.

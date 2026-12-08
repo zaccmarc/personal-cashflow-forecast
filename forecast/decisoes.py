@@ -106,10 +106,14 @@ def eventos_decididos(decisoes: list[dict], hoje: date | None = None, fim: date 
 
 
 def aplicar_mapeamento(dados: dict) -> dict:
-    """Decisão `mapeamento_categoria` (alvo = id ou nome da categoria, valor {"caixinha": nome}): preenche a caixinha
-    só das transações que não têm uma. Sem essa decisão devolve `dados` intacto (o fluxo atual não muda)."""
-    mapas = [d for d in ler_decisoes(dados.get("decisao", [])) if d.get("tipo") == "mapeamento_categoria"]
-    if not mapas:
+    """Caixinha dita pelo usuário, na ordem de força:
+    1. `caixinha_transacao` (alvo = id_externo da transação, valor {"caixinha": nome}): vale mesmo que a fonte traga outra;
+    2. `mapeamento_categoria` (alvo = id ou nome da categoria, valor {"caixinha": nome}): só onde ainda não há caixinha.
+    Sem nenhuma dessas decisões devolve `dados` intacto (o fluxo atual não muda)."""
+    dec = ler_decisoes(dados.get("decisao", []))
+    mapas = [d for d in dec if d.get("tipo") == "mapeamento_categoria"]
+    unicas = [d for d in dec if d.get("tipo") == "caixinha_transacao"]
+    if not mapas and not unicas:
         return dados
     cx = {str(c["nome"]).strip().lower(): str(c["id_externo"]) for c in dados.get("caixinha", [])}
     cat = {str(c["nome"]).strip().lower(): str(c["id_externo"]) for c in dados.get("categoria", [])}
@@ -119,7 +123,18 @@ def aplicar_mapeamento(dados: dict) -> dict:
         k = cx.get(str(d["valor"].get("caixinha", "")).strip().lower())
         if k:
             alvo[c_id] = k
-    novas = [({**t, "caixinha_id": alvo[str(t.get("categoria_id"))]}
-              if not str(t.get("caixinha_id") or "") and str(t.get("categoria_id")) in alvo else t)
-             for t in dados["transacao"]]
-    return {**dados, "transacao": novas}
+    por_id = {}
+    for d in unicas:   # a última decisão da lista vale
+        nome = str(d["valor"].get("caixinha", "")).strip().lower()
+        if nome in ("", "nenhuma", "sem caixinha"):
+            por_id[str(d["alvo"])] = ""
+        elif nome in cx:
+            por_id[str(d["alvo"])] = cx[nome]
+    def nova(t):
+        i = str(t.get("id_externo"))
+        if i in por_id:
+            return {**t, "caixinha_id": por_id[i]}
+        if not str(t.get("caixinha_id") or "") and str(t.get("categoria_id")) in alvo:
+            return {**t, "caixinha_id": alvo[str(t.get("categoria_id"))]}
+        return t
+    return {**dados, "transacao": [nova(t) for t in dados["transacao"]]}

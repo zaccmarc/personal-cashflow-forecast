@@ -85,6 +85,14 @@ def linhas_parcelas(descricao: str, valor_parcela: float, primeira_data: str, n:
     return {"decisao": linhas}
 
 
+def linhas_caixinha_transacao(alvo: str, caixinha: str, descricao: str = "") -> dict:
+    """Uma linha `caixinha_transacao` para `decisao`: a caixinha que o usuário diz para UMA transação (alvo = id_externo).
+    Vale mais que `mapeamento_categoria`. Não grava."""
+    return {"decisao": [{"id": f"cx-{alvo}", "tipo": "caixinha_transacao", "alvo": str(alvo),
+                         "valor_json": json.dumps({"caixinha": caixinha, "descricao": descricao}, ensure_ascii=False),
+                         "ativa": "SIM", "nota": "caixinha dita pelo usuário para esta transação"}]}
+
+
 def pendencias(dados: dict, hoje: date) -> list[dict]:
     """O que ainda não foi configurado, na ordem em que vale perguntar."""
     out = []
@@ -123,7 +131,9 @@ def pendencias(dados: dict, hoje: date) -> list[dict]:
                     sem_cx[n] = sem_cx.get(n, 0) + 1
         if sem_cx:
             out.append({"id": "mapeamento", "bloqueia": False, "grava_em": "decisao (mapeamento_categoria)",
-                        "pergunta": "Em que caixinha entra cada categoria abaixo? (transações sem caixinha entram no variável)",
+                        "pergunta": "Em que caixinha entra cada categoria abaixo? (transações sem caixinha entram no variável) "
+                                    "Fontes que não informam caixinha (Meu Pluggy) dependem disto. Para uma transação só, use a aba Transações do dashboard.",
+                        "ajuda": "python3 -m forecast.tools onboarding --caixinha-transacao ID:CAIXINHA devolve a linha de uma transação, sem gravar",
                         "categorias_sem_caixinha": dict(sorted(sem_cx.items(), key=lambda x: -x[1])[:15])})
     out += _declaracoes(dados, dec, hoje)
     return out

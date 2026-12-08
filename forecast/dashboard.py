@@ -2,7 +2,7 @@
 from __future__ import annotations
 import argparse, json
 from collections import defaultdict
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 from .decisoes import ler_premissas, ler_decisoes, ids_ignorados
 from .normalizacao import chave_descricao
@@ -72,8 +72,23 @@ def gasto_por_tipo(dados: dict, hoje: date, meses: int = 6) -> dict:
             "caixinhas": caixinhas, "mes_parcial": f"{hoje.year}-{hoje.month:02d}"}
 
 
+def lista_transacoes(dados: dict, hoje: date, dias: int = 180, limite: int = 500) -> dict:
+    """Para a aba Transações: o que o usuário pode classificar (id, data, valor, categoria e a caixinha de hoje)."""
+    cx = {str(c["id_externo"]): c["nome"] for c in dados["caixinha"]}
+    cat = {str(c["id_externo"]): c["nome"] for c in dados["categoria"]}
+    tipo = {str(c["id_externo"]): c["tipo"] for c in dados["conta"]}
+    de = (hoje - timedelta(days=dias)).isoformat()
+    itens = [{"id": str(t["id_externo"]), "data": str(t["data"])[:10], "descricao": t["descricao"], "valor": round(float(t["valor"]), 2),
+              "categoria": cat.get(str(t.get("categoria_id")), ""), "caixinha": cx.get(str(t.get("caixinha_id") or ""), ""),
+              "conta": tipo.get(str(t.get("conta_id_externo")), "")}
+             for t in dados["transacao"] if de <= str(t["data"])[:10] <= hoje.isoformat() and not int(t.get("interna") or 0)]
+    itens.sort(key=lambda x: (x["data"], x["id"]), reverse=True)
+    return {"itens": itens[:limite], "total": len(itens), "caixinhas": [c["nome"] for c in dados["caixinha"]]}
+
+
 def _resultado(dados: dict, hoje: date, filtro=None) -> dict:
     r = calcular(dados, hoje, filtro, serie=True)
+    r["transacoes"] = lista_transacoes(dados, hoje)
     r["gasto_caixinhas"] = gasto_por_caixinha(dados, hoje)
     r["gasto_tipos"] = gasto_por_tipo(dados, hoje)
     return r
@@ -111,6 +126,7 @@ if __name__ == "__main__":
     p.add_argument("--hoje")
     p.add_argument("--saida", required=True)
     p.add_argument("--pluggy-item", action="append", default=[], help="itemId do Meu Pluggy: embute a 2ª fonte e o botão")
+    p.add_argument("--parear-auvp", action="store_true", help="no modo Pluggy, herda caixinha e ignorados do AUVP (só para comparar)")
     p.add_argument("--calculadora", action="store_true", help="gera a calculadora de compra para celular")
     a = p.parse_args()
     d = carregar_dir(a.dados)
@@ -121,5 +137,5 @@ if __name__ == "__main__":
         from .fontes.pluggy import ClientePluggy, ler_pluggy, dados_pluggy
         de = date(h.year - (h.month <= 6), (h.month - 7) % 12 + 1, 1)
         dp = dados_pluggy(d, ler_pluggy(ClientePluggy(), a.pluggy_item, de, h + timedelta(days=90)),
-                          datetime.now(timezone.utc).isoformat(timespec="seconds"))
+                          datetime.now(timezone.utc).isoformat(timespec="seconds"), a.parear_auvp)
     Path(a.saida).write_text(gerar_calculadora(d, h, dados_pluggy=dp) if a.calculadora else gerar(d, h, dados_pluggy=dp))
