@@ -394,7 +394,7 @@ function dias(){return Object.keys(D.serie.sem_variavel).sort()}
 function mesesS(){return[...new Set(dias().map(d=>d.slice(0,7)))]}
 const MN=["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"],ml=m=>MN[+m.slice(5)-1]+" de "+m.slice(0,4);
 function grupos(k,mes){const ds=dias(),sel=mes?ds.filter(d=>d.startsWith(mes)):ds,ini=sel[0],fimD=sel[sel.length-1],ant=ds[ds.indexOf(ini)-1],ser=D.serie[k],sem=D.serie.sem_variavel;
-const ev=D.eventos.filter(e=>(!mes||e.data.startsWith(mes))),g=fn=>ev.filter(fn),S=a=>a.reduce((x,e)=>x+e.valor,0);
+const lo=ant||D.hoje,ev=D.eventos.filter(e=>e.data>lo&&e.data<=fimD),g=fn=>ev.filter(fn),S=a=>a.reduce((x,e)=>x+e.valor,0);
 const v0=ant?ser[ant]:D.saldo_caixa,vv=(ser[fimD]-sem[fimD])-(ant?ser[ant]-sem[ant]:0);
 const ent=g(e=>e.valor>0&&e.origem!=="cenario"),fix=g(e=>e.origem==="recorrente"&&e.valor<0),par=g(e=>e.origem==="parcela"&&e.valor<0),fat=g(e=>e.origem==="fatura"&&e.valor<0),dec=g(e=>e.origem==="decisao"&&e.valor<0);
 const L=[{n:ant?"Saldo em "+dt(ant):"Saldo hoje",v:v0,t:"total",ev:[]},{n:"Entradas",v:S(ent),ev:ent},{n:"Gastos fixos",v:S(fix),ev:fix},{n:"Parcelas",v:S(par),ev:par},{n:"Fatura do cartão",v:S(fat),ev:fat},{n:"Decisões suas",v:S(dec),ev:dec}];
