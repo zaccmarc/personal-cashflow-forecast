@@ -110,7 +110,14 @@ details.inf{border:0;background:none;margin:0 0 12px}details.inf>summary{display
 .tp{position:absolute;z-index:5;pointer-events:none;min-width:230px;background:rgba(27,23,48,.96);border:1px solid #3b3361;border-radius:12px;padding:10px 12px;font-size:12px;box-shadow:0 12px 32px rgba(0,0,0,.5);opacity:0;transform:translateY(4px);transition:opacity .12s,transform .12s;backdrop-filter:blur(8px)}.tp.on{opacity:1;transform:none}
 .tp b{display:block;margin-bottom:6px;font-size:12px;color:var(--tx)}.tp div{display:flex;justify-content:space-between;gap:14px;padding:2px 0;color:var(--mu)}.tp span{display:flex;align-items:center;gap:6px}.tp i{width:8px;height:8px;border-radius:3px;display:inline-block}.tp em{font-style:normal;font-weight:700;color:var(--tx);font-variant-numeric:tabular-nums}.tp em.neg{color:var(--rd)}
 #s{cursor:crosshair;touch-action:pan-y}
-</style></head><body><div class="app"><aside class="side"><div class="lo"><svg viewBox="0 0 24 24"><path d="M4 17l5-6 4 4 7-9" stroke="#fff"/></svg></div><a href="#s-top" class="on" title="Visão geral"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg></a><a href="#s-cal" title="Calendário"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/></svg></a><a href="#s-sim" title="Simulador de compra"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="3"/><path d="M8 7h8M8 12h2M14 12h2M8 16h2M14 16h2"/></svg></a><a href="#s-saldo" title="Saldo projetado"><svg viewBox="0 0 24 24"><path d="M3 17l5-6 4 3 8-9"/><path d="M3 21h18"/></svg></a><a href="#s-comp" title="Comportamento"><svg viewBox="0 0 24 24"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg></a><a href="#s-tipos" title="Tipos de gasto"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 109 9h-9z"/><path d="M15 3.5A9 9 0 0120.5 9H15z"/></svg></a><a href="#s-ev" title="Entradas e saídas"><svg viewBox="0 0 24 24"><path d="M7 4v16M3 16l4 4 4-4M17 20V4M13 8l4-4 4 4"/></svg></a></aside><div class="main"><header class="top"><div class="nm">Forecast<i>.</i>caixa</div><nav class="tabs"><button class="on" data-tab="forecast">Forecasting</button><button data-tab="transacoes">Transações</button></nav><div class="sp"></div><div class="seg fonte" id="fonte" hidden></div><div class="pill">Dados de <b id="dd"></b></div></header><div class="w" id="tab-forecast"><span id="s-top"></span>
+.cpl{display:grid;gap:10px}.cpi{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 16px;align-items:center;border:1px solid var(--bd);border-radius:14px;padding:12px 14px;background:var(--p2)}.cpi b{overflow-wrap:anywhere}.cpi .v{font-size:16px;font-weight:700;text-align:right}.cpi .i{font-size:12px;color:var(--mu)}.cpi .i i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}.cpi .at{color:var(--am)}
+.cpa{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}.cpa button{font:inherit;font-size:12px;font-weight:600;min-height:32px;padding:0 10px;border:1px solid var(--bd);border-radius:9px;background:transparent;color:var(--mu);cursor:pointer}.cpa button:hover{color:var(--tx);border-color:#4a4078}.cpa .pr{color:var(--vi2);border-color:#4a4078}.cpi.ok{opacity:.6}
+.cpf{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.cpf .go{background:linear-gradient(135deg,#6d28d9,#8b5cf6);border-color:transparent;color:#fff}.cpf .er{color:var(--rd);font-size:13px}
+.trbar.pl{display:flex;height:9px}.trbar.pl span{border-radius:0;flex:none}.cpo{font-size:12px;color:var(--mu)}.cpo div{display:flex;justify-content:space-between;gap:10px;padding:2px 0}.cpo em{font-style:normal;color:var(--tx);font-variant-numeric:tabular-nums}.cpo i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:6px}
+.cpr{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap;margin:0 0 14px}.cpr label{font-size:12px;color:var(--mu);display:flex;flex-direction:column;gap:6px}.cpr input{width:160px;height:36px;font:inherit;font-size:14px;padding:0 12px;border:1px solid var(--bd);border-radius:10px;background:var(--p2);color:var(--tx)}.cpr .sub{margin:0;flex:1 1 260px}
+@media(max-width:600px){.cpi{grid-template-columns:minmax(0,1fr)}.cpi .v{text-align:left}.cpa{justify-content:flex-start}.cpa button{min-height:40px}.fm input,.fm select,.cpr input{font-size:16px;height:44px}}
+#cps{min-width:560px}.fm label[hidden]{display:none}
+</style></head><body><div class="app"><aside class="side"><div class="lo"><svg viewBox="0 0 24 24"><path d="M4 17l5-6 4 4 7-9" stroke="#fff"/></svg></div><a href="#s-top" class="on" title="Visão geral"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg></a><a href="#s-cal" title="Calendário"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/></svg></a><a href="#s-sim" title="Simulador de compra"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="3"/><path d="M8 7h8M8 12h2M14 12h2M8 16h2M14 16h2"/></svg></a><a href="#s-saldo" title="Saldo projetado"><svg viewBox="0 0 24 24"><path d="M3 17l5-6 4 3 8-9"/><path d="M3 21h18"/></svg></a><a href="#s-comp" title="Comportamento"><svg viewBox="0 0 24 24"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg></a><a href="#s-tipos" title="Tipos de gasto"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 109 9h-9z"/><path d="M15 3.5A9 9 0 0120.5 9H15z"/></svg></a><a href="#s-ev" title="Entradas e saídas"><svg viewBox="0 0 24 24"><path d="M7 4v16M3 16l4 4 4-4M17 20V4M13 8l4-4 4 4"/></svg></a></aside><div class="main"><header class="top"><div class="nm">Forecast<i>.</i>caixa</div><nav class="tabs"><button class="on" data-tab="forecast">Forecasting</button><button data-tab="transacoes">Transações</button><button data-tab="compras">Compras</button></nav><div class="sp"></div><div class="seg fonte" id="fonte" hidden></div><div class="pill">Dados de <b id="dd"></b></div></header><div class="w" id="tab-forecast"><span id="s-top"></span>
 <h1>Forecasting</h1>
 <p class="sub" id="sub"></p>
 <div class="k" id="k"></div>
@@ -164,6 +171,26 @@ details.inf{border:0;background:none;margin:0 0 12px}details.inf>summary{display
 <p class="sub" id="trsub2">Despesas do mês selecionado (débito e cartão, sem pagamento de fatura). A porcentagem é a parte de cada caixinha no total; clique num cartão para ver as transações dela.</p>
 <div class="trcx" id="trcx"></div>
 <details class="dd" style="margin-top:12px"><summary>Ver gasto por caixinha nos últimos meses</summary><table id="trhist"></table></details>
+</div><div class="w" id="tab-compras" hidden>
+<div class="trh"><div><h1>Compras</h1><p class="sub">Liste o que você quer comprar, escolha o mês de cada item e veja como ficam o orçamento e o saldo. A aba Forecasting não muda com esta lista.</p></div>
+<div class="trm"><div class="trn"><button id="cpp" aria-label="Mês anterior">‹</button><b id="cpm"></b><button id="cpx" aria-label="Próximo mês">›</button></div></div></div>
+<div id="cpw"></div>
+<div class="k" id="cpk"></div>
+<h2>Adicionar compra</h2>
+<form class="box" id="cpform"><div class="fm"><label>O que comprar<input id="cp-nome" maxlength="80" autocomplete="off"></label>
+<label>Valor total (R$)<input id="cp-valor" type="number" inputmode="decimal" min="0.01" step="0.01"></label>
+<label>Caixinha<select id="cp-cx"></select></label>
+<label>Pagamento<select id="cp-forma"><option value="debito">Débito ou Pix</option><option value="cartao">Cartão à vista</option><option value="parcelado">Cartão parcelado</option></select></label>
+<label id="cp-nl" hidden>Parcelas<select id="cp-n"></select></label>
+<label>Data prevista (opcional)<input id="cp-data" type="date"></label></div>
+<div class="cpf"><button class="seg-b go" id="cp-ok">Adicionar</button><button class="seg-b" type="button" id="cp-can" hidden>Cancelar edição</button><span class="er" id="cp-er" role="alert"></span></div></form>
+<h2 id="cph1"></h2><div class="cpl" id="cpl1"></div>
+<h2>Sem data</h2><p class="sub">O que você quer comprar, mas ainda não encaixou em um mês.</p><div class="cpl" id="cpl0"></div>
+<h2>Orçamento por caixinha</h2>
+<div class="cpr"><label>Renda do mês (R$)<input id="cp-renda" type="number" inputmode="decimal" min="0" step="0.01"></label><p class="sub" id="cprn"></p></div>
+<div class="trcx" id="cpo"></div>
+<h2>Saldo com e sem as compras</h2><p class="sub" id="cpsn"></p><div class="box"><svg id="cps" viewBox="0 0 900 280" role="img" aria-label="Saldo de caixa por dia, com e sem as compras planejadas"></svg><div class="lg"><span class="dot" style="background:#8b87a8"></span>sem as compras &nbsp; <span class="dot" style="background:#8b5cf6"></span>com as compras de todos os meses (só compromissos, sem gasto variável)</div></div>
+<h2>Outros meses e compradas</h2><details class="dd" style="margin-top:0"><summary id="cpos"></summary><div class="in"><div class="cpl" id="cpl2"></div></div></details>
 </div></div></div><script>
 const RAW=__DATA__;const FT=RAW.fontes||null;let SRC="auvp";try{const m=/fonte=(\w+)/.exec(window.name);if(m&&FT&&FT[m[1]])SRC=m[1]}catch(e){}
 const D=FT?FT[SRC]:RAW;
@@ -281,6 +308,7 @@ const iso=(y,m,d)=>`${y}-${String(m).padStart(2,"0")}-${String(Math.min(d,28)).p
 const addM=(y,m,k)=>{const z=y*12+(m-1)+k;return[Math.floor(z/12),z%12+1]};
 function fat(d,k){const[y,m,dd]=d.split("-").map(Number);let[cy,cm]=dd<F?[y,m]:addM(y,m,1);if(P<F)[cy,cm]=addM(cy,cm,1);[cy,cm]=addM(cy,cm,k);return iso(cy,cm,P)}
 function saidas(d,forma,n){const x=1/n;if(forma==="debito")return[[d,1]];const o=[];for(let i=0;i<(forma==="cartao"?1:n);i++)o.push([fat(d,i),forma==="cartao"?1:x]);return o}
+window.SIM={dias,res,T,saidas,calc:(k,o,v)=>calc(k,o,v),teto:d=>teto(d)};
 const sv=document.getElementById("sv"),sd=document.getElementById("sd"),sf=document.getElementById("sf"),sn=document.getElementById("sn");
 for(let i=2;i<=12;i++)sn.insertAdjacentHTML("beforeend",`<option value="${i}">${i}</option>`);sn.value="3";
 sd.min=dias[0];sd.max=dias[dias.length-1];sd.value=dias[2]||dias[0];
@@ -426,4 +454,85 @@ mp.onclick=e=>{const o=e.target.closest("button");if(!o)return;per=o.dataset.m;v
 document.addEventListener("click",e=>{if(!mp.hidden&&!e.target.closest(".cxm,#vper"))fechaP()});document.addEventListener("keydown",e=>{if(e.key==="Escape")fechaP()});addEventListener("scroll",fechaP,{passive:true});
 sw.addEventListener("pointermove",mv);sw.addEventListener("pointerleave",()=>tp.classList.remove("on"));
 })();
+</script><script>
+/*plano*/
+const PLANO={
+ soma(ym,k){const[y,m]=ym.split("-").map(Number),z=y*12+m-1+k;return Math.floor(z/12)+"-"+String(z%12+1).padStart(2,"0")},
+ // comprada só conta enquanto os dados do painel não passaram do dia da compra; depois ela já está nas transações
+ conta:(c,hoje)=>c.status==="comprada"?(c.comprada_em||"")>=hoje:!!c.data,
+ dia:(c,hoje)=>{const d=c.status==="comprada"?c.comprada_em:c.data;return d&&d<hoje?hoje:d},
+ parc:c=>c.forma==="parcelado"?Math.max(1,Number(c.parcelas)||1):1,
+ noMes(c,mes,hoje){if(!this.conta(c,hoje))return 0;const m0=this.dia(c,hoje).slice(0,7),n=this.parc(c);for(let i=0;i<n;i++)if(this.soma(m0,i)===mes)return c.valor/n;return 0},
+ orcamento(itens,mes,renda,D){const T=D.transacoes,PG=["pagamento de fatura","pagamento recebido"],pv=(D.previsto_caixinhas||{})[mes]||{};
+  return[...T.caixinhas,"Sem caixinha"].map(n=>{const pct=T.metas[n]||0,nome=n==="Sem caixinha"?"":n;
+   const gasto=T.itens.filter(t=>t.valor<0&&t.data.slice(0,7)===mes&&(t.caixinha||"")===nome&&!PG.includes(t.descricao.trim().toLowerCase())).reduce((a,t)=>a-t.valor,0);
+   const plano=itens.filter(c=>(c.caixinha||"")===nome).reduce((a,c)=>a+this.noMes(c,mes,D.hoje),0),previsto=pv[n]||0,orc=renda*pct/100;
+   return{nome:n,pct,orc,gasto,previsto,plano,sobra:orc-gasto-previsto-plano}})},
+ renda(mes,D){const PG=["pagamento de fatura","pagamento recebido"];
+  return D.transacoes.itens.filter(t=>t.valor>0&&t.data.slice(0,7)===mes&&!PG.includes(t.descricao.trim().toLowerCase())).reduce((a,t)=>a+t.valor,0)+D.eventos.filter(e=>e.valor>0&&e.data.slice(0,7)===mes).reduce((a,e)=>a+e.valor,0)},
+ saidas(itens,hoje,saidas){return itens.filter(c=>this.conta(c,hoje)).flatMap(c=>saidas(this.dia(c,hoje),c.forma,this.parc(c)).map(([d,fr])=>[d,fr*c.valor]))}
+};
+/*fim-plano*/
+(()=>{const T=D.transacoes,S=window.SIM;if(!T||!S||!D.eventos)return;
+const q=id=>document.getElementById(id),esc=x=>String(x??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])),R=v=>(v<-0.005?"-":"")+"R$ "+f(Math.abs(v));
+const COR=["#3b82f6","#ec4899","#a855f7","#f97316","#eab308","#6366f1","#14b8a6","#84cc16"],cor=n=>T.caixinhas.includes(n)?COR[T.caixinhas.indexOf(n)%COR.length]:"#9a95b8";
+const MES=["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"],nm=m=>MES[+m.slice(5)-1]+" de "+m.slice(0,4),dta=d=>dt(d)+(d.slice(0,4)!==D.hoje.slice(0,4)?"/"+d.slice(2,4):"");
+const M0=D.hoje.slice(0,7),ult=S.dias[S.dias.length-1];let mes=M0,itens=[],rendas={},edit=null,db=null,pronto=false,local=false;
+// hoje de verdade, no fuso de quem usa (os dados podem ser de um dia anterior)
+const agora=()=>{const n=new Date(),d=n.getFullYear()+"-"+String(n.getMonth()+1).padStart(2,"0")+"-"+String(n.getDate()).padStart(2,"0");return d<D.hoje?D.hoje:d};
+q("cp-cx").innerHTML=T.caixinhas.map(c=>`<option>${esc(c)}</option>`).join("");for(let i=2;i<=12;i++)q("cp-n").insertAdjacentHTML("beforeend",`<option>${i}</option>`);
+const aviso=t=>{q("cpw").innerHTML=t?`<div class="warn" style="margin:0 0 16px">${esc(t)}</div>`:""};
+const limpo=(id,x)=>({id,nome:String(x.nome||"").slice(0,80),valor:Math.max(0,Number(x.valor)||0),caixinha:String(x.caixinha||""),forma:["debito","cartao","parcelado"].includes(x.forma)?x.forma:"debito",parcelas:Math.min(12,Math.max(1,Number(x.parcelas)||1)),data:/^\d{4}-\d\d-\d\d$/.test(x.data)?x.data:"",status:x.status==="comprada"?"comprada":"planejada",comprada_em:/^\d{4}-\d\d-\d\d$/.test(x.comprada_em)?x.comprada_em:""});
+const LS="forecast-compras",guarda=()=>{try{localStorage.setItem(LS,JSON.stringify({itens,rendas}))}catch(e){aviso("Este navegador não deixou salvar a lista.")}};
+async function grava(c){if(!pronto)return false;const{id,...x}=c;try{if(local){itens=itens.filter(i=>i.id!==id).concat(c);guarda();tela()}else await db.doc("compras/"+id).set(x);return true}catch(e){aviso("Não consegui salvar a alteração. Tente de novo.");return false}}
+async function apaga(id){if(!pronto)return;try{if(local){itens=itens.filter(i=>i.id!==id);guarda();tela()}else await db.doc("compras/"+id).delete()}catch(e){aviso("Não consegui remover o item. Tente de novo.")}}
+async function gravaRenda(m,v){if(!pronto)return;try{if(local){if(v)rendas[m]=v;else delete rendas[m];guarda();tela()}else if(v)await db.doc("rendas/"+m).set({valor:v});else await db.doc("rendas/"+m).delete()}catch(e){aviso("Não consegui salvar a renda do mês. Tente de novo.")}}
+const pg=c=>c.forma==="debito"?"débito ou Pix":c.forma==="cartao"?"cartão à vista":`cartão em ${PLANO.parc(c)}x de ${R(c.valor/PLANO.parc(c))}`;
+function linha(c,onde){const ok=c.status==="comprada",at=!ok&&c.data&&c.data<agora();
+const quando=ok?"comprada em "+dta(c.comprada_em||D.hoje):c.data?(at?`<span class="at">era para ${dta(c.data)}</span>`:"para "+dta(c.data)):"";
+const b=(a,t,k="")=>`<button type="button" data-a="${a}" data-id="${esc(c.id)}" class="${k}">${t}</button>`;
+return`<div class="cpi${ok?" ok":""}"><div><b>${esc(c.nome)}</b></div><div class="v">${R(c.valor)}</div><div class="i"><i style="background:${cor(c.caixinha)}"></i>${esc(c.caixinha||"Sem caixinha")} · ${pg(c)}${quando?" · "+quando:""}</div><div class="cpa">${ok?b("volta","Desfazer"):(onde==="sem"?b("traz","Trazer para "+MES[+mes.slice(5)-1],"pr"):b("compra","Já comprei","pr")+b("tira","Tirar do mês"))+b("edita","Editar")}${b("apaga","Remover")}</div></div>`}
+function tela(){const h=D.hoje,vis=itens.slice().sort((a,b)=>(a.data||"9").localeCompare(b.data||"9")||b.valor-a.valor||a.id.localeCompare(b.id)),plan=vis.filter(c=>c.status!=="comprada");
+const doMes=plan.filter(c=>PLANO.noMes(c,mes,h)>0),sem=plan.filter(c=>!c.data),outros=vis.filter(c=>!doMes.includes(c)&&!sem.includes(c));
+const tm=vis.reduce((a,c)=>a+PLANO.noMes(c,mes,h),0),o=PLANO.saidas(vis,h,S.saidas),dentro=o.filter(([d])=>d<=ult);
+const A=S.calc("sem_variavel",[],0),B=S.calc("sem_variavel",o,1),t0=S.teto(A.dep),t1=S.teto(B.dep),hab=["regra_de_tres","regressao"].filter(k=>D.serie[k]).map(k=>S.calc(k,o,1).abaixo).filter(Boolean);
+q("cpm").textContent=nm(mes);q("cpp").disabled=mes===M0;q("cpx").disabled=mes===PLANO.soma(M0,11);
+const vd=!o.length?["","Nenhuma compra com data"]:B.min<S.res-0.005?["var(--rd)","Não cabe"]:hab.length?["var(--am)","Cabe, mas aperta"]:["var(--gr)","Cabe"];
+q("cpk").innerHTML=`<div class="c"><span>Compras em ${MES[+mes.slice(5)-1]}</span><b>${R(tm)}</b><span>${doMes.length} ${doMes.length===1?"item":"itens"} no mês</span></div><div class="c"><span>As compras cabem no saldo?</span><b style="color:${vd[0]||"inherit"};font-size:18px">${vd[1]}</b><span>todas as compras com data, até ${dta(ult)}</span></div><div class="c"><span>Menor saldo com as compras</span><b class="${B.min<S.res?"neg":""}">${R(B.min)}</b><span>em ${dta(B.dmin)} · sem elas, ${R(A.min)}</span></div><div class="c"><span>Teto de gasto por dia</span><b>${R(t1)}</b><span>sem as compras, ${R(t0)}</span></div>`;
+q("cph1").textContent="Compras de "+nm(mes);
+const vz=t=>`<p class="sub" style="margin:0">${t}</p>`,esp=pronto?"":"Carregando a lista…";
+q("cpl1").innerHTML=doMes.map(c=>linha(c,"mes")).join("")||vz(esp||"Nada planejado para este mês. Adicione um item com data ou traga um da lista sem data.");
+q("cpl0").innerHTML=sem.map(c=>linha(c,"sem")).join("")||vz(esp||"Nenhum item sem data.");
+q("cpl2").innerHTML=outros.map(c=>linha(c,"mes")).join("")||vz("Nada aqui ainda.");q("cpos").textContent=`Ver ${outros.length} ${outros.length===1?"item":"itens"}`;
+const sug=PLANO.renda(mes,D),rd=rendas[mes]||sug,ri=q("cp-renda");if(document.activeElement!==ri)ri.value=rd?rd.toFixed(2):"";
+q("cprn").textContent=rendas[mes]?`Valor que você definiu. Apague o campo para voltar ao calculado (${R(sug)}).`:sug?"Calculada: o que já entrou no mês mais as entradas previstas. Você pode trocar o valor.":"O painel ainda não prevê entradas para este mês. Informe a renda para ver o orçamento.";
+q("cpo").innerHTML=PLANO.orcamento(vis,mes,rd,D).filter(x=>x.pct||x.gasto||x.previsto||x.plano).map(x=>{const mx=Math.max(x.orc,x.gasto+x.previsto+x.plano,1),c=cor(x.nome),w=v=>100*v/mx,l=(b,n,v)=>`<div><span>${b?`<i style="background:${b}"></i>`:""}${n}</span><em>${R(v)}</em></div>`;
+return`<div class="trc" style="cursor:default"><h4><i style="background:${c}"></i>${esc(x.nome)}<em>${x.pct?x.pct+"% da renda":"sem orçamento"}</em></h4><big class="${x.pct&&x.sobra<-0.005?"neg":""}">${!x.pct?R(-x.sobra):x.sobra<-0.005?"Passa "+R(-x.sobra):"Sobra "+R(x.sobra)}</big><div class="trbar pl"><span style="width:${w(x.gasto)}%;background:${c}"></span><span style="width:${w(x.previsto)}%;background:${c};opacity:.45"></span><span style="width:${w(x.plano)}%;background:#ece9fb"></span></div><div class="cpo">${l("","Orçamento",x.orc)}${l(c,"Já lançado",x.gasto)}${l(c+"73","Fixos previstos",x.previsto)}${l("#ece9fb","Compras planejadas",x.plano)}</div></div>`}).join("");
+const fora=o.length-dentro.length;q("cpsn").textContent=`Vale para todas as compras com data, não só as do mês. O cartão sai do caixa no dia da fatura.${fora?` ${fora} pagamento(s) depois de ${dta(ult)} ficam fora do gráfico.`:""}`;
+graf(A,B)}
+function graf(A,B){const W=900,H=280,L=70,Rr=84,Tt=24,Bt=30,ds=S.dias,n=ds.length,al=[...A.dep,...B.dep,0],lo=Math.min(...al),hi=Math.max(...al),p=(hi-lo)*.08||1,X=i=>L+(W-L-Rr)*i/(n-1),Y=v=>Tt+(H-Tt-Bt)*(1-(v-lo+p)/(hi-lo+2*p)),k=v=>(v<0?"-":"")+"R$ "+(Math.abs(v)>=1000?(Math.abs(v)/1000).toFixed(1).replace(".",",")+"k":Math.round(Math.abs(v)));
+let g=`<line x1="${L}" x2="${W-Rr}" y1="${Y(S.res)}" y2="${Y(S.res)}" stroke="#4a4078" stroke-dasharray="4 4"/><text x="${L-8}" y="${Y(S.res)+4}" text-anchor="end" font-size="11" fill="#9a95b8">${k(S.res)}</text>`;
+for(let i=0;i<n;i+=10)g+=`<text x="${X(i)}" y="${H-8}" text-anchor="middle" font-size="11" fill="#9a95b8">${dt(ds[i])}</text>`;
+const ln=(a,c,w)=>`<polyline fill="none" stroke="${c}" stroke-width="${w}" points="${a.map((v,i)=>X(i)+","+Y(v)).join(" ")}"/>`,tx=(x,y,t,c,a="middle")=>`<text x="${x}" y="${y}" text-anchor="${a}" font-size="12" font-weight="700" fill="${c}" stroke="#14111f" stroke-width="3" paint-order="stroke">${t}</text>`;
+g+=ln(A.dep,"#8b87a8",2)+ln(B.dep,"#8b5cf6",2.6);const i=B.dep.indexOf(B.min);g+=`<circle cx="${X(i)}" cy="${Y(B.min)}" r="4" fill="#8b5cf6"/>`+tx(Math.max(L+50,Math.min(W-Rr-50,X(i))),Y(B.min)+18,`${k(B.min)} (${dt(B.dmin)})`,"#c4b5fd");
+let ya=Y(A.fim)+4,yb=Y(B.fim)+4;const igual=Math.abs(A.fim-B.fim)<0.005;if(!igual&&Math.abs(ya-yb)<15){const c=(ya+yb)/2;ya=c-8;yb=c+8}
+g+=(igual?"":tx(W-Rr+8,ya,k(A.fim),"#b3aecb","start"))+tx(W-Rr+8,yb,k(B.fim),"#c4b5fd","start");q("cps").innerHTML=g}
+const forma=()=>{q("cp-nl").hidden=q("cp-forma").value!=="parcelado"};q("cp-forma").onchange=forma;
+const zera=()=>{edit=null;q("cpform").reset();q("cp-ok").textContent="Adicionar";q("cp-can").hidden=true;q("cp-er").textContent="";forma()};q("cp-can").onclick=zera;
+q("cpform").onsubmit=async e=>{e.preventDefault();const nome=q("cp-nome").value.trim(),valor=Math.round(Number(q("cp-valor").value)*100)/100;
+if(!nome||!(valor>0)){q("cp-er").textContent="Preencha o nome e um valor maior que zero.";return}if(!pronto){q("cp-er").textContent="A lista ainda não abriu. Espere um instante e tente de novo.";return}
+const velho=edit&&itens.find(i=>i.id===edit),c=limpo(edit||Date.now().toString(36)+Math.random().toString(36).slice(2,7),{...(velho||{}),nome,valor,caixinha:q("cp-cx").value,forma:q("cp-forma").value,parcelas:q("cp-forma").value==="parcelado"?q("cp-n").value:1,data:q("cp-data").value});
+q("cp-ok").disabled=true;const ok=await grava(c);q("cp-ok").disabled=false;if(ok){if(c.data&&c.data.slice(0,7)>=M0&&c.data.slice(0,7)<=PLANO.soma(M0,11))mes=c.data.slice(0,7);zera();tela()}};
+q("tab-compras").addEventListener("click",e=>{const b=e.target.closest("button[data-a]");if(!b)return;const c=itens.find(i=>i.id===b.dataset.id),a=b.dataset.a;if(!c)return;
+if(a==="apaga"){if(b.dataset.c){apaga(c.id)}else{b.dataset.c=1;b.textContent="Confirmar remoção";setTimeout(()=>{if(b.isConnected){delete b.dataset.c;b.textContent="Remover"}},4000)}return}
+if(a==="edita"){edit=c.id;q("cp-nome").value=c.nome;q("cp-valor").value=c.valor;q("cp-cx").value=c.caixinha;q("cp-forma").value=c.forma;q("cp-n").value=c.parcelas>1?c.parcelas:2;q("cp-data").value=c.data;forma();q("cp-ok").textContent="Salvar";q("cp-can").hidden=false;q("cpform").scrollIntoView({behavior:"smooth",block:"center"});q("cp-nome").focus({preventScroll:true});return}
+grava(a==="compra"?{...c,status:"comprada",comprada_em:agora()}:a==="volta"?{...c,status:"planejada",comprada_em:""}:a==="tira"?{...c,data:""}:{...c,data:mes+"-01"<agora()?agora():mes+"-01"})});
+q("cp-renda").onchange=e=>gravaRenda(mes,Math.max(0,Number(e.target.value)||0));
+q("cpp").onclick=()=>{mes=PLANO.soma(mes,-1);tela()};q("cpx").onclick=()=>{mes=PLANO.soma(mes,1);tela()};
+tela();
+(async()=>{const arq=location.protocol==="file:"||/^(localhost|127\.)/.test(location.hostname);if(!arq)for(let i=0;i<40&&!window.claude;i++)await new Promise(r=>setTimeout(r,250));if(arq&&!window.claude){local=pronto=true;try{const x=JSON.parse(localStorage.getItem(LS)||"{}");itens=(x.itens||[]).map(i=>limpo(i.id,i));rendas=x.rendas||{}}catch(e){}tela();return}
+const falha=()=>{if(!pronto)aviso("Não consegui abrir a lista de compras. Recarregue a página; nada do que você salvou foi perdido.")},tm=setTimeout(falha,15000);
+try{db=window.claude?await window.claude.use("db"):null}catch(e){}if(!db){clearTimeout(tm);falha();return}
+db.collection("compras").onSnapshot(s=>{if(s.metadata&&s.metadata.fromCache&&!s.docs.length)return;clearTimeout(tm);if(!pronto){pronto=true;aviso("")}itens=s.docs.map(d=>limpo(d.id,d.data()));tela()},()=>{clearTimeout(tm);falha()});
+db.collection("rendas").onSnapshot(s=>{rendas={};s.docs.forEach(d=>{const v=Number(d.data().valor);if(v>0)rendas[d.id]=v});tela()},()=>{})})()})();
 </script></body></html>
