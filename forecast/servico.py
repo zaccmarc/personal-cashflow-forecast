@@ -181,7 +181,8 @@ def calcular(dados: dict, hoje: date, filtro: Filtro | None = None, eventos_extr
                               "dia_menor_saldo": dmin.isoformat(), "primeiro_dia_abaixo_da_reserva": neg.isoformat() if neg else None,
                               "ultimo_dia_abaixo_da_reserva": ult.isoformat() if ult else None})
     saida["comportamento"] = comportamento
-    todos = sorted(comprom + receb, key=lambda e: e.data)
+    # o que já passou (ex.: quitação com data vencida) está no saldo de hoje: não entra na lista nem nos totais
+    todos = sorted((e for e in comprom + receb if hoje < e.data <= fim), key=lambda e: e.data)
     saida["eventos"] = [_ev(e) for e in todos]
     saida["semanas"] = _grupo(dias, hoje, todos, proj.saldo_por_dia, fim)
     if serie:
