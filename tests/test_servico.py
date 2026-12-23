@@ -153,3 +153,12 @@ def test_celulas_vazias_ficam_vazias():
     from forecast.pipeline import para_celulas
     r = para_celulas("transacao", [{"descricao": "=SOMA(1)", "valor": -1, "caixinha_id": "", "data": "2026-12-01"}])[0]
     assert r[4] == "'=SOMA(1)" and r[11] == "" and r[3] == "'2026-12-01"
+
+
+def test_decisao_com_data_passada_nao_entra_nos_eventos():
+    d = dados_ficticios()
+    d["decisao"].append({"id": "velha", "tipo": "evento_futuro", "alvo": "x", "ativa": "SIM",
+                         "valor_json": '{"data":"2026-11-20","valor":-900,"descricao":"já paga"}'})
+    r = calcular(d, HOJE)
+    assert not any(e["descricao"] == "já paga" for e in r["eventos"])
+    assert round(sum(e["valor"] for e in r["eventos"]), 2) == round(r["saldo_final"] - r["saldo_caixa"], 2)
