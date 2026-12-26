@@ -4,6 +4,7 @@ python3 -m forecast.tools <comando> --dados PASTA [--hoje AAAA-MM-DD] [--conta X
 
 Comandos: posso-gastar, saldo, proximos, cenario, registrar-previsao, avaliar, extrair, dashboard, calculadora, modelo-planilha, comparar-fontes (lê o Meu Pluggy só para leitura e compara com a aba transacao; --item ID), onboarding (pendências de configuração; --fonte pluggy; --parcelas DESC:VALOR:DATA:N; --modelo 50-30-20|6-potes devolve as linhas sugeridas, sem gravar).
 dashboard e calculadora escrevem um HTML em --saida (dados reais: nunca commitar nem publicar fora de artifact privado).
+compras (lista, baixas pelo extrato e dúvidas), compra-nova (--compra) e orcamento-mensal devolvem células para gravar na planilha.
 Os filtros podem repetir e aceitam id ou nome. Nenhum comando grava na planilha nem no AUVP.
 """
 from __future__ import annotations
@@ -18,7 +19,8 @@ from .servico import carregar_dir, calcular, montar_filtro
 def _args(argv):
     p = argparse.ArgumentParser(prog="forecast.tools")
     p.add_argument("comando", choices=["posso-gastar", "saldo", "proximos", "cenario", "registrar-previsao", "avaliar",
-                                       "extrair", "dashboard", "calculadora", "modelo-planilha", "onboarding", "comparar-fontes"])
+                                       "extrair", "dashboard", "calculadora", "modelo-planilha", "onboarding", "comparar-fontes",
+                                       "compras", "compra-nova", "orcamento-mensal"])
     p.add_argument("--dados", default=".")
     p.add_argument("--hoje")
     for f in ("conta", "categoria", "caixinha", "tag"):
@@ -34,6 +36,7 @@ def _args(argv):
     p.add_argument("--item", action="append", default=[], help="comparar-fontes e extrair --fonte pluggy: itemId do Meu Pluggy (repetir)")
     p.add_argument("--meses-comparar", type=int, default=6)
     p.add_argument("--saida", help="dashboard e calculadora: arquivo HTML de saída")
+    p.add_argument("--compra", action="append", default=[], help="compra-nova: NOME:VALOR:CAIXINHA[:FORMA[:PARCELAS[:DATA]]]")
     p.add_argument("--meses", type=int, default=6, help="extrair: meses de histórico")
     return p.parse_args(argv)
 
@@ -62,9 +65,9 @@ SEM_SALDO = {"erro": "A planilha não tem saldo das contas (aba saldo_snapshot v
 def _main(argv: list[str]) -> dict:
     a = _args(argv)
     if a.comando == "modelo-planilha":
-        from .pipeline import ABAS, ABAS_USUARIO
+        from .pipeline import ABAS, ABAS_USUARIO, ABAS_CALCULADAS
         from .decisoes import PADRAO
-        return {"abas": ABAS | ABAS_USUARIO, "premissas_padrao": PADRAO,
+        return {"abas": ABAS | ABAS_USUARIO | ABAS_CALCULADAS, "premissas_padrao": PADRAO,
                 "instrucao": "crie uma aba por chave com o cabeçalho na linha 1; a aba premissa só precisa das chaves que mudam o padrão"}
     if a.comando == "extrair":
         from .extracao_cli import extrair
@@ -103,6 +106,22 @@ def _main(argv: list[str]) -> dict:
         if a.modelo:
             return linhas_modelo(a.modelo) if a.modelo in MODELOS else {"erro": f"modelos: {', '.join(MODELOS)}"}
         return {"pendencias": pendencias(dados, hoje), "nada_foi_gravado": True}
+    if a.comando == "compras":
+        from .compras import baixas, ler_compras
+        return {"compras": [{k: v for k, v in c.items() if k != "descartadas"} for c in ler_compras(dados["compra"])],
+                **baixas(dados, hoje), "nada_foi_gravado": True}
+    if a.comando == "compra-nova":
+        from .compras import nova_compra, celulas_compra
+        novas = []
+        try:
+            for x in a.compra:
+                novas.append(nova_compra(x, {**dados, "compra": dados["compra"] + novas}, hoje))
+        except ValueError as e:
+            return {"erro": str(e)}
+        if not novas:
+            return {"erro": "informe --compra NOME:VALOR:CAIXINHA[:FORMA[:PARCELAS[:DATA]]]"}
+        return {"aba": "compra", "proxima_linha": len(dados["compra"]) + 2, "acrescentar_linhas": celulas_compra(novas),
+                "nada_foi_gravado": True}
     if not dados.get("saldo_snapshot"):
         return SEM_SALDO
     filtro = montar_filtro(dados, a.conta, a.categoria, a.caixinha, a.tag)
@@ -113,6 +132,10 @@ def _main(argv: list[str]) -> dict:
         html = (gerar if a.comando == "dashboard" else gerar_calculadora)(dados, hoje, filtro)
         Path(a.saida).write_text(html)
         return {"arquivo": a.saida, "bytes": len(html.encode()), "publicar": "só como artifact privado"}
+    if a.comando == "orcamento-mensal":
+        from .compras import orcamento_mensal, celulas_orcamento
+        ls = orcamento_mensal(dados, hoje, calcular(dados, hoje)["eventos"], meses=36)   # todo mês completo que a planilha tiver
+        return {"aba": "orcamento_mensal", "regravar_a_partir_da_linha": 2, "linhas": celulas_orcamento(ls), "nada_foi_gravado": True}
     if a.comando == "avaliar":
         return avaliar(dados, hoje)
     if a.comando == "cenario":

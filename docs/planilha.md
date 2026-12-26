@@ -12,6 +12,8 @@ python3 -m forecast.tools modelo-planilha
 | `decisao` | o usuário, ou o agente depois de perguntar | decisões de negócio (tipos em `skills/forecast-financeiro/SKILL.md`); nunca apagar, marcar `ativa = NAO` |
 | `premissa` | o usuário | `chave`, `valor`; só as chaves que mudam o padrão (padrões no comando acima) |
 | `previsao` | o agente | previsões guardadas e, depois, o `realizado` para medir erro |
+| `compra` | o agente, a pedido do usuário na conversa; a baixa vem do extrato | compras futuras e feitas; nunca apagar, marcar `status = cancelada` |
+| `orcamento_mensal` | o agente, regravada a cada atualização | renda, orçamento, gasto e sobra por mês e caixinha |
 
 Regras de gravação pelo conector: datas como texto com apóstrofo, células vazias como `""`, no máximo 1.000 linhas por aba (aumente antes de faltar), conferir a contagem depois de gravar.
 

@@ -26,6 +26,13 @@ ABAS_USUARIO = {
     "premissa": ["chave", "valor", "atualizada_em", "nota"],
     "previsao": ["gerada_em", "metodo", "data_alvo", "horizonte_dias", "filtro_json", "saldo_projetado",
                  "posso_gastar_dia", "premissas_json", "realizado"],
+    "compra": ["id", "criada_em", "nome", "valor", "caixinha", "forma", "parcelas", "data", "status", "comprada_em",
+               "transacao_id", "descartadas", "nota"],
+}
+
+# Aba calculada: regravada inteira a cada atualização, ninguém digita nela.
+ABAS_CALCULADAS = {
+    "orcamento_mensal": ["mes", "caixinha", "meta_pct", "renda", "orcamento", "gasto", "sobra", "situacao", "atualizado_em"],
 }
 
 
@@ -115,12 +122,12 @@ def de_matriz(aba: str, matriz: list[list]) -> list[dict]:
 
 
 _DATAS = {"data", "mes_referencia", "visto_primeira_vez", "visto_ultima_vez", "vencimento", "pago_em", "fechamento",
-          "extraido_em", "data_alvo", "gerada_em"}
+          "extraido_em", "data_alvo", "gerada_em", "criada_em", "comprada_em", "mes", "atualizado_em"}
 
 
 def para_celulas(aba: str, linhas: list[dict]) -> list[list]:
     """Linhas prontas para o conector gravar: datas como texto (apóstrofo), nada vira fórmula."""
-    cab, out = ABAS[aba], []
+    cab, out = (ABAS | ABAS_USUARIO | ABAS_CALCULADAS)[aba], []
     for l in linhas:
         r = []
         for k in cab:
