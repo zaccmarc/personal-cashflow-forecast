@@ -134,6 +134,17 @@ def calcular(dados: dict, hoje: date, filtro: Filtro | None = None, eventos_extr
 
     entradas = proximas_ocorrencias(detectar_recorrentes([t for t in cc if t.data <= hoje], sinal=+1, ultimos_meses=m),
                                     cc, hoje, fim)
+    # recorrente cobrado no cartão sai do caixa na fatura do ciclo, não no dia da cobrança
+    ult_no_cartao = {}
+    for no_cartao, ts in ((False, cc), (True, cartao)):
+        for t in ts:
+            k = chave_descricao(t.descricao)
+            if t.data <= hoje and t.valor < 0 and (k not in ult_no_cartao or t.data >= ult_no_cartao[k][0]):
+                ult_no_cartao[k] = (t.data, no_cartao)
+    no_cartao = [c for c in saidas_rec if ult_no_cartao.get(c.descricao, (None, False))[1]]
+    saidas_rec = [c for c in saidas_rec if c not in no_cartao]
+    cartao = cartao + [Transacao(c.data, f"{c.descricao} (previsto)", c.valor) for c in no_cartao]
+    saida["cartao_previsto"] = [_ev(c) for c in no_cartao]   # pela data da cobrança; já somado em `faturas`
     faturas, d = [], hoje
     while d < fim:
         f = fatura_aberta(cartao, d, int(prem["cartao_dia_fechamento"]), int(prem["cartao_dia_pagamento"]))

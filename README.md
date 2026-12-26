@@ -55,7 +55,7 @@ Variáveis: veja `.env.example`. Nenhum dado real entra no repositório.
 
 ## Limites conhecidos
 - O histórico do AUVP tem cerca de 2 anos e o do Pluggy cerca de 12 meses; com menos de 6 meses na planilha, recorrentes e regressão ficam fracos (o agente avisa).
-- A fatura do cartão conta só o que o banco já lançou; o resto entra como gasto variável no dia da compra.
+- A fatura do cartão conta o que o banco já lançou e as cobranças fixas que vêm no cartão (assinaturas), que nunca saem direto do saldo; o resto entra como gasto variável no dia da compra.
 - Pagamentos planejados sem data não entram no cálculo; use o cenário.
 - Ferramenta educacional, não é aconselhamento financeiro.
 

@@ -162,3 +162,23 @@ def test_decisao_com_data_passada_nao_entra_nos_eventos():
     r = calcular(d, HOJE)
     assert not any(e["descricao"] == "já paga" for e in r["eventos"])
     assert round(sum(e["valor"] for e in r["eventos"]), 2) == round(r["saldo_final"] - r["saldo_caixa"], 2)
+
+
+def test_recorrente_do_cartao_sai_na_fatura_e_nao_no_dia_da_cobranca():
+    d = dados_ficticios()
+    cartao = next(c["id_externo"] for c in d["conta"] if c["tipo"] == "CREDIT")
+    d["transacao"] = [t for t in d["transacao"] if t["conta_id_externo"] != cartao]
+    modelo = d["transacao"][0]
+    for m in (8, 9, 10, 11):
+        for dia, desc, v in ((5, "Musica Mensal", -20.0), (20, "Video Mensal", -30.0)):
+            d["transacao"].append({**modelo, "id_externo": f"{desc}{m}", "data": f"2026-{m:02d}-{dia:02d}", "descricao": desc,
+                                   "valor": v, "conta_id_externo": cartao, "interna": 0, "ignorada": 0})
+    d["premissa"] = [p for p in d["premissa"] if p["chave"] != "horizonte_dias"] + [{"chave": "horizonte_dias", "valor": "80"}]
+    r = calcular(d, date(2026, 12, 1), serie=True)
+    assert not [e for e in r["eventos"] if "mensal" in e["descricao"].lower()]
+    # 05/12 e 20/11 na fatura de 16/12; 20/12 e 05/01 na de 16/01; 20/01 e 05/02 na de 16/02
+    assert {e["data"]: e["valor"] for e in r["eventos"] if e["origem"] == "fatura"} == {
+        "2026-12-16": -50.0, "2027-01-16": -50.0, "2027-02-16": -50.0}
+    assert {e["data"] for e in r["cartao_previsto"]} >= {"2026-12-05", "2026-12-20", "2027-01-05"}
+    det = next(i for i in r["calendario"]["2027-01-16"]["itens"] if i["tipo"] == "fatura")["detalhe"]
+    assert sum(i["valor"] for i in det) == -50.0

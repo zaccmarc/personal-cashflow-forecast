@@ -113,7 +113,7 @@ def _resultado(dados: dict, hoje: date, filtro=None) -> dict:
     r["transacoes"] = lista_transacoes(dados, hoje)
     r["gasto_caixinhas"] = gasto_por_caixinha(dados, hoje)
     r["gasto_tipos"] = gasto_por_tipo(dados, hoje)
-    r["previsto_caixinhas"] = previsto_por_caixinha(dados, r["eventos"])
+    r["previsto_caixinhas"] = previsto_por_caixinha(dados, r["eventos"] + r["cartao_previsto"])
     r["mensal"] = {"primeiro": primeiro_mes(dados, hoje), "meses": resumo_mensal(dados, hoje, r["eventos"])}
     r["compras"] = [{k: v for k, v in c.items() if k not in ("descartadas", "linha")} for c in ler_compras(dados.get("compra", []))]
     return r
