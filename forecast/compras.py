@@ -34,13 +34,13 @@ def _num(v) -> float:
 
 
 def ler_compras(linhas: list[dict]) -> list[dict]:
-    """Linhas da aba `compra`, limpas. Linha sem nome ou sem valor é ignorada; canceladas ficam fora."""
+    """Linhas da aba `compra`, limpas. Sem nome é ignorada; sem preço fica com valor 0 (aparece na lista, fora das contas); canceladas ficam fora."""
     out = []
     for i, l in enumerate(linhas):
         forma = str(l.get("forma") or "").strip().lower()
         status = str(l.get("status") or "").strip().lower()
         nome, valor = str(l.get("nome") or "").strip(), round(_num(l.get("valor")), 2)
-        if not nome or valor <= 0 or status == "cancelada":
+        if not nome or valor < 0 or status == "cancelada":
             continue
         n = int(_num(l.get("parcelas")) or 1)
         out.append({"id": str(l.get("id") or f"linha{i + 2}"), "nome": nome, "valor": valor,
@@ -91,12 +91,12 @@ def baixas(dados: dict, hoje: date) -> dict:
                 continue
             else:
                 total = -float(t["valor"])
-            dif = abs(total - c["valor"]) / c["valor"]
+            dif = abs(total - c["valor"]) / c["valor"] if c["valor"] else 9.0
             mesma = cx.get(str(t.get("caixinha_id") or ""), "") == c["caixinha"] and c["caixinha"]
             nome = bool(_palavras(c["nome"]) & _palavras(t["descricao"]))
             if (mesma and dif <= 0.02) or (nome and dif <= 0.15):
                 fortes.setdefault(c["id"], []).append(t)
-            elif dif <= 0.10:
+            elif dif <= 0.10 or (nome and not c["valor"]):
                 fracas.setdefault(c["id"], []).append(t)
     disputa: dict[str, int] = {}
     for ts in fortes.values():
@@ -171,15 +171,15 @@ def orcamento_mensal(dados: dict, hoje: date, eventos: list[dict] | None = None,
 
 
 def nova_compra(texto: str, dados: dict, hoje: date) -> dict:
-    """NOME:VALOR:CAIXINHA[:FORMA[:PARCELAS[:DATA]]] -> linha da aba `compra`. ValueError explica o que faltou."""
+    """NOME:VALOR:CAIXINHA[:FORMA[:PARCELAS[:DATA]]] -> linha da aba `compra` (VALOR vazio = preço a definir). ValueError explica o que faltou."""
     p = [x.strip() for x in texto.split(":")]
     if len(p) < 3:
         raise ValueError("use NOME:VALOR:CAIXINHA[:FORMA[:PARCELAS[:DATA]]]")
     nome, valor, caixinha, forma, parcelas, quando = (p + [""] * 6)[:6]
     nomes = {c["nome"].lower(): c["nome"] for c in dados["caixinha"]}
     forma = forma.lower() or "debito"
-    if not nome or _num(valor) <= 0:
-        raise ValueError("a compra precisa de nome e valor maior que zero")
+    if not nome or (valor and _num(valor) <= 0):
+        raise ValueError("a compra precisa de nome, e o valor, quando houver, maior que zero")
     if caixinha.lower() not in nomes:
         raise ValueError(f"caixinha não encontrada; as que existem: {', '.join(nomes.values())}")
     if forma not in FORMAS:
@@ -192,7 +192,7 @@ def nova_compra(texto: str, dados: dict, hoje: date) -> dict:
     pref = f"c{hoje:%Y%m%d}-"
     seq = [int(str(l["id"])[len(pref):]) for l in dados.get("compra", [])
            if str(l.get("id", "")).startswith(pref) and str(l["id"])[len(pref):].isdigit()]
-    return {"id": f"{pref}{max(seq, default=0) + 1}", "criada_em": hoje.isoformat(), "nome": nome, "valor": round(_num(valor), 2),
+    return {"id": f"{pref}{max(seq, default=0) + 1}", "criada_em": hoje.isoformat(), "nome": nome, "valor": round(_num(valor), 2) if valor else "",
             "caixinha": nomes[caixinha.lower()], "forma": forma, "parcelas": n if forma == "parcelado" else 1,
             "data": _data(quando), "status": "planejada", "comprada_em": "", "transacao_id": "", "descartadas": "", "nota": ""}
 

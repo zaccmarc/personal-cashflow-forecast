@@ -174,7 +174,7 @@ details.inf{border:0;background:none;margin:0 0 12px}details.inf>summary{display
 <div class="trm"><div class="trn"><button id="cpp" aria-label="Mês anterior">‹</button><b id="cpm"></b><button id="cpx" aria-label="Próximo mês">›</button></div></div></div>
 <div class="k" id="cpk"></div>
 <h2 id="cph1"></h2><div class="cpl" id="cpl1"></div>
-<h2>Sem data</h2><p class="sub">O que você quer comprar, mas ainda não encaixou em um mês.</p><div class="cpl" id="cpl0"></div>
+<h2>Sem data</h2><p class="sub">O que você quer comprar, mas ainda não encaixou em um mês. <span id="cpsd"></span></p><div class="cpl" id="cpl0"></div>
 <h2>Orçamento por caixinha</h2>
 <p class="sub" id="cprn"></p>
 <div class="trcx" id="cpo"></div>
@@ -471,9 +471,9 @@ const M0=D.hoje.slice(0,7),ult=S.dias[S.dias.length-1];itens=D.compras||[],MI=D.
 const pg=c=>c.forma==="debito"?"débito ou Pix":c.forma==="cartao"?"cartão à vista":`cartão em ${PLANO.parc(c)}x de ${R(c.valor/PLANO.parc(c))}`;
 function linha(c){const ok=c.status==="comprada",at=!ok&&c.data&&c.data<D.hoje;
 const quando=ok?"comprada em "+dta(c.comprada_em||D.hoje)+(c.transacao_id?", confirmada pelo extrato":", aguardando o extrato"):c.data?(at?`<span class="at">era para ${dta(c.data)}</span>`:"para "+dta(c.data)):"";
-return`<div class="cpi${ok?" ok":""}"><div><b>${esc(c.nome)}</b></div><div class="v">${R(c.valor)}</div><div class="i"><i style="background:${cor(c.caixinha)}"></i>${esc(c.caixinha||"Sem caixinha")} · ${pg(c)}${quando?" · "+quando:""}</div></div>`}
+return`<div class="cpi${ok?" ok":""}"><div><b>${esc(c.nome)}</b></div><div class="v">${c.valor?R(c.valor):"sem preço"}</div><div class="i"><i style="background:${cor(c.caixinha)}"></i>${esc(c.caixinha||"Sem caixinha")} · ${c.valor||c.forma==="debito"?pg(c):"cartão"}${quando?" · "+quando:""}</div></div>`}
 function tela(){const h=D.hoje,vis=itens.slice().sort((a,b)=>(a.data||"9").localeCompare(b.data||"9")||b.valor-a.valor||a.id.localeCompare(b.id)),plan=vis.filter(c=>c.status!=="comprada");
-const feitas=vis.filter(c=>c.status==="comprada"&&(c.comprada_em||h).slice(0,7)===mes),doMes=plan.filter(c=>PLANO.noMes(c,mes,h)>0).concat(feitas),sem=plan.filter(c=>!c.data),outros=vis.filter(c=>!doMes.includes(c)&&!sem.includes(c));
+const feitas=vis.filter(c=>c.status==="comprada"&&(c.comprada_em||h).slice(0,7)===mes),doMes=plan.filter(c=>PLANO.noMes(c,mes,h)>0||(!c.valor&&c.data.slice(0,7)===mes)).concat(feitas),sem=plan.filter(c=>!c.data),outros=vis.filter(c=>!doMes.includes(c)&&!sem.includes(c));
 const np=doMes.length-feitas.length,tm=plan.reduce((a,c)=>a+PLANO.noMes(c,mes,h),0),o=PLANO.saidas(vis,h,S.saidas),dentro=o.filter(([d])=>d<=ult);
 const A=S.calc("sem_variavel",[],0),B=S.calc("sem_variavel",o,1),t0=S.teto(A.dep),t1=S.teto(B.dep),hab=["regra_de_tres","regressao"].filter(k=>D.serie[k]).map(k=>S.calc(k,o,1).abaixo).filter(Boolean);
 q("cpm").textContent=nm(mes);q("cpp").disabled=mes===MI;q("cpx").disabled=mes===PLANO.soma(M0,11);
@@ -482,6 +482,7 @@ q("cpk").innerHTML=`<div class="c"><span>Planejado para ${MES[+mes.slice(5)-1]}<
 q("cph1").textContent="Compras de "+nm(mes);
 const vz=t=>`<p class="sub" style="margin:0">${t}</p>`;
 q("cpl1").innerHTML=doMes.map(c=>linha(c)).join("")||vz("Nada na lista para este mês.");
+const sp=sem.filter(c=>!c.valor).length;q("cpsd").textContent=sem.length?`Somam ${R(sem.reduce((a,c)=>a+c.valor,0))}${sp?`, fora ${sp} sem preço`:""}. Ainda não entram no orçamento nem no saldo.`:"";
 q("cpl0").innerHTML=sem.map(c=>linha(c)).join("")||vz("Nenhum item sem data.");
 q("cpl2").innerHTML=outros.map(c=>linha(c)).join("")||vz("Nada aqui ainda.");q("cpos").textContent=`Ver ${outros.length} ${outros.length===1?"item":"itens"}`;
 const rd=PLANO.renda(mes,D),mr=PLANO.mesRenda(mes,D);

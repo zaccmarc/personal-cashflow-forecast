@@ -39,7 +39,7 @@ Com filtro de caixinha, categoria ou tag a resposta é o gasto estimado e o comp
 Simulação (`cenario`) nunca grava nada. O dashboard tem um simulador de compra próprio (valor, data e forma de pagamento): cabe quando o saldo não fica abaixo da reserva só com os compromissos; se o ritmo habitual estourar, "cabe, mas aperta". É uma regra sugerida, não decidida pelo usuário.
 
 ## Lista de compras (o usuário fala, você grava)
-- "Quero comprar X por R$ Y": rode `compra-nova --compra "NOME:VALOR:CAIXINHA[:FORMA[:PARCELAS[:DATA]]]"` (forma `debito`, `cartao` ou `parcelado`) e acrescente a linha na aba `compra`. Se faltar a caixinha, sugira uma e diga que é sugestão; sem data, fica em "Sem data". Não faça interrogatório: valor e nome bastam para começar.
+- "Quero comprar X por R$ Y": rode `compra-nova --compra "NOME:VALOR:CAIXINHA[:FORMA[:PARCELAS[:DATA]]]"` (forma `debito`, `cartao` ou `parcelado`) e acrescente a linha na aba `compra`. Se faltar a caixinha, sugira uma e diga que é sugestão; sem data, fica em "Sem data". Não faça interrogatório: o nome basta para começar, e o preço pode ficar vazio (`NOME::CAIXINHA`) até ele saber.
 - Mudou, comprou ou desistiu: altere a linha (`data`, `valor`, `status` = `planejada`, `comprada` ou `cancelada`). Nunca apague a linha.
 - Depois, republique o dashboard e responda com o efeito: quanto sobra na caixinha do mês e se cabe no saldo.
 - Baixa automática (regra sugerida, não decidida pelo usuário): uma única transação depois da criação do item, na mesma caixinha com valor até 2% diferente, ou com o nome na descrição e valor até 15% diferente. Todo o resto vira pergunta.

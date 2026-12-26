@@ -136,6 +136,14 @@ def test_compra_nova_vai_e_volta_pela_planilha(tmp_path):
     assert len(main(["orcamento-mensal", "--dados", str(tmp_path), "--hoje", str(HOJE)])["linhas"]) == 21
 
 
+def test_compra_sem_preco_aparece_mas_nao_da_baixa_sozinha():
+    d = dados_ficticios()
+    l = nova_compra("Mochila::Livre", d, HOJE)
+    assert l["valor"] == "" and ler_compras([l])[0]["valor"] == 0
+    r = baixas(_com([("m", "Mochila", "", {})], ("2026-12-04", "MOCHILA SHOP", -230.0), ("2026-12-04", "OUTRA", -5.0)), HOJE)
+    assert not r["baixas"] and [c["transacao_id"] for c in r["duvidas"][0]["candidatas"]] == ["n0"]
+
+
 def test_transacao_que_mudou_na_fonte_e_regravada(tmp_path):
     d = dados_ficticios()
     d["transacao"][3]["visto_primeira_vez"] = "2026-07-01"
