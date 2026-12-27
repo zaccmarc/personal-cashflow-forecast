@@ -22,9 +22,9 @@ Os dois aceitam `--hoje AAAA-MM-DD`. Cada comando devolve `{"arquivo", "bytes"}`
 5. **Publicar como artifact privado**, atualizando o que já existe (mesmo link): procure pelo título ("Forecasting" e "Calculadora de compra"), leia a versão atual e publique por cima com `base_version`. Só crie um novo se não existir. Nunca altere quem pode ver; o artifact fica privado.
 6. **Reportar**: os dois links, a data dos dados e o que mudou desde a última rodada.
 
-## Aba Mês a mês (só leitura)
-- Mostra sempre 7 meses, do atual em diante, com o histórico recolhido (entrou, gastos, metas, com quanto termina, menor saldo) e, abaixo, a lista da aba `compra`. Regras em `docs/mes-a-mes.md`. Ninguém digita na página: tudo muda pela conversa (skill `forecast-financeiro`, "Mês a mês" e "Lista de compras") e aparece ao republicar.
-- Os botões (gasto livre e quanto guardar) só comparam; a escolha gravada na planilha é a primeira. Confira antes de publicar: os números da página são os do comando `meses`.
+## Aba Compras (só leitura)
+- Mostra sempre 7 meses, do atual em diante, com o histórico recolhido (entrou, gastos, metas, com quanto termina, menor saldo) e, abaixo, a lista da aba `compra` e o "Resumo e recomendação", que o código monta para cada escolha dos botões. Regras em `docs/mes-a-mes.md`. Ninguém digita na página: tudo muda pela conversa (skill `forecast-financeiro`, "Mês a mês" e "Lista de compras") e aparece ao republicar.
+- Os botões (outras coisas por mês e quanto guardar) só comparam; a escolha gravada na planilha é a primeira. Confira antes de publicar: os números da página são os do comando `meses`.
 - A lista e as regras do plano não entram no cálculo das outras abas. Item comprado conta no saldo até o extrato trazer a transação; depois, quem conta é ela.
 
 ## Regras

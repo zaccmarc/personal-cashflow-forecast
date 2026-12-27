@@ -44,12 +44,12 @@ python3 -m forecast.dashboard --dados dados --saida dashboard.html
 ```
 
 ## Planejar os meses
-Conte ao Claude o que se repete e o que você quer guardar: *"gasto R$ 40 na feira toda terça"*, *"almoço com a família no primeiro domingo do mês"*, *"quero guardar o que sobrar"*. Ele grava a regra na aba `decisao` e a aba **Mês a mês** do dashboard mostra quanto entra, quanto sai, com quanto o mês termina e o menor saldo. Botões na página comparam mais gasto livre ou outra forma de guardar, sem gravar nada. Regras e formatos: [docs/mes-a-mes.md](docs/mes-a-mes.md).
+Conte ao Claude o que se repete e o que você quer guardar: *"gasto R$ 40 na feira toda terça"*, *"almoço com a família no primeiro domingo do mês"*, *"quero guardar o que sobrar"*. Ele grava a regra na aba `decisao` e a aba **Compras** do dashboard mostra quanto entra, quanto sai, com quanto o mês termina e o menor saldo. Botões na página comparam mais gasto livre ou outra forma de guardar, sem gravar nada. Regras e formatos: [docs/mes-a-mes.md](docs/mes-a-mes.md).
 
 ## Planejar compras
 Fale com o Claude como falaria com alguém: *"quero comprar um tênis de R$ 250 em janeiro, no cartão"*. Só o nome já basta; preço e data podem vir depois.
 1. Ele grava o item na aba `compra` da sua planilha e mostra o efeito nos meses.
-2. A compra com data e preço entra na aba **Mês a mês**, na fatura certa se for no cartão; a lista fica logo abaixo dos meses (só leitura).
+2. A compra com data e preço entra no mês certo da aba **Compras**, na fatura se for no cartão. A página termina com um resumo: se tudo cabe, quanto sobra por mês para outras coisas, quanto vai para as metas e o que fazer (só leitura).
 3. Ao atualizar, ele procura a compra no extrato. Se achar uma única candidata clara, dá baixa; se tiver dúvida, pergunta.
 
 Sem Claude, `python3 -m forecast.tools compra-nova --dados dados --compra "Tênis:250:Desejos:cartao:1:2027-01-10"` devolve a linha para colar na planilha.

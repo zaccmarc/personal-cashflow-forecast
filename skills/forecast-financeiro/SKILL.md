@@ -43,6 +43,7 @@ Simulação (`cenario`) nunca grava nada. O dashboard tem um simulador de compra
 Formatos e regras em `docs/mes-a-mes.md`; leia antes de gravar.
 - "Gasto R$ 40 na feira toda terça", "almoço com a família no primeiro domingo do mês": uma linha `plano_gasto` em `decisao`. "Quero guardar o que sobrar": uma linha `plano_meta`. Conta certa (condomínio, parcela de contrato) é `recorrente_manual` ou `evento_futuro`, porque também precisa contar no "posso gastar".
 - Mudou: marque a linha antiga `ativa = NAO` e crie outra. Não escreva item do usuário no código.
+- "Consigo comprar tudo? Qual a estratégia?": use `estrategia` do comando `meses` (cabe ou não, limite por data, quanto vai para metas, recomendação). Quanto ele quer deixar por mês para outras coisas é a premissa `plano_livre_mensal_brl`.
 - Depois rode `meses`, responda com o mês afetado (com quanto termina e o menor saldo) e republique o dashboard. Se o plano gastar bem menos que a média dos meses reais, diga isso.
 - Aviso de conta negativa no passado: a fonte deixou de trazer lançamento. Peça para ele conferir o extrato; não ajuste o saldo por conta própria.
 

@@ -1,12 +1,12 @@
 # Visão mês a mês
 
-Responde "com quanto eu termino cada mês?": até 6 meses reais (contando o atual) e os próximos 6 planejados, cada um do dia 1 ao último dia. A página abre no mês atual e mostra sempre 7 meses (o atual e os 6 seguintes); os anteriores e a média ficam recolhidos em "Ver os meses anteriores". É a aba **Mês a mês** do dashboard e o comando:
+Responde "com quanto eu termino cada mês?": até 6 meses reais (contando o atual) e os próximos 6 planejados, cada um do dia 1 ao último dia. A página abre no mês atual e mostra sempre 7 meses (o atual e os 6 seguintes); os anteriores e a média ficam recolhidos em "Ver os meses anteriores". É a aba **Compras** do dashboard e o comando:
 
 ```
 python3 -m forecast.tools meses --dados dados
 ```
 
-Os dois usam a mesma conta (`forecast/meses.py`); a página só mostra. Ela fica no lugar da antiga aba Compras: a lista de compras agora aparece dentro dos meses e logo abaixo deles.
+Os dois usam a mesma conta (`forecast/meses.py`); a página só mostra. A lista de compras aparece dentro dos meses e logo abaixo deles, e a página termina com um resumo e uma recomendação.
 
 ## Como cada mês é montado
 - **Até hoje:** o que passou nas contas correntes. Transferência entre contas próprias se anula e fica fora. O saldo de abertura é o saldo do banco hoje menos tudo que passou desde então.
@@ -19,7 +19,7 @@ Os dois usam a mesma conta (`forecast/meses.py`); a página só mostra. Ela fica
 | Tipo | `alvo` | `valor_json` | Para quê |
 |---|---|---|---|
 | `plano_gasto` | nome | `{"valor": 40, "dia_semana": "terca"}` | gasto que se repete e não é conta: feira, passeio, mesada, almoço de família |
-| `plano_gasto` | nome | `{"valor": 250, "data": "2030-05-31", "teto": true}` | teto de gasto livre de um mês; nesse mês o botão "gasto livre" não soma de novo |
+| `plano_gasto` | nome | `{"valor": 250, "data": "2030-05-31", "teto": true}` | teto de gasto livre de um mês; nesse mês o botão "outras coisas" não soma de novo |
 | `plano_meta` | nome | `{"regra": "sobra_zero", "dia": 31, "inicio": "2030-06"}` | quanto guardar por mês (uma só) |
 | `plano_meta` | nome | `{"valor": 400, "dia": 5}` | depósito fixo, sem regra |
 | `entrada_extra` | `id_externo` da transação | `{"nome": "13º salário"}` ou `{"nome": "Reembolso", "reembolso": true}` | separa a entrada que não é mensal; o reembolso abate dos gastos |
@@ -30,13 +30,23 @@ Os dois usam a mesma conta (`forecast/meses.py`); a página só mostra. Ela fica
 
 **Regra da meta:** `sobra_zero` (guarda o que entrou menos o que saiu no mês), `maximo` (guarda tudo que não vai faltar em nenhum dia depois, com `folga` opcional) ou `fixo` com `valor`. `opcoes` (lista de valores) acrescenta botões na página para comparar.
 
-Premissas: `plano_meses` (padrão 6) e `plano_livre_semanal_brl` (gasto livre por semana já somado ao plano; padrão 0).
+Premissas: `plano_meses` (padrão 6) e `plano_livre_mensal_brl` (outras coisas fora do plano, por mês, já somadas a partir do mês que vem; padrão 0).
+
+## Resumo e recomendação
+Fecha a página e vem em `estrategia` no comando `meses`. É montado pelo código para cada combinação de botões, nunca escrito à mão:
+- se as compras da lista cabem e qual é o dia mais apertado;
+- se as datas importam: o que aconteceria comprando tudo agora;
+- quanto vai para metas até o fim do plano;
+- quanto dá para gastar com outras coisas: o total do mês e o limite até a véspera de cada entrada grande. O ritmo é igual por dia, reduzido quando faltaria dinheiro antes da entrada;
+- o que fazer se não couber, e um alerta quando o plano gasta bem menos que a média dos meses reais.
+
+É uma leitura das contas, não aconselhamento financeiro. Ao responder, use essas frases e não prometa folga que elas não mostram.
 
 ## Conta ou plano?
 - **Vai acontecer com certeza** (aluguel, condomínio, parcela de contrato): `recorrente_manual` ou `evento_futuro`. Entra em tudo, inclusive no "posso gastar". Se vem no cartão, `recorrente_manual` com `"forma": "cartao"`; se o extrato usa outro nome, `"texto": "trecho do extrato"`.
 - **É uma escolha** (feira, passeio, quanto guardar): `plano_gasto` ou `plano_meta`. Entra só nesta visão, porque no "posso gastar" esse dinheiro já está no gasto variável habitual.
 
 ## Limites
-- Vale o que está planejado. Gasto livre fora do plano só entra pelos botões, pela premissa ou por um `teto`; compare a coluna "Real" com a "Plano" antes de confiar nos meses futuros.
+- Vale o que está planejado. Gasto fora do plano só entra pelos botões, pela premissa ou por um `teto`; compare a coluna "Real" com a "Plano" antes de confiar nos meses futuros.
 - Se a soma dos lançamentos deixar a conta negativa no passado, sai um aviso: provavelmente a fonte deixou de trazer algum lançamento. Confira no extrato do banco e, com o aval do usuário, acrescente a linha em `transacao` com `fonte = manual`.
 - Fatura já fechada e ainda não paga (cartão que fecha num dia e vence em outro) não entra, nem aqui nem no resto do forecast; declare como `evento_futuro`.

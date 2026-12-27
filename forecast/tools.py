@@ -5,7 +5,7 @@ python3 -m forecast.tools <comando> --dados PASTA [--hoje AAAA-MM-DD] [--conta X
 Comandos: posso-gastar, saldo, proximos, cenario, registrar-previsao, avaliar, extrair, dashboard, calculadora, modelo-planilha, comparar-fontes (lê o Meu Pluggy só para leitura e compara com a aba transacao; --item ID), onboarding (pendências de configuração; --fonte pluggy; --parcelas DESC:VALOR:DATA:N; --modelo 50-30-20|6-potes devolve as linhas sugeridas, sem gravar).
 dashboard e calculadora escrevem um HTML em --saida (dados reais: nunca commitar nem publicar fora de artifact privado).
 compras (lista, baixas pelo extrato e dúvidas), compra-nova (--compra) e orcamento-mensal devolvem células para gravar na planilha.
-meses: cada mês fechado, real e planejado (o que entrou, gastos, metas, com quanto termina), a mesma conta da aba Mês a mês.
+meses: cada mês fechado, real e planejado (o que entrou, gastos, metas, com quanto termina), a estratégia e a recomendação; a mesma conta da aba Compras.
 Os filtros podem repetir e aceitam id ou nome. Nenhum comando grava na planilha nem no AUVP.
 """
 from __future__ import annotations

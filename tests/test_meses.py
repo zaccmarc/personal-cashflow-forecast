@@ -95,11 +95,28 @@ def test_quanto_guardar():
     assert v["regras"] == ["O máximo possível", "Sobra zero no mês", "O máximo possível, com folga de R$ 300", "R$ 2.000 por mês"]
     assert 0 <= v["cenarios"]["0|0"]["min"] < 10 and 300 <= v["cenarios"]["0|2"]["min"] < 310
     guarda = lambda c: sum(m["dep"] for m in c["meses"])
-    assert guarda(v["cenarios"]["0|0"]) > guarda(v["cenarios"]["0|1"]) > guarda(v["cenarios"]["50|1"])
-    livre = [m["livre"] for m in v["cenarios"]["50|0"]["meses"]]
-    assert livre[:7] == [0] * 7 and livre[7] == 200.0   # nem no passado, nem no mês corrente, nem no mês que já tem teto
+    assert guarda(v["cenarios"]["0|0"]) > guarda(v["cenarios"]["0|1"]) > guarda(v["cenarios"]["250|1"])
+    livre = [m["livre"] for m in v["cenarios"]["250|0"]["meses"]]
+    assert livre[:7] == [0] * 7 and livre[7] == 250.0   # nem no passado, nem no mês corrente, nem no mês que já tem teto
     assert visao_mensal(meta(regra="tudo"), HOJE)["meta"] is None
     assert not visao_mensal(_dados(), HOJE)["tem_regras"]
+
+
+def test_resumo_e_recomendacao():
+    apertado = _dados(("plano_meta", "Reserva", {"regra": "sobra_zero", "inicio": "2027-01"}), ("evento_futuro", "x", {"data": "2026-12-28", "valor": -3000}),
+                      compras=[{"nome": "Sofá", "valor": 900, "forma": "debito", "data": "2027-02-10"}, {"nome": "Mesa", "valor": 600, "forma": "debito", "data": "2027-03-10"}])
+    apertado["premissa"].append({"chave": "plano_livre_mensal_brl", "valor": "500"})
+    v = visao_mensal(apertado, HOJE)
+    c = v["cenarios"]["500|0"]
+    e = c["estrategia"]
+    assert e["ok"] and c["min"] >= 0 and "as 2 compras da lista (R$ 1.500)" in e["titulo"]
+    assert v["livre_padrao"] == 500 and e["limites"][0]["texto"].endswith("R$ 500 no mês")
+    assert any("se tudo fosse comprado agora" in p for p in e["pontos"])
+    guarda = sum(m["dep"] for m in c["meses"])
+    assert guarda == sum(m["dep"] for m in v["cenarios"]["0|0"]["meses"]) - 6 * 500   # o gasto livre sai do que se guarda
+    assert any(f"{guarda:,.0f}".replace(",", ".") in p for p in e["pontos"])
+    falta = visao_mensal(_dados(("plano_gasto", "Reforma", {"valor": 9000, "dia": 12})), HOJE)["cenarios"]["0|0"]["estrategia"]
+    assert not falta["ok"] and "falta dinheiro" in falta["titulo"] and falta["recomendacao"][0].startswith("Para fechar")
 
 
 def test_entradas_extras_reembolso_apelidos_e_aviso_de_lancamento_faltando():
@@ -152,6 +169,7 @@ console.log(JSON.stringify(Object.fromEntries(Object.entries(els).map(([k,v])=>[
     assert n(r["meta_guarda_no_plano"]) in p["mfr"] and p["mms"].count("<details") == 7 and p["mmh"].count("<details") == 5
     for m in r["meses"]:
         assert f"R$\u00a0{n(m['terminou_com'])}" in p["mms"] + p["mmh"]
+    assert r["estrategia"]["titulo"] in p["mest"]
     assert "Tênis &lt;b&gt;" in p["cpl1"] and "Tênis <b>" not in p["mms"] + p["cpl1"]
 
 

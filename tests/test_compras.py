@@ -72,7 +72,7 @@ def test_compra_nova_vai_e_volta_pela_planilha(tmp_path):
     assert (c["nome"], c["valor"], c["data"], c["criada_em"], c["status"]) == ("Fone", 1500.0, "2027-01-10", "2026-12-05", "planejada")
     assert ler_compras([{"nome": "x", "valor": "R$ 1.234,56"}, {"nome": "y", "valor": 5, "status": "cancelada"}, {}])[0]["valor"] == 1234.56
     html = gerar(d, HOJE)
-    assert '"nome": "Fone"' in html and 'data-tab="meses"' in html
+    assert '"nome": "Fone"' in html and 'data-tab="compras"' in html
     gravar(d, tmp_path)
     r = main(["compra-nova", "--dados", str(tmp_path), "--hoje", str(HOJE), "--compra", "Livro:50:Livre"])
     assert r["proxima_linha"] == 3 and r["acrescentar_linhas"][0][0] == "c20261205-2"
