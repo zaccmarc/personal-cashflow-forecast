@@ -1,6 +1,6 @@
 ---
 name: onboarding-forecast
-description: Configura o forecast para um usuário novo (ou refaz a configuração): entrevista curta que grava as premissas e as regras de negócio dele na planilha. Use na primeira vez, quando faltarem caixinhas ou premissas, ou quando o usuário pedir "configurar".
+description: Configura o forecast para um usuário novo (ou refaz a configuração) com uma entrevista curta que grava as premissas e as regras de negócio dele na planilha. Use na primeira vez, quando faltarem caixinhas ou premissas, ou quando o usuário pedir "configurar".
 ---
 
 # Onboarding do agente
@@ -18,7 +18,7 @@ Pré-requisito: já existir saldo e pelo menos algumas transações em `dados/` 
 1. Rode `python3 -m forecast.tools onboarding --dados dados` (só lê). Ele devolve as pendências na ordem em que vale perguntar.
 2. **Uma pergunta por vez**, curta, com uma sugestão sua marcada como sugestão. Respeite o ritmo dele; ele pode pular qualquer item e voltar depois.
 3. Grave cada resposta na hora, seguindo a skill `definicoes-negocio` (uma linha em `decisao` ou `premissa`, com nota da origem; nunca apague, marque `ativa = NAO` e crie outra).
-4. Ao final, rode `onboarding` de novo, confirme que as pendências sumiram e mostre as **definições usadas** (o mesmo bloco que as respostas do forecast mostram).
+4. Ao final, rode `onboarding` de novo, confirme que só restam as que ele pulou ou não tem e mostre as **definições usadas** (o mesmo bloco que as respostas do forecast mostram).
 
 ## O que perguntar (na ordem das pendências)
 | Pendência | O que perguntar | Onde grava |
@@ -27,12 +27,13 @@ Pré-requisito: já existir saldo e pelo menos algumas transações em `dados/` 
 | `caixinhas` (usuário sem caixinhas) | partir de um modelo da literatura ou montar as próprias | abas `caixinha` e `decisao` |
 | `naturezas` | cada caixinha é fixa, variável, poupança, quitação ou fica fora do cálculo? | `decisao` tipo `significado_caixinha` |
 | `mapeamento` | em que caixinha entra cada categoria que está sem caixinha (as mais frequentes primeiro) | `decisao` tipo `mapeamento_categoria`: `alvo` = categoria, `valor_json` = `{"caixinha": "Nome"}` |
-
 | `entradas_extras` | tem entradas não mensais (13º, férias, PLR, bônus, restituição)? valor e data. Se não souber o líquido, estime com as tabelas vigentes de INSS e IRRF, cite a fonte e registre "estimativa" na nota | `decisao` tipo `evento_futuro` (valor positivo) |
 | `parcelas_futuras` | a fonte não traz as parcelas que ainda vão cair no cartão: quais compras parceladas estão em andamento? (descrição, valor, data da próxima, quantas faltam). `onboarding --parcelas 'DESC:VALOR:AAAA-MM-DD:N[:JA_PAGAS]'` devolve as linhas, sem gravar | `decisao` tipo `evento_futuro`, uma linha por parcela |
-| `recorrentes_cartao` | pouco histórico de cartão para achar o que se repete: quais assinaturas e cobranças fixas estão no cartão? (descrição, valor, dia) | `decisao` tipo `recorrente_manual` |
+| `recorrentes_cartao` | pouco histórico de cartão para achar o que se repete: quais assinaturas e cobranças fixas estão no cartão? (descrição, valor, dia) | `decisao` tipo `recorrente_manual`, com o dia do pagamento da fatura |
+| `contas_irregulares` | quais contas de boleto ou Pix mudam de valor, nome ou dia (água, luz, transporte, doações)? O detector não as acha, e sem elas o "posso gastar" fica alto demais | `decisao` tipo `recorrente_manual`, uma linha por conta |
+| `compras` | já tem compras em mente? Basta o nome. Explique que, daqui em diante, é só falar "quero comprar X" | aba `compra` (comando `compra-nova`; skill `forecast-financeiro`, "Lista de compras") |
 
-Estas três são perguntas ao usuário porque nenhuma fonte entrega o dado pronto (o Open Finance, por exemplo, não traz parcelas futuras nem o 13º). O 13º, em particular, depende de data de efetivação, salário bruto e do que já foi pago; peça o que ele souber e deixe claro o que é estimativa.
+Se o usuário disser que não tem nada em uma delas, siga em frente: a pendência continua na lista, mas não bloqueia. As cinco últimas são perguntas ao usuário porque nenhuma fonte entrega o dado pronto (o Open Finance, por exemplo, pode não trazer parcelas futuras nem o 13º). O 13º, em particular, depende de data de efetivação, salário bruto e do que já foi pago; peça o que ele souber e deixe claro o que é estimativa.
 
 Depois do que a ferramenta lista, pergunte sobre o que ela não vê: pagamentos planejados com data (`quitacao_plano`), saídas mensais irregulares que o detector não pega (`recorrente_manual`) e entradas esperadas (`evento_futuro`). Os formatos estão em `forecast-financeiro`.
 

@@ -181,7 +181,8 @@ def nova_compra(texto: str, dados: dict, hoje: date) -> dict:
     if not nome or (valor and _num(valor) <= 0):
         raise ValueError("a compra precisa de nome, e o valor, quando houver, maior que zero")
     if caixinha.lower() not in nomes:
-        raise ValueError(f"caixinha não encontrada; as que existem: {', '.join(nomes.values())}")
+        raise ValueError(f"caixinha não encontrada; as que existem: {', '.join(nomes.values())}" if nomes else
+                         "não há caixinhas ainda; configure-as antes (`onboarding`, skill onboarding-forecast)")
     if forma not in FORMAS:
         raise ValueError(f"formas: {', '.join(FORMAS)}")
     n = int(_num(parcelas) or 1)

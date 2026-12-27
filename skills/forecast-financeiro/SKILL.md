@@ -1,6 +1,6 @@
 ---
 name: forecast-financeiro
-description: Agente de forecast de caixa pessoal. Use quando o usuário perguntar quanto pode gastar, como fica o saldo, o que vem aí, "e se eu pagar/comprar X", ou pedir para atualizar os dados ou o dashboard.
+description: Agente de forecast de caixa pessoal. Use quando o usuário perguntar quanto pode gastar, como fica o saldo, o que vem aí, "e se eu pagar/comprar X", disser que quer comprar algo (lista de compras), ou pedir para atualizar os dados ou o dashboard.
 ---
 
 # Agente de forecast financeiro
@@ -39,6 +39,7 @@ Com filtro de caixinha, categoria ou tag a resposta é o gasto estimado e o comp
 Simulação (`cenario`) nunca grava nada. O dashboard tem um simulador de compra próprio (valor, data e forma de pagamento): cabe quando o saldo não fica abaixo da reserva só com os compromissos; se o ritmo habitual estourar, "cabe, mas aperta". É uma regra sugerida, não decidida pelo usuário.
 
 ## Lista de compras (o usuário fala, você grava)
+- Se a planilha é de uma versão anterior e não tem as abas `compra` e `orcamento_mensal`, crie-as com os cabeçalhos de `modelo-planilha`.
 - "Quero comprar X por R$ Y": rode `compra-nova --compra "NOME:VALOR:CAIXINHA[:FORMA[:PARCELAS[:DATA]]]"` (forma `debito`, `cartao` ou `parcelado`) e acrescente a linha na aba `compra`. Se faltar a caixinha, sugira uma e diga que é sugestão; sem data, fica em "Sem data". Não faça interrogatório: o nome basta para começar, e o preço pode ficar vazio (`NOME::CAIXINHA`) até ele saber.
 - Mudou, comprou ou desistiu: altere a linha (`data`, `valor`, `status` = `planejada`, `comprada` ou `cancelada`). Nunca apague a linha.
 - Depois, republique o dashboard e responda com o efeito: quanto sobra na caixinha do mês e se cabe no saldo.
@@ -55,6 +56,8 @@ Quando a resposta depender de algo que não está em `decisao` ou `premissa` (na
 - `significado_caixinha`: alvo = nome da caixinha, `{"natureza": "fixo|variavel|poupanca|quitacao|ignorar"}`.
 - `quitacao_plano`: pagamento planejado; só entra no cálculo quando tiver `mes_pagamento` e `dia_pagamento`.
 - `evento_futuro`: `{"data": "AAAA-MM-DD", "valor": -500, "descricao": "..."}`.
+- `recorrente_manual`: saída mensal que o histórico não mostra, `{"descricao": "Conta de água", "valor": -100, "dia": 15}`. Sai do saldo nesse dia; se a cobrança vem no cartão, use o dia do pagamento da fatura.
+- `caixinha_transacao`: alvo = `id_externo` da transação, `{"caixinha": "Nome"}`.
 - `ignorar_transacao`: alvo = `id_externo` da transação.
 - `mapeamento_categoria`: alvo = id ou nome da categoria, `{"caixinha": "Nome"}`. Preenche a caixinha só das transações que não têm uma. Sem essa decisão nada muda. Vem do onboarding (`onboarding-forecast`).
 
@@ -62,6 +65,6 @@ Quando a resposta depender de algo que não está em `decisao` ou `premissa` (na
 Depois de atualizar, rode `registrar-previsao` e acrescente as linhas em `previsao`. Uma vez por semana rode `avaliar` e preencha a coluna `realizado` nas linhas indicadas; reporte erro médio e viés por método.
 
 ## Nunca
-- Chamar ferramentas de escrita do AUVP (`editar_transacao`, `criar_transacao_manual`, `marcar_transacao_com_tags`, `desmarcar_transacao_tags`, `chamar_endpoint` fora de GET). A chave atual escreve; a lista branca do código é a trava.
+- Chamar ferramentas de escrita do AUVP (`editar_transacao`, `criar_transacao_manual`, `marcar_transacao_com_tags`, `desmarcar_transacao_tags`, `chamar_endpoint` fora de GET). A chave pode ter permissão de escrita; a lista branca do código é a trava.
 - Commitar `dados/`, o bruto, o dashboard gerado ou qualquer valor real. Publicar dashboard só como artifact privado.
 - Decidir premissa por ele: sugira e registre como sugestão.
