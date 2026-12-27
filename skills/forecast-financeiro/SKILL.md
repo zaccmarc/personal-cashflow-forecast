@@ -1,6 +1,6 @@
 ---
 name: forecast-financeiro
-description: Agente de forecast de caixa pessoal. Use quando o usuário perguntar quanto pode gastar, como fica o saldo, o que vem aí, "e se eu pagar/comprar X", ou pedir para atualizar os dados ou o dashboard.
+description: Agente de forecast de caixa pessoal. Use quando o usuário perguntar quanto pode gastar, como fica o saldo, o que vem aí, "e se eu pagar/comprar X", disser que quer comprar algo (lista de compras), ou pedir para atualizar os dados ou o dashboard.
 ---
 
 # Agente de forecast financeiro
@@ -14,11 +14,14 @@ O AUVP só é lido (lista branca de leitura). A planilha é a única fonte da ve
 - Conector do Google Sheets ligado. Se faltar, diga isso e pare: o agente não roda sem ele.
 
 ## Rotina "atualizar" (antes de responder se os dados tiverem mais de 1 dia)
-1. Leia cada aba (`transacao`, `conta`, `saldo_snapshot`, `caixinha`, `categoria`, `decisao`, `premissa`, `fatura`, `previsao`) com `get_values` e salve em `dados/<aba>.json`. Resposta grande vem salva em arquivo: use esse arquivo (aceita `{"values": [...]}`).
+1. Leia cada aba (`transacao`, `conta`, `saldo_snapshot`, `caixinha`, `categoria`, `decisao`, `premissa`, `fatura`, `previsao`, `compra`, `raw_extracao`) com `get_values` e salve em `dados/<aba>.json`. Resposta grande vem salva em arquivo: use esse arquivo (aceita `{"values": [...]}`).
 2. `python3 -m forecast.tools extrair --dados dados --meses 6` lê a fonte (AUVP por padrão; `--fonte pluggy --item <itemId>` para o Meu Pluggy), grava o bruto em `dados/bruto/` e escreve `dados/novas.json` só com as linhas que ainda não estão na planilha.
-3. Para cada aba com `novas > 0`, acrescente as linhas na planilha com `append_values`/`update_values` a partir de `proxima_linha`, em blocos de até ~110 linhas, **sem cabeçalho**. A planilha tem 1.000 linhas por aba: aumente antes se for faltar. Datas já vêm com apóstrofo para virarem texto.
+3. Para cada aba com `novas > 0`, acrescente as linhas na planilha com `append_values`/`update_values` a partir de `proxima_linha`, em blocos de até ~110 linhas, **sem cabeçalho**. Confira o número de linhas da aba antes e aumente se for faltar. Datas já vêm com apóstrofo para virarem texto.
 4. Releia a aba e **confira**: contagem na planilha = antes + novas, sem duplicata. Se não bater, pare e diga.
+   Regrave também cada item de `dados/alteradas.json` na sua `linha` (a fonte mudou a caixinha, a data ou o valor). Se `sumiram_da_fonte` não vier vazio, não apague: diga ao usuário quais são.
 5. Refaça o passo 1 das abas que mudaram.
+6. `compras`: para cada item de `baixas`, grave `status`, `comprada_em` e `transacao_id` na `linha` da aba `compra`. As `duvidas` vão ao usuário em uma pergunta; se ele disser que não é aquela, acrescente o id em `descartadas`.
+7. `orcamento-mensal`: regrave a aba `orcamento_mensal` a partir da linha 2 (é calculada, pode ser sobrescrita).
 
 ## Perguntas e ferramentas
 Sempre `python3 -m forecast.tools <comando> --dados dados [--hoje AAAA-MM-DD]`, com filtros opcionais e repetíveis `--conta`, `--categoria`, `--caixinha`, `--tag` (id ou nome).
@@ -35,6 +38,13 @@ Sempre `python3 -m forecast.tools <comando> --dados dados [--hoje AAAA-MM-DD]`, 
 Com filtro de caixinha, categoria ou tag a resposta é o gasto estimado e o comprometido **daquele recorte**; o teto vale para o caixa inteiro.
 Simulação (`cenario`) nunca grava nada. O dashboard tem um simulador de compra próprio (valor, data e forma de pagamento): cabe quando o saldo não fica abaixo da reserva só com os compromissos; se o ritmo habitual estourar, "cabe, mas aperta". É uma regra sugerida, não decidida pelo usuário.
 
+## Lista de compras (o usuário fala, você grava)
+- Se a planilha é de uma versão anterior e não tem as abas `compra` e `orcamento_mensal`, crie-as com os cabeçalhos de `modelo-planilha`.
+- "Quero comprar X por R$ Y": rode `compra-nova --compra "NOME:VALOR:CAIXINHA[:FORMA[:PARCELAS[:DATA]]]"` (forma `debito`, `cartao` ou `parcelado`) e acrescente a linha na aba `compra`. Se faltar a caixinha, sugira uma e diga que é sugestão; sem data, fica em "Sem data". Não faça interrogatório: o nome basta para começar, e o preço pode ficar vazio (`NOME::CAIXINHA`) até ele saber.
+- Mudou, comprou ou desistiu: altere a linha (`data`, `valor`, `status` = `planejada`, `comprada` ou `cancelada`). Nunca apague a linha.
+- Depois, republique o dashboard e responda com o efeito: quanto sobra na caixinha do mês e se cabe no saldo.
+- Baixa automática (regra sugerida, não decidida pelo usuário): uma única transação depois da criação do item, na mesma caixinha com valor até 2% diferente, ou com o nome na descrição e valor até 15% diferente. Todo o resto vira pergunta.
+
 ## Como responder
 1. Comece pela resposta: o número que ele pediu, em reais, por dia, semana e mês, e o **dia crítico**.
 2. Dê as duas estimativas de gasto variável lado a lado (regra de três e regressão) e diga qual é qual. Não escolha uma por ele.
@@ -46,6 +56,8 @@ Quando a resposta depender de algo que não está em `decisao` ou `premissa` (na
 - `significado_caixinha`: alvo = nome da caixinha, `{"natureza": "fixo|variavel|poupanca|quitacao|ignorar"}`.
 - `quitacao_plano`: pagamento planejado; só entra no cálculo quando tiver `mes_pagamento` e `dia_pagamento`.
 - `evento_futuro`: `{"data": "AAAA-MM-DD", "valor": -500, "descricao": "..."}`.
+- `recorrente_manual`: saída mensal que o histórico não mostra, `{"descricao": "Conta de água", "valor": -100, "dia": 15}`. Sai do saldo nesse dia; se a cobrança vem no cartão, use o dia do pagamento da fatura.
+- `caixinha_transacao`: alvo = `id_externo` da transação, `{"caixinha": "Nome"}`.
 - `ignorar_transacao`: alvo = `id_externo` da transação.
 - `mapeamento_categoria`: alvo = id ou nome da categoria, `{"caixinha": "Nome"}`. Preenche a caixinha só das transações que não têm uma. Sem essa decisão nada muda. Vem do onboarding (`onboarding-forecast`).
 
@@ -53,6 +65,6 @@ Quando a resposta depender de algo que não está em `decisao` ou `premissa` (na
 Depois de atualizar, rode `registrar-previsao` e acrescente as linhas em `previsao`. Uma vez por semana rode `avaliar` e preencha a coluna `realizado` nas linhas indicadas; reporte erro médio e viés por método.
 
 ## Nunca
-- Chamar ferramentas de escrita do AUVP (`editar_transacao`, `criar_transacao_manual`, `marcar_transacao_com_tags`, `desmarcar_transacao_tags`, `chamar_endpoint` fora de GET). A chave atual escreve; a lista branca do código é a trava.
+- Chamar ferramentas de escrita do AUVP (`editar_transacao`, `criar_transacao_manual`, `marcar_transacao_com_tags`, `desmarcar_transacao_tags`, `chamar_endpoint` fora de GET). A chave pode ter permissão de escrita; a lista branca do código é a trava.
 - Commitar `dados/`, o bruto, o dashboard gerado ou qualquer valor real. Publicar dashboard só como artifact privado.
 - Decidir premissa por ele: sugira e registre como sugestão.

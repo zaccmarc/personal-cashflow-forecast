@@ -6,6 +6,7 @@ from datetime import date, timedelta
 from pathlib import Path
 from .decisoes import ler_premissas, ler_decisoes, ids_ignorados
 from .normalizacao import chave_descricao
+from .compras import ler_compras, primeiro_mes, resumo_mensal
 from .recorrentes import detectar_recorrentes
 from .servico import carregar_dir, calcular, montar_filtro, _tx
 from .variavel import PAGAMENTOS, e_parcela
@@ -89,11 +90,32 @@ def lista_transacoes(dados: dict, hoje: date, dias: int = 185, a_frente: int = 9
     return {"itens": itens[:limite], "total": len(itens), "caixinhas": [c["nome"] for c in dados["caixinha"]], "metas": metas}
 
 
+def previsto_por_caixinha(dados: dict, eventos: list[dict]) -> dict:
+    """Gastos fixos e decisões que o motor ainda espera, por mês e caixinha. A caixinha vem do lançamento mais recente
+    de mesma descrição; sem ela, "Sem caixinha". Fatura e parcelas ficam fora: já estão nas transações."""
+    nome = {str(c["id_externo"]): c["nome"] for c in dados["caixinha"]}
+    ultima: dict[str, tuple[str, str]] = {}
+    for t in dados["transacao"]:
+        cx, k = nome.get(str(t.get("caixinha_id") or "")), chave_descricao(t["descricao"])
+        if cx and float(t["valor"]) < 0 and str(t["data"]) > ultima.get(k, ("", ""))[0]:
+            ultima[k] = (str(t["data"]), cx)
+    out: dict[str, dict[str, float]] = {}
+    for e in eventos:
+        if e["valor"] < 0 and e["origem"] in ("recorrente", "decisao"):
+            m = out.setdefault(e["data"][:7], {})
+            c = ultima.get(chave_descricao(e["descricao"]), ("", "Sem caixinha"))[1]
+            m[c] = round(m.get(c, 0.0) - e["valor"], 2)
+    return out
+
+
 def _resultado(dados: dict, hoje: date, filtro=None) -> dict:
     r = calcular(dados, hoje, filtro, serie=True)
     r["transacoes"] = lista_transacoes(dados, hoje)
     r["gasto_caixinhas"] = gasto_por_caixinha(dados, hoje)
     r["gasto_tipos"] = gasto_por_tipo(dados, hoje)
+    r["previsto_caixinhas"] = previsto_por_caixinha(dados, r["eventos"] + r["cartao_previsto"])
+    r["mensal"] = {"primeiro": primeiro_mes(dados, hoje), "meses": resumo_mensal(dados, hoje, r["eventos"])}
+    r["compras"] = [{k: v for k, v in c.items() if k not in ("descartadas", "linha")} for c in ler_compras(dados.get("compra", []))]
     return r
 
 

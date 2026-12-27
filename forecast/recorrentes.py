@@ -21,6 +21,26 @@ def _por_dia_do_mes(itens: list[Transacao], folga: int = 5) -> list[list[Transac
     return grupos
 
 
+def _por_valor(itens: list[Transacao], minimo: int, folga: int, tolerancia: float = 0.01) -> list[list[Transacao]]:
+    """Separa entradas de mesma descrição por valor quase igual (ex.: salário em duas parcelas e 13º, todos
+    "Transferência Recebida"). Entradas avulsas entre as duas épocas emendam os dias em um grupo só; o valor
+    fixo de cada parcela desfaz isso. Só separa valores vistos em `minimo` meses, um por mês e na mesma época;
+    o resto volta junto."""
+    grupos, resto = [], []
+    itens = sorted(itens, key=lambda t: t.valor)
+    while itens:
+        g = [t for t in itens if t.valor - itens[0].valor <= abs(itens[0].valor) * tolerancia]
+        itens = itens[len(g):]
+        dia = median(t.data.day for t in g)
+        na_epoca = sum(min(abs(t.data.day - dia), 31 - abs(t.data.day - dia)) <= folga for t in g)
+        meses = {(t.data.year, t.data.month) for t in g}
+        if len(meses) >= minimo and len(g) == len(meses) and na_epoca >= max(minimo, 0.75 * len(g)):
+            grupos.append(g)
+        else:
+            resto += g
+    return grupos + ([resto] if resto else [])
+
+
 def detectar_recorrentes(transacoes: list[Transacao], minimo: int = 3, tolerancia_valor: float = 0.15,
                          tolerancia_dias: int = 5, sinal: int = -1, ultimos_meses: int | None = None) -> list[Recorrente]:
     """Grupo = mesma descrição normalizada e mesma época do mês, ~1 por mês, valor estável.
@@ -34,6 +54,10 @@ def detectar_recorrentes(transacoes: list[Transacao], minimo: int = 3, toleranci
         if not t.interna and t.valor * sinal > 0:
             brutos[chave_descricao(t.descricao)].append(t)
     grupos = [(c, g) for c, itens in brutos.items() for g in _por_dia_do_mes(itens)]
+    if sinal > 0:   # só entradas: em gasto variável, valores repetidos por acaso virariam recorrentes
+        grupos = [(c, s) for c, g in grupos
+                  for s in (_por_valor(g, minimo, tolerancia_dias)
+                            if g and max(t.data.day for t in g) - min(t.data.day for t in g) > 2 * tolerancia_dias else [g])]
     ref = max((t.data for t in transacoes), default=None)
     achados = []
     for chave, itens in grupos:

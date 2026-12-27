@@ -231,4 +231,5 @@ __pycache__/
 .pytest_cache/
 dados/
 dashboard*.html
+calculadora*.html
 bruto/

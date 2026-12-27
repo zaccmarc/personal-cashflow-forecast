@@ -19,7 +19,7 @@ from .projecao import projetar_saldo
 from .recorrentes import detectar_recorrentes, proximas_ocorrencias
 from .variavel import serie_variavel, regra_de_tres, regressao, acumulado, e_parcela, PAGAMENTOS
 
-ABAS_LEITURA = ["transacao", "conta", "saldo_snapshot", "caixinha", "categoria", "decisao", "premissa", "fatura", "previsao"]
+ABAS_LEITURA = ["transacao", "conta", "saldo_snapshot", "caixinha", "categoria", "decisao", "premissa", "fatura", "previsao", "compra", "raw_extracao"]
 
 
 def carregar_dir(pasta: str) -> dict[str, list[dict]]:
@@ -134,6 +134,17 @@ def calcular(dados: dict, hoje: date, filtro: Filtro | None = None, eventos_extr
 
     entradas = proximas_ocorrencias(detectar_recorrentes([t for t in cc if t.data <= hoje], sinal=+1, ultimos_meses=m),
                                     cc, hoje, fim)
+    # recorrente cobrado no cartão sai do caixa na fatura do ciclo, não no dia da cobrança
+    ult_no_cartao = {}
+    for no_cartao, ts in ((False, cc), (True, cartao)):
+        for t in ts:
+            k = chave_descricao(t.descricao)
+            if t.data <= hoje and t.valor < 0 and (k not in ult_no_cartao or t.data >= ult_no_cartao[k][0]):
+                ult_no_cartao[k] = (t.data, no_cartao)
+    no_cartao = [c for c in saidas_rec if ult_no_cartao.get(c.descricao, (None, False))[1]]
+    saidas_rec = [c for c in saidas_rec if c not in no_cartao]
+    cartao = cartao + [Transacao(c.data, f"{c.descricao} (previsto)", c.valor) for c in no_cartao]
+    saida["cartao_previsto"] = [_ev(c) for c in no_cartao]   # pela data da cobrança; já somado em `faturas`
     faturas, d = [], hoje
     while d < fim:
         f = fatura_aberta(cartao, d, int(prem["cartao_dia_fechamento"]), int(prem["cartao_dia_pagamento"]))
@@ -181,7 +192,8 @@ def calcular(dados: dict, hoje: date, filtro: Filtro | None = None, eventos_extr
                               "dia_menor_saldo": dmin.isoformat(), "primeiro_dia_abaixo_da_reserva": neg.isoformat() if neg else None,
                               "ultimo_dia_abaixo_da_reserva": ult.isoformat() if ult else None})
     saida["comportamento"] = comportamento
-    todos = sorted(comprom + receb, key=lambda e: e.data)
+    # o que já passou (ex.: quitação com data vencida) está no saldo de hoje: não entra na lista nem nos totais
+    todos = sorted((e for e in comprom + receb if hoje < e.data <= fim), key=lambda e: e.data)
     saida["eventos"] = [_ev(e) for e in todos]
     saida["semanas"] = _grupo(dias, hoje, todos, proj.saldo_por_dia, fim)
     if serie:

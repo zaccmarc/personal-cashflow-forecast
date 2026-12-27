@@ -191,5 +191,15 @@ def _declaracoes(dados: dict, dec: list[dict], hoje: date) -> list[dict]:
     if meses_cartao < 4:
         out.append({"id": "recorrentes_cartao", "bloqueia": False, "grava_em": "decisao (recorrente_manual)",
                     "pergunta": f"Só há {meses_cartao} mês(es) de compras no cartão, pouco para achar o que se repete. "
-                                "Quais assinaturas e cobranças mensais fixas estão no cartão (descrição, valor, dia)?"})
+                                "Quais assinaturas e cobranças mensais fixas estão no cartão (descrição, valor, dia)?",
+                    "dica": "Grave com o dia do pagamento da fatura, porque é nesse dia que o dinheiro sai da conta."})
+    if not any(d.get("tipo") == "recorrente_manual" for d in dec):
+        out.append({"id": "contas_irregulares", "bloqueia": False, "grava_em": "decisao (recorrente_manual)",
+                    "pergunta": "Quais contas você paga por boleto ou Pix e que mudam de valor, nome ou dia (água, luz, condomínio, "
+                                "transporte, doações)? O histórico não as reconhece sozinho. Diga valor aproximado e dia."})
+    if not dados.get("compra"):
+        out.append({"id": "compras", "bloqueia": False, "grava_em": "compra",
+                    "pergunta": "Você já tem compras em mente para os próximos meses? Basta o nome; preço, data e forma de pagamento "
+                                "podem vir depois.",
+                    "ajuda": "python3 -m forecast.tools compra-nova --compra 'NOME:VALOR:CAIXINHA[:FORMA[:PARCELAS[:DATA]]]' devolve a linha, sem gravar"})
     return out

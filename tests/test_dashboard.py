@@ -25,9 +25,9 @@ def test_calculadora_celular_leva_so_o_necessario():
     assert "transacoes" not in html and "gasto_tipos" not in html
 
 
-def test_modelo_da_planilha_lista_as_dez_abas():
+def test_modelo_da_planilha_lista_todas_as_abas():
     from forecast.tools import main
     r = main(["modelo-planilha"])
     assert set(r["abas"]) == {"transacao", "conta", "categoria", "caixinha", "saldo_snapshot", "fatura", "raw_extracao",
-                              "decisao", "premissa", "previsao"}
+                              "decisao", "premissa", "previsao", "compra", "orcamento_mensal"}
     assert r["premissas_padrao"]["cartao_dia_fechamento"] == 16

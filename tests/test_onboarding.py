@@ -1,4 +1,5 @@
 import json
+from datetime import date
 from forecast.decisoes import aplicar_mapeamento
 from forecast.onboarding import MODELOS, linhas_modelo, linhas_parcelas, pendencias
 from forecast.tools import main
@@ -81,3 +82,23 @@ def test_guia_da_fonte_pluggy_nao_vaza_valor(monkeypatch):
     assert r["variaveis_definidas"] == {"PLUGGY_CLIENT_ID": False, "PLUGGY_CLIENT_SECRET": True}
     assert "segredo-que-nao-pode-aparecer" not in json.dumps(r) and len(r["etapas"]) >= 6
     assert "erro" in main(["onboarding", "--dados", "/nonexistent", "--fonte", "x"])
+
+
+def test_pergunta_contas_irregulares_e_compras_so_enquanto_faltam():
+    ids = lambda d: {p["id"] for p in pendencias(d, date(2026, 6, 30))}
+    vazio = {"decisao": [], "compra": []}
+    assert {"contas_irregulares", "compras"} <= ids(vazio)
+    feito = {"decisao": [{"id": "d1", "tipo": "recorrente_manual", "alvo": "Água", "ativa": "SIM",
+                          "valor_json": '{"descricao": "Água", "valor": -100, "dia": 15}'}],
+             "compra": [{"id": "c1", "nome": "Tênis"}]}
+    assert not {"contas_irregulares", "compras"} & ids(feito)
+
+
+def test_frontmatter_das_skills_e_yaml_simples():
+    """Dois-pontos seguido de espaço no meio da descrição quebra o YAML, e o agente não carrega a skill."""
+    from pathlib import Path
+    skills = list((Path(__file__).parent.parent / "skills").glob("*/SKILL.md"))
+    assert skills
+    for f in skills:
+        campos = dict(l.split(": ", 1) for l in f.read_text(encoding="utf-8").split("---")[1].strip().splitlines())
+        assert campos["name"] == f.parent.name and ": " not in campos["description"], f

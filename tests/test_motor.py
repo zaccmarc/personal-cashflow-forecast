@@ -68,3 +68,18 @@ def test_projecao_do_mes_com_entradas_e_fatura():
     r = projetar_mes(1000.0, cc, [Transacao(date(2026, 11, 20), "loja", -500.0)], date(2026, 12, 5))
     assert [e["valor"] for e in r.entradas_esperadas] == [3000.0, 2700.0]
     assert r.saldo_fim == 1000.0 + 3000 + 2700 - 500
+
+
+def test_entradas_avulsas_nao_escondem_salario_em_duas_parcelas():
+    """13º (dias 18 e 26) e um pagamento adiantado (dia 22) emendam as épocas do mês; o salário continua previsto."""
+    h = []
+    for mes in range(6, 13):
+        h.append(Transacao(date(2026, mes, 13 if mes == 11 else 15), "Transferência Recebida", 3000.0))
+        h.append(Transacao(date(2026, mes, 22 if mes == 12 else 29), "Transferência Recebida", 2700.0))
+    h += [Transacao(date(2026, 11, 26), "Transferência Recebida", 2780.0),
+          Transacao(date(2026, 12, 18), "Transferência Recebida", 1900.0)]
+    hoje = date(2026, 12, 23)
+    rec = detectar_recorrentes(h, sinal=+1, ultimos_meses=6)
+    assert sorted(r.valor_tipico for r in rec) == [2700.0, 3000.0]
+    prox = proximas_ocorrencias(rec, h, hoje, date(2027, 1, 31))   # o adiantado de dezembro não se repete em 28/12
+    assert [(c.data, c.valor) for c in prox] == [(date(2027, 1, 15), 3000.0), (date(2027, 1, 28), 2700.0)]

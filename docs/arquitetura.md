@@ -71,7 +71,7 @@ Uma planilha privada do usuário, com uma aba por tabela (`premissa`, `decisao`,
 **Componentes do saldo projetado dia a dia** (o que já existe no motor, estendido a 2 meses):
 1. Saldo de hoje das contas correntes.
 2. Entradas esperadas (recorrentes aprovadas).
-3. Comprometido: recorrentes de saída, parcelas já lançadas, faturas do cartão (a aberta e a seguinte).
+3. Comprometido: recorrentes de saída, parcelas já lançadas, faturas do cartão (a aberta e as seguintes). Assinatura ou cobrança fixa que vem no cartão entra na fatura do ciclo em que cai, nunca como saída direta do saldo.
 4. Gasto variável estimado (regra de três ou regressão), só o que não é recorrente nem parcela.
 
 **Definição de "posso gastar" (sugestão, a confirmar):** o maior gasto diário constante *d* tal que o saldo projetado, depois de descontar *d* por dia, **nunca fique abaixo da reserva** em nenhum dia dos próximos 2 meses.

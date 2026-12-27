@@ -15,6 +15,7 @@ O Claude lê as skills sozinho a partir do `CLAUDE.md`; você não precisa adici
 - **Posso gastar?** O teto por dia, semana e mês e o dia crítico, sem e com o gasto variável habitual.
 - **Gasto variável, duas formas lado a lado:** regra de três (média diária da janela) e regressão linear (tendência semanal).
 - **E se?** Simula um pagamento ou compra sem gravar nada.
+- **Lista de compras:** você fala o que quer comprar; a lista mostra se cabe na caixinha do mês e no saldo, e o extrato dá baixa quando a compra acontece.
 - **Filtros** por conta, categoria, caixinha e tag, aplicados antes de qualquer cálculo.
 - **Qualidade:** cada previsão é guardada e comparada com o realizado (erro médio e viés).
 - **Decisões do usuário** (significado das caixinhas, reserva, pagamentos planejados) ficam numa aba própria e entram no cálculo na leitura.
@@ -40,6 +41,14 @@ python3 -m forecast.tools cenario --pagar 1500 --dia 2026-12-09 --dados dados
 python3 -m forecast.dashboard --dados dados --saida dashboard.html
 ```
 
+## Planejar compras
+Fale com o Claude como falaria com alguém: *"quero comprar um tênis de R$ 250 em janeiro, no cartão"*. Só o nome já basta; preço e data podem vir depois.
+1. Ele grava o item na aba `compra` da sua planilha e mostra o efeito no saldo e no orçamento da caixinha.
+2. A aba **Compras** do dashboard mostra a lista, o orçamento do mês e o saldo com e sem as compras (só leitura).
+3. Ao atualizar, ele procura a compra no extrato. Se achar uma única candidata clara, dá baixa; se tiver dúvida, pergunta.
+
+Sem Claude, `python3 -m forecast.tools compra-nova --dados dados --compra "Tênis:250:Desejos:cartao:1:2027-01-10"` devolve a linha para colar na planilha.
+
 ## Documentos
 - [CLAUDE.md](CLAUDE.md) e [AGENTS.md](AGENTS.md): instruções para agentes.
 - [docs/prompt-conexao.md](docs/prompt-conexao.md): prompt para plugar a ferramenta ao Claude.
@@ -55,7 +64,7 @@ Variáveis: veja `.env.example`. Nenhum dado real entra no repositório.
 
 ## Limites conhecidos
 - O histórico do AUVP tem cerca de 2 anos e o do Pluggy cerca de 12 meses; com menos de 6 meses na planilha, recorrentes e regressão ficam fracos (o agente avisa).
-- A fatura do cartão conta só o que o banco já lançou; o resto entra como gasto variável no dia da compra.
+- A fatura do cartão conta o que o banco já lançou e as cobranças fixas que vêm no cartão (assinaturas), que nunca saem direto do saldo; o resto entra como gasto variável no dia da compra.
 - Pagamentos planejados sem data não entram no cálculo; use o cenário.
 - Ferramenta educacional, não é aconselhamento financeiro.
 
