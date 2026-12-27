@@ -6,12 +6,13 @@ from __future__ import annotations
 import json
 from datetime import date, timedelta
 from .modelos import Compromisso
+from .normalizacao import chave_descricao
 
 PADRAO = {
     "horizonte_dias": 61, "janela_regra_de_tres_dias": 90, "janela_regressao_semanas": 12,
     "reserva_minima_brl": 0.0, "meta_poupanca_mensal_brl": 0.0, "cartao_dia_fechamento": 16,
     "cartao_dia_pagamento": 16, "cartao_conta_no_dia_da_compra": True, "recorrentes_meses": 6,
-    "sem_caixinha_e_variavel": True, "fonte_ativa": "",
+    "sem_caixinha_e_variavel": True, "fonte_ativa": "", "plano_meses": 6, "plano_livre_semanal_brl": 0,
 }
 NATUREZAS = {"fixo", "variavel", "poupanca", "quitacao", "ignorar"}
 PADRAO_FONTE = {"SPENDING": "variavel", "SAVINGS": "poupanca"}   # o que o AUVP diz, sempre "não confirmado"
@@ -72,10 +73,22 @@ def ids_ignorados(decisoes: list[dict]) -> set[str]:
 
 
 def recorrentes_manuais(decisoes: list[dict]) -> list[dict]:
-    """Saídas ou entradas que o usuário declarou recorrentes (o detector não pega: valor ou dia irregular)."""
+    """Saídas ou entradas que o usuário declarou recorrentes (o detector não pega: valor ou dia irregular). `forma` = cartao faz sair
+    na fatura; `texto` é o trecho que aparece no extrato, quando a descrição é outra."""
     return [{"descricao": d["valor"].get("descricao", d["alvo"]), "valor": float(d["valor"]["valor"]),
-             "dia": int(d["valor"]["dia"])} for d in decisoes
+             "dia": int(d["valor"]["dia"]), "cartao": str(d["valor"].get("forma", "")).lower() == "cartao",
+             "texto": chave_descricao(str(d["valor"].get("texto") or d["valor"].get("descricao", d["alvo"])))} for d in decisoes
             if d.get("tipo") == "recorrente_manual" and d["valor"].get("valor") and d["valor"].get("dia")]
+
+
+def recorrentes_ignorados(decisoes: list[dict]) -> list[str]:
+    """`ignorar_recorrente` (alvo = trecho da descrição): repetiu por acaso e não vai se repetir."""
+    return [k for d in decisoes if d.get("tipo") == "ignorar_recorrente" and (k := chave_descricao(str(d["alvo"])))]
+
+
+def apelidos(decisoes: list[dict]) -> list[tuple[str, str]]:
+    """`apelidos` (valor {"trecho da descrição": "nome para mostrar"}): só muda o rótulo, nunca o cálculo."""
+    return [(str(k).strip().lower(), str(v)) for d in decisoes if d.get("tipo") == "apelidos" for k, v in d["valor"].items() if str(k).strip()]
 
 
 def eventos_decididos(decisoes: list[dict], hoje: date | None = None, fim: date | None = None
@@ -88,7 +101,7 @@ def eventos_decididos(decisoes: list[dict], hoje: date | None = None, fim: date 
             while (a, m) <= (fim.year, fim.month):
                 d = date(a, m, min(r["dia"], 28))
                 if hoje < d <= fim:
-                    eventos.append(Compromisso(d, r["descricao"], r["valor"], "decisao"))
+                    eventos.append(Compromisso(d, r["descricao"], r["valor"], "decisao_cartao" if r["cartao"] else "decisao"))
                 a, m = (a + 1, 1) if m == 12 else (a, m + 1)
     for d in decisoes:
         v = d["valor"]

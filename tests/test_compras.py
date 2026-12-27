@@ -1,71 +1,15 @@
-"""Aba Compras e base sem digitação: contas da página (JavaScript), baixa pelo extrato e orçamento por mês (Python)."""
-import json, shutil, subprocess, pytest
-from datetime import date
+"""Lista de compras e base sem digitação: baixa pelo extrato e orçamento por mês."""
+import pytest
 from forecast.compras import baixas, ler_compras, nova_compra, orcamento_mensal
-from forecast.dashboard import gerar, _resultado
+from forecast.dashboard import gerar
 from forecast.extracao_cli import alteradas
 from forecast.pipeline import ABAS_USUARIO, de_matriz, para_celulas
-from forecast.servico import calcular
 from forecast.tools import main
 from tests.fixtures import dados_ficticios, gravar, HOJE
-
-RUNNER = """
-const fs=require('fs'),vm=require('vm');
-const [html,D,itens,mes,renda]=[fs.readFileSync(process.argv[2],'utf8'),...process.argv.slice(3).map(x=>JSON.parse(x))];
-const P=vm.runInNewContext(html.split('/*plano*/')[1].split('/*fim-plano*/')[0]+';PLANO');
-const sim=html.slice(html.indexOf('(function(){const S0=D.serie'),html.indexOf('window.SIM='));
-const saidas=vm.runInNewContext('var r;'+sim+'r=saidas})();r',{D});
-console.log(JSON.stringify({orc:P.orcamento(itens,mes,renda??P.renda(mes,D),D),renda:P.renda(mes,D),saidas:P.saidas(itens,D.hoje,saidas)}));
-"""
-sem_node = pytest.mark.skipif(shutil.which("node") is None, reason="node não instalado")
-
-
-def _js(tmp_path, itens, mes, renda):
-    d = dados_ficticios()
-    r = json.loads(json.dumps(_resultado(d, HOJE), default=str))
-    r["calendario"] = {}
-    r["transacoes"]["itens"] = []
-    (tmp_path / "d.html").write_text(gerar(d, HOJE))
-    (tmp_path / "r.js").write_text(RUNNER)
-    p = subprocess.run(["node", str(tmp_path / "r.js"), str(tmp_path / "d.html"),
-                        *(json.dumps(x) for x in (r, itens, mes, renda))], capture_output=True, text=True, check=True)
-    return json.loads(p.stdout)
-
 
 def _c(valor, forma="debito", parcelas=1, data="2026-12-10", **k):
     return {"id": "a", "nome": "x", "valor": valor, "caixinha": "Livre", "forma": forma, "parcelas": parcelas, "data": data,
             "status": "planejada", "comprada_em": "", "transacao_id": "", "criada_em": "2026-12-01", **k}
-
-
-@sem_node
-def test_orcamento_e_saidas_das_compras(tmp_path):
-    itens = [_c(300.0), _c(600.0, "parcelado", 3), _c(999.0, data=""),                      # sem data não conta
-             _c(50.0, status="comprada", comprada_em="2026-12-01"),                         # já está nas transações
-             _c(80.0, status="comprada", comprada_em="2026-12-05", transacao_id="7"),       # o extrato já trouxe
-             _c(70.0, status="comprada", comprada_em="2026-12-05"), _c(10.0, data="2026-11-01")]  # atrasada conta hoje
-    dez = _js(tmp_path, itens, "2026-12", 4000.0)
-    livre = next(x for x in dez["orc"] if x["nome"] == "Livre")
-    assert livre["orc"] == 800.0 and livre["plano"] == 580.0          # 300 + 200 + 70 + 10
-    assert livre["gasto"] == 250.0                                    # 5 dias de R$ 30 e a parcela já lançada
-    fixos = next(x for x in dez["orc"] if x["nome"] == "Fixos")
-    assert fixos["previsto"] == 1240.0 and round(fixos["sobra"], 2) == -840.0
-    jan = _js(tmp_path, itens, "2027-01", 4000.0)
-    assert next(x for x in jan["orc"] if x["nome"] == "Livre")["plano"] == 200.0
-    assert jan["renda"] == 4000.0
-    assert _js(tmp_path, itens, "2027-06", None)["renda"] == 4000.0   # fora do horizonte: repete o último mês coberto
-    assert sorted(map(tuple, dez["saidas"])) == [("2026-12-05", 10.0), ("2026-12-05", 70.0), ("2026-12-10", 300.0),
-                                                 ("2026-12-16", 200.0), ("2027-01-16", 200.0), ("2027-02-16", 200.0)]
-
-
-@sem_node
-def test_orcamento_da_planilha_bate_com_o_da_pagina(tmp_path):
-    d = dados_ficticios()
-    ls = orcamento_mensal(d, HOJE, calcular(d, HOJE)["eventos"])
-    assert [l["mes"] for l in ls][::3] == ["2026-07", "2026-08", "2026-09", "2026-10", "2026-11", "2026-12"]
-    for mes in ("2026-11", "2026-12"):
-        py = {l["caixinha"]: l for l in ls if l["mes"] == mes}
-        for x in _js(tmp_path, [], mes, None)["orc"]:
-            assert (x["orc"], x["gasto"]) == (py[x["nome"]]["orcamento"], py[x["nome"]]["gasto"]), (mes, x["nome"])
 
 
 def test_transferencia_propria_e_desconsiderada_ficam_fora():
@@ -128,7 +72,7 @@ def test_compra_nova_vai_e_volta_pela_planilha(tmp_path):
     assert (c["nome"], c["valor"], c["data"], c["criada_em"], c["status"]) == ("Fone", 1500.0, "2027-01-10", "2026-12-05", "planejada")
     assert ler_compras([{"nome": "x", "valor": "R$ 1.234,56"}, {"nome": "y", "valor": 5, "status": "cancelada"}, {}])[0]["valor"] == 1234.56
     html = gerar(d, HOJE)
-    assert '"nome": "Fone"' in html and 'data-tab="compras"' in html and "cpform" not in html
+    assert '"nome": "Fone"' in html and 'data-tab="meses"' in html
     gravar(d, tmp_path)
     r = main(["compra-nova", "--dados", str(tmp_path), "--hoje", str(HOJE), "--compra", "Livro:50:Livre"])
     assert r["proxima_linha"] == 3 and r["acrescentar_linhas"][0][0] == "c20261205-2"

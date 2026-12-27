@@ -31,6 +31,7 @@ Sempre `python3 -m forecast.tools <comando> --dados dados [--hoje AAAA-MM-DD]`, 
 | Quanto posso gastar por dia, semana e mês? | `posso-gastar` |
 | Como fica o saldo? | `saldo` (`--serie` para o dia a dia) |
 | O que vem aí? | `proximos` |
+| Com quanto termino cada mês? Quanto dá para guardar? | `meses` |
 | E se eu pagar ou comprar X? | `cenario --pagar 1500 --dia 2026-12-09` ou `--evento DATA:VALOR:DESCRICAO` |
 | Como estou indo contra o previsto? | `avaliar` |
 | Dashboard e calculadora | `python3 -m forecast.tools dashboard --dados dados --saida dashboard.html` e `... calculadora --saida calculadora.html`; procedimento completo na skill `gerar-artefatos-forecast`. Publique como artifact **privado**. Todo gráfico precisa de rótulos de valor (preferência do usuário), não só eixos |
@@ -38,11 +39,18 @@ Sempre `python3 -m forecast.tools <comando> --dados dados [--hoje AAAA-MM-DD]`, 
 Com filtro de caixinha, categoria ou tag a resposta é o gasto estimado e o comprometido **daquele recorte**; o teto vale para o caixa inteiro.
 Simulação (`cenario`) nunca grava nada. O dashboard tem um simulador de compra próprio (valor, data e forma de pagamento): cabe quando o saldo não fica abaixo da reserva só com os compromissos; se o ritmo habitual estourar, "cabe, mas aperta". É uma regra sugerida, não decidida pelo usuário.
 
+## Mês a mês (o usuário fala, você grava)
+Formatos e regras em `docs/mes-a-mes.md`; leia antes de gravar.
+- "Gasto R$ 40 na feira toda terça", "almoço com a família no primeiro domingo do mês": uma linha `plano_gasto` em `decisao`. "Quero guardar o que sobrar": uma linha `plano_meta`. Conta certa (condomínio, parcela de contrato) é `recorrente_manual` ou `evento_futuro`, porque também precisa contar no "posso gastar".
+- Mudou: marque a linha antiga `ativa = NAO` e crie outra. Não escreva item do usuário no código.
+- Depois rode `meses`, responda com o mês afetado (com quanto termina e o menor saldo) e republique o dashboard. Se o plano gastar bem menos que a média dos meses reais, diga isso.
+- Aviso de conta negativa no passado: a fonte deixou de trazer lançamento. Peça para ele conferir o extrato; não ajuste o saldo por conta própria.
+
 ## Lista de compras (o usuário fala, você grava)
 - Se a planilha é de uma versão anterior e não tem as abas `compra` e `orcamento_mensal`, crie-as com os cabeçalhos de `modelo-planilha`.
 - "Quero comprar X por R$ Y": rode `compra-nova --compra "NOME:VALOR:CAIXINHA[:FORMA[:PARCELAS[:DATA]]]"` (forma `debito`, `cartao` ou `parcelado`) e acrescente a linha na aba `compra`. Se faltar a caixinha, sugira uma e diga que é sugestão; sem data, fica em "Sem data". Não faça interrogatório: o nome basta para começar, e o preço pode ficar vazio (`NOME::CAIXINHA`) até ele saber.
 - Mudou, comprou ou desistiu: altere a linha (`data`, `valor`, `status` = `planejada`, `comprada` ou `cancelada`). Nunca apague a linha.
-- Depois, republique o dashboard e responda com o efeito: quanto sobra na caixinha do mês e se cabe no saldo.
+- Depois, republique o dashboard e responda com o efeito: em que mês ela sai do saldo, com quanto ele termina e o menor saldo (`meses`).
 - Baixa automática (regra sugerida, não decidida pelo usuário): uma única transação depois da criação do item, na mesma caixinha com valor até 2% diferente, ou com o nome na descrição e valor até 15% diferente. Todo o resto vira pergunta.
 
 ## Como responder
@@ -55,9 +63,10 @@ Simulação (`cenario`) nunca grava nada. O dashboard tem um simulador de compra
 Quando a resposta depender de algo que não está em `decisao` ou `premissa` (natureza de uma caixinha, dia de um pagamento, reserva), faça **uma pergunta curta com uma sugestão** e grave a resposta na planilha, seguindo a skill `definicoes-negocio`. Nunca apague uma decisão: marque `ativa = NAO` e crie outra. Tipos aceitos em `decisao`:
 - `significado_caixinha`: alvo = nome da caixinha, `{"natureza": "fixo|variavel|poupanca|quitacao|ignorar"}`.
 - `quitacao_plano`: pagamento planejado; só entra no cálculo quando tiver `mes_pagamento` e `dia_pagamento`.
-- `evento_futuro`: `{"data": "AAAA-MM-DD", "valor": -500, "descricao": "..."}`.
-- `recorrente_manual`: saída mensal que o histórico não mostra, `{"descricao": "Conta de água", "valor": -100, "dia": 15}`. Sai do saldo nesse dia; se a cobrança vem no cartão, use o dia do pagamento da fatura.
+- `evento_futuro`: `{"data": "AAAA-MM-DD", "valor": -500, "descricao": "..."}`; `"meta": true` mostra como meta na visão mês a mês.
+- `recorrente_manual`: saída mensal que o histórico não mostra, `{"descricao": "Conta de água", "valor": -100, "dia": 15}`. Sai do saldo nesse dia. Opcionais: `"forma": "cartao"` (sai na fatura; `dia` é o da cobrança) e `"texto"` (como aparece no extrato, se for outro nome).
 - `caixinha_transacao`: alvo = `id_externo` da transação, `{"caixinha": "Nome"}`.
+- `plano_gasto`, `plano_meta`, `entrada_extra`, `ignorar_recorrente`, `apelidos`: `docs/mes-a-mes.md`.
 - `ignorar_transacao`: alvo = `id_externo` da transação.
 - `mapeamento_categoria`: alvo = id ou nome da categoria, `{"caixinha": "Nome"}`. Preenche a caixinha só das transações que não têm uma. Sem essa decisão nada muda. Vem do onboarding (`onboarding-forecast`).
 

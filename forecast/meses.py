@@ -1,0 +1,374 @@
+"""Visão mês a mês: cada mês fechado do dia 1 ao último, o que entrou, o que foi gasto, o que foi para metas e com quanto terminou.
+
+Até hoje vale o que passou nas contas correntes; depois, o plano: compromissos do motor, lista de compras (aba `compra`) e as
+decisões `plano_gasto` e `plano_meta`. A fatura conta no mês em que é paga. Só lê; o painel apenas mostra o que sai daqui.
+"""
+from __future__ import annotations
+import calendar, re, unicodedata
+from collections import defaultdict
+from datetime import date, timedelta
+from math import floor
+from .compras import ler_compras, primeiro_mes
+from .decisoes import apelidos, ids_ignorados, ler_decisoes, ler_premissas, naturezas
+from .normalizacao import chave_descricao
+from .servico import calcular
+from .variavel import PAGAMENTOS
+
+DIAS = ("seg", "ter", "qua", "qui", "sex", "sab", "dom")
+LIVRES = (0, 50, 100, 150)   # opções do botão "gasto livre por semana" (R$)
+FOLGA = 300
+N_DE_M = re.compile(r"\b(\d{1,2})\s*/\s*(\d{1,2})\s*$")
+UM = timedelta(days=1)
+
+
+def _mais(ano: int, mes: int, n: int) -> tuple[int, int]:
+    z = ano * 12 + mes - 1 + n
+    return z // 12, z % 12 + 1
+
+
+def _fim_mes(ano: int, mes: int) -> date:
+    return date(ano, mes, calendar.monthrange(ano, mes)[1])
+
+
+def _limite(v, fim: bool = False) -> date | None:
+    """AAAA-MM ou AAAA-MM-DD; mês sem dia vale do primeiro (ou até o último) dia."""
+    s = str(v or "")
+    if not s:
+        return None
+    return date.fromisoformat(s) if len(s) > 7 else _fim_mes(int(s[:4]), int(s[5:7])) if fim else date.fromisoformat(s + "-01")
+
+
+def ocorrencias(v: dict, de: date, ate: date) -> list[date]:
+    """Dias em que uma regra cai, de `de` a `ate`: `data` (uma vez), `dia` (todo mês; 31 = último dia), `dia_semana` (toda semana) ou
+    `dia_semana` com `semana` 1 a 4 ou "ultima" (uma vez por mês). `inicio` e `fim` são opcionais. ValueError se a regra não disser quando."""
+    de, ate = max(de, _limite(v.get("inicio")) or de), min(ate, _limite(v.get("fim"), True) or ate)
+    if v.get("data"):
+        d = date.fromisoformat(str(v["data"]))
+        return [d] if de <= d <= ate else []
+    if v.get("dia_semana"):
+        nome = unicodedata.normalize("NFKD", str(v["dia_semana"]).lower()).encode("ascii", "ignore").decode()[:3]
+        d = de + timedelta(days=(DIAS.index(nome) - de.weekday()) % 7)
+        todos = [d + timedelta(days=7 * i) for i in range((ate - d).days // 7 + 1)] if d <= ate else []
+        s = str(v.get("semana") or "").lower()
+        if not s:
+            return todos
+        if s.startswith(("ultima", "última")):
+            return [x for x in todos if (x + timedelta(days=7)).month != x.month]
+        return [x for x in todos if (x.day - 1) // 7 + 1 == int(s)]
+    if not v.get("dia"):
+        raise ValueError("diga quando: data, dia ou dia_semana")
+    out, a, m = [], de.year, de.month
+    while (a, m) <= (ate.year, ate.month):
+        d = date(a, m, min(int(v["dia"]), calendar.monthrange(a, m)[1]))
+        if de <= d <= ate:
+            out.append(d)
+        a, m = _mais(a, m, 1)
+    return out
+
+
+def dia_da_fatura(d: date, fechamento: int, pagamento: int) -> date:
+    """Quando uma compra no cartão sai do caixa: compra no dia do fechamento já é da fatura seguinte (mesma regra do motor)."""
+    fechamento, pagamento = min(fechamento, 28), min(pagamento, 28)
+    a, m = _mais(d.year, d.month, 1 if d.day >= fechamento else 0)
+    if pagamento < fechamento:
+        a, m = _mais(a, m, 1)
+    return date(a, m, pagamento)
+
+
+def _realizado(dados: dict, de: date, hoje: date, dec: list[dict], nome) -> list[dict]:
+    """O que passou nas contas correntes, já com grupo (entra, gasto, meta) e rótulo. Transferência entre contas próprias se anula e fica fora."""
+    tipo = {c["id_externo"]: c["tipo"] for c in dados["conta"]}
+    cx = {str(c["id_externo"]): c["nome"] for c in dados["caixinha"]}
+    nat, _ = naturezas(dados["caixinha"], dec)
+    extra = {str(d["alvo"]): d["valor"] for d in dec if d.get("tipo") == "entrada_extra"}
+    ign, out = ids_ignorados(dec), []
+    for t in dados["transacao"]:
+        dia, desc, v = str(t["data"])[:10], str(t["descricao"]), float(t["valor"])
+        if tipo.get(t["conta_id_externo"]) != "BANK" or not de.isoformat() <= dia <= hoje.isoformat() or str(t["id_externo"]) in ign:
+            continue
+        x, c, low = extra.get(str(t["id_externo"]), {}), str(t.get("caixinha_id") or ""), desc.strip().lower()
+        if low in PAGAMENTOS:
+            g, n, p = "gasto", "Fatura do cartão", None
+        elif int(t.get("interna") or 0) or low.startswith("transferência entre contas próprias"):
+            g, n, p = "propria", "", None
+        elif v > 0 and (x.get("reembolso") or "estorno" in low):
+            g, n, p = "gasto", "Reembolsos e estornos", x.get("nome") or nome(desc)
+        elif v > 0:
+            g, n, p = "entra", x.get("nome") or nome(desc), None
+        elif nat.get(c) in ("quitacao", "poupanca"):
+            g, n, p = "meta", cx[c], nome(desc)
+        else:
+            g, n, p = "gasto", cx.get(c, "Sem caixinha"), nome(desc)
+        out.append({"data": dia, "grupo": g, "nome": n, "valor": v, "parte": p, "extra": bool(x) and g == "entra"})
+    return out
+
+
+def _parcelas_a_vir(cartao: list[dict], dec: list[dict]) -> list[tuple[date, str, float]]:
+    """Parcelas que a fonte ainda não lançou: continua cada "n/total" do último lançamento até o fim. Quem o usuário já declarou
+    (`evento_futuro`, comando `onboarding --parcelas`) fica fora."""
+    declaradas = {chave_descricao(str(d["valor"].get("descricao", d["alvo"]))) for d in dec if d.get("tipo") == "evento_futuro"}
+    series: list[dict] = []
+    for t in sorted(cartao, key=lambda t: str(t["data"])):
+        desc, v = str(t["descricao"]).strip(), float(t["valor"])
+        p = N_DE_M.search(desc)
+        if not p or v >= 0 or chave_descricao(desc) in declaradas:
+            continue
+        nome, n, total = desc[:p.start()].strip(), int(p[1]), int(p[2])
+        s = next((s for s in series if (s["nome"], s["total"]) == (nome, total) and abs(s["v"] - v) <= 1), None)   # centavos variam
+        if s is None:
+            series.append(s := {"nome": nome, "total": total, "v": v, "n": 0, "ult": []})
+        if n > s["n"]:
+            s["n"], s["ult"] = n, []
+        if n == s["n"]:   # duas compras iguais no mesmo dia são duas séries
+            s["ult"].append((date.fromisoformat(str(t["data"])[:10]), v))
+    out = []
+    for s in series:
+        for d, v in s["ult"]:
+            for i in range(1, s["total"] - s["n"] + 1):
+                a, m = _mais(d.year, d.month, i)
+                out.append((date(a, m, min(d.day, calendar.monthrange(a, m)[1])), f"{s['nome']} {s['n'] + i}/{s['total']}", v))
+    return out
+
+
+def _planejado(dados: dict, hoje: date, fim: date, prem: dict, dec: list[dict], nome, avisos: list[str]) -> list[dict]:
+    """Tudo que o plano espera depois de hoje, até `fim`, menos a meta por regra (que depende do resultado do mês)."""
+    longo = {**dados, "premissa": [*dados["premissa"], {"chave": "horizonte_dias", "valor": str((fim - hoje).days)}]}
+    r = calcular(longo, hoje)
+    fech, pag = int(prem["cartao_dia_fechamento"]), int(prem["cartao_dia_pagamento"])
+    itens, fatura = [], defaultdict(list)
+    por = lambda d, g, n, v, **k: itens.append({"data": d if isinstance(d, str) else d.isoformat(), "grupo": g, "nome": n,
+                                                "valor": round(v, 2), "parte": None, "extra": False, **k})
+
+    def sai(d: date, forma: str, n: str, v: float):
+        if forma == "cartao":
+            p = dia_da_fatura(d, fech, pag)
+            if hoje < p <= fim:
+                fatura[p.isoformat()].append([n, round(v, 2)])
+        else:
+            por(d, "gasto", n, v)
+
+    metas = {str(d["valor"].get("descricao", d["alvo"])) for d in dec if d.get("tipo") == "evento_futuro" and d["valor"].get("meta")}
+    unicos = {str(d["valor"].get("descricao", d["alvo"])) for d in dec if d.get("tipo") == "evento_futuro"}
+    for e in r["eventos"]:
+        if e["origem"] == "fatura":
+            continue   # refeita abaixo, com as partes
+        n, meta = nome(e["descricao"]), e["descricao"] in metas or e["descricao"].startswith("quitação ")
+        por(e["data"], "entra" if e["valor"] > 0 else "meta" if meta else "gasto", n, e["valor"], extra=e["valor"] > 0 and e["descricao"] in unicos)
+    ign, tipo = ids_ignorados(dec), {c["id_externo"]: c["tipo"] for c in dados["conta"]}
+    cartao = [t for t in dados["transacao"] if tipo.get(t["conta_id_externo"]) == "CREDIT" and str(t["id_externo"]) not in ign
+              and not int(t.get("ignorada") or 0)]
+    lancado = defaultdict(float)
+    for t in cartao:
+        if not int(t.get("interna") or 0):
+            lancado[dia_da_fatura(date.fromisoformat(str(t["data"])[:10]), fech, pag)] += float(t["valor"])
+    aberta = dia_da_fatura(hoje, fech, pag)   # fatura já fechada sai como no motor: só a do ciclo de hoje em diante
+    for p, v in lancado.items():
+        if aberta <= p <= fim and p > hoje:
+            fatura[p.isoformat()].append(["Compras e parcelas já lançadas", round(v, 2)])
+    for e in r["cartao_previsto"]:
+        sai(date.fromisoformat(e["data"]), "cartao", nome(e["descricao"]), e["valor"])
+    for d, n, v in _parcelas_a_vir(cartao, dec):
+        if d > hoje:
+            sai(d, "cartao", nome(n), v)
+
+    for c in ler_compras(dados.get("compra", [])):
+        dia = c["comprada_em"] if c["status"] == "comprada" else c["data"]
+        # comprada só conta até o extrato trazer a compra ou os dados passarem do dia dela; depois ela já está nas transações
+        if not dia or not c["valor"] or (c["status"] == "comprada" and (c["transacao_id"] or dia < hoje.isoformat())):
+            continue
+        d = max(date.fromisoformat(dia), hoje + UM)   # atrasada: conta a partir de amanhã
+        for i in range(c["parcelas"]):
+            a, m = _mais(d.year, d.month, i)
+            quando = date(a, m, min(d.day, calendar.monthrange(a, m)[1]))
+            sai(quando, "debito" if c["forma"] == "debito" else "cartao", c["nome"] + (f" {i + 1}/{c['parcelas']}" if c["parcelas"] > 1 else ""),
+                -c["valor"] / c["parcelas"])
+
+    for d in dec:
+        v = d["valor"]
+        if d.get("tipo") != "plano_gasto" and not (d.get("tipo") == "plano_meta" and not v.get("regra")):
+            continue
+        try:
+            for dia in ocorrencias(v, hoje + UM, fim):
+                if d["tipo"] == "plano_meta":
+                    por(dia, "meta", str(d["alvo"]), -abs(float(v["valor"])))
+                elif v.get("teto"):
+                    por(dia, "gasto", str(d["alvo"]), -abs(float(v["valor"])), teto=True)
+                else:
+                    sai(dia, str(v.get("forma") or "debito"), str(d["alvo"]), -abs(float(v["valor"])))
+        except (KeyError, ValueError) as e:
+            avisos.append(f"A regra '{d['alvo']}' do plano ficou fora: {'falta o valor' if isinstance(e, KeyError) else e}.")
+    for k, partes in fatura.items():
+        por(k, "gasto", "Fatura do cartão", sum(v for _, v in partes), partes=sorted(partes, key=lambda p: p[1]))
+    return itens
+
+
+def _regra_meta(dec: list[dict], hoje: date, fim: date, avisos: list[str]) -> dict | None:
+    """A meta que leva o que sobra (só uma): {"nome", "regra", "dias", "opcoes"}."""
+    regras = [d for d in dec if d.get("tipo") == "plano_meta" and d["valor"].get("regra")]
+    if len(regras) > 1:
+        avisos.append(f"Só uma meta pode levar o que sobra; valeu '{regras[0]['alvo']}'.")
+    if not regras:
+        return None
+    v, alvo = regras[0]["valor"], str(regras[0]["alvo"])
+    try:
+        dias = ocorrencias({"dia": 31, **v}, hoje + UM, fim)
+    except ValueError as e:
+        avisos.append(f"A meta '{alvo}' ficou fora: {e}.")
+        return None
+    regra = str(v["regra"])
+    if regra not in ("sobra_zero", "maximo", "fixo") or (regra == "fixo" and not v.get("valor")):
+        avisos.append(f"A meta '{alvo}' ficou fora: use a regra sobra_zero, maximo ou fixo (com valor).")
+        return None
+    return {"nome": alvo, "regra": regra, "folga": float(v.get("folga") or 0), "valor": float(v.get("valor") or 0), "dias": dias,
+            "opcoes": [float(x) for x in v.get("opcoes") or []]}
+
+
+def _saldos(abre: float, de: date, ate: date, delta: dict[str, float]) -> dict[str, float]:
+    s, out, d = abre, {}, de
+    while d <= ate:
+        s += delta.get(d.isoformat(), 0.0)
+        out[d.isoformat()] = s
+        d += UM
+    return out
+
+
+def _depositos(meta: dict, regra: str, valor: float, folga: float, saldos: dict[str, float], abre: float) -> dict[str, float]:
+    """Quanto a meta leva em cada dia dela. sobra_zero: o que entrou menos o que saiu no mês. maximo: tudo que não vai faltar em
+    nenhum dia depois. fixo: sempre `valor`."""
+    dias = [d.isoformat() for d in meta["dias"]]
+    if regra == "fixo":
+        return {d: valor for d in dias}
+    if regra == "sobra_zero":
+        fim_de = {}
+        for d, s in saldos.items():
+            fim_de[d[:7]] = s
+        ks = list(fim_de)
+        antes = {k: fim_de[ks[i - 1]] if i else abre for i, k in enumerate(ks)}
+        return {d: max(0.0, round(fim_de[d[:7]] - antes[d[:7]], 2)) for d in dias}
+    menor, m = {}, float("inf")
+    for d in reversed(saldos):
+        menor[d] = m = min(m, saldos[d])
+    out, ja = {}, 0.0
+    for d in dias:
+        out[d] = float(max(0, floor((menor[d] - folga - ja) / 10 + 1e-9) * 10))
+        ja += out[d]
+    return out
+
+
+def _rotulo_regra(regra: str, valor: float, folga: float) -> str:
+    r = lambda v: f"R$ {v:,.0f}".replace(",", ".")
+    return {"sobra_zero": "Sobra zero no mês", "fixo": f"{r(valor)} por mês",
+            "maximo": "O máximo possível" + (f", com folga de {r(folga)}" if folga else "")}[regra]
+
+
+def visao_mensal(dados: dict, hoje: date) -> dict:
+    """Meses reais (até 6, contando o atual) e o plano dos próximos `plano_meses`, com cada combinação de gasto livre e regra de meta."""
+    prem, dec, avisos = ler_premissas(dados["premissa"]), ler_decisoes(dados["decisao"]), []
+    ap, reserva = apelidos(dec), float(prem["reserva_minima_brl"])
+    nome = lambda s: next((v for k, v in ap if k in chave_descricao(s) or k in s.lower()), s[:1].upper() + s[1:])
+    de = date.fromisoformat(primeiro_mes(dados, hoje) + "-01")
+    fim = _fim_mes(*_mais(hoje.year, hoje.month, int(prem["plano_meses"])))
+    alem = _fim_mes(*_mais(fim.year, fim.month, 1))   # um mês a mais, escondido: o "máximo" não pode deixar faltar logo depois do fim
+    real = _realizado(dados, de, hoje, dec, nome)
+    # o saldo de hoje vem do banco; o de abertura é ele menos tudo que passou
+    abre = round(calcular(dados, hoje)["saldo_caixa"] - sum(i["valor"] for i in real), 2)
+    plano = _planejado(dados, hoje, alem, prem, dec, nome, avisos)
+    base = defaultdict(float)
+    for i in real + plano:
+        base[i["data"]] += i["valor"]
+
+    meses: dict[str, dict] = {}
+    a, m = de.year, de.month
+    while (a, m) <= (fim.year, fim.month):
+        k = f"{a}-{m:02d}"
+        meses[k] = {"mes": k, "situacao": "real" if k < hoje.isoformat()[:7] else "em andamento" if k == hoje.isoformat()[:7] else "plano",
+                    "entra": 0.0, "extra": 0.0, "gasto": 0.0, "meta": 0.0, "g": {"entra": {}, "gasto": {}, "meta": {}}, "teto": 0.0}
+        a, m = _mais(a, m, 1)
+    for i in real + plano:
+        x = meses.get(i["data"][:7])
+        if not x or i["grupo"] == "propria":
+            continue
+        x[i["grupo"]] += i["valor"]
+        x["extra"] += i["valor"] if i["extra"] else 0
+        x["teto"] += i["valor"] if i.get("teto") else 0
+        o = x["g"][i["grupo"]].setdefault(i["nome"], {"valor": 0.0, "partes": {}, "extra": False})
+        o["valor"] += i["valor"]
+        o["extra"] |= i["extra"]
+        for n, v in i.get("partes") or ([[i["parte"], i["valor"]]] if i["parte"] else []):
+            o["partes"][n] = o["partes"].get(n, 0.0) + v
+    for x in meses.values():
+        x["detalhe"] = {g: _detalhe(por, x["entra"] if g == "entra" else 0) for g, por in x.pop("g").items()}
+        x.update({c: round(x[c], 2) for c in ("entra", "extra", "gasto", "meta", "teto")})
+
+    meta, padrao_livre = _regra_meta(dec, hoje, fim, avisos), float(prem["plano_livre_semanal_brl"])
+    livres = sorted({*map(float, LIVRES), padrao_livre})
+    regras = [("nenhuma", 0.0, 0.0)]
+    if meta:
+        escolhida = (meta["regra"], meta["valor"] if meta["regra"] == "fixo" else 0.0, meta["folga"] if meta["regra"] == "maximo" else 0.0)
+        regras = [escolhida] + [r for r in [("sobra_zero", 0.0, 0.0), ("maximo", 0.0, 0.0), ("maximo", 0.0, float(FOLGA)),
+                                            *(("fixo", o, 0.0) for o in meta["opcoes"])] if r != escolhida]
+    com_livre = {k for k, x in meses.items() if x["situacao"] == "plano" and not x["teto"]}
+    if fim.isoformat()[:7] in com_livre:
+        com_livre.add(alem.isoformat()[:7])
+    cenarios = {}
+    for l in livres:
+        delta, livre_mes = dict(base), defaultdict(float)
+        for d in _dias(hoje + UM, alem):
+            if l and d[:7] in com_livre:
+                delta[d] = delta.get(d, 0.0) - l / 7
+                livre_mes[d[:7]] += l / 7
+        s0 = _saldos(abre, de, alem, delta)
+        for n, (regra, valor, folga) in enumerate(regras):
+            dep = _depositos(meta, regra, valor, folga + reserva, s0, abre) if meta else {}
+            s = _saldos(abre, de, alem, {**delta, **{d: delta.get(d, 0.0) - v for d, v in dep.items()}}) if dep else s0
+            linhas, ini = [], abre
+            for k in meses:
+                do_mes = {d: v for d, v in s.items() if d[:7] == k}
+                dia, ult = min(do_mes, key=do_mes.get), list(do_mes.values())[-1]
+                linhas.append({"ini": round(ini, 2), "fim": round(ult, 2), "min": round(do_mes[dia], 2), "dia": dia,
+                               "livre": round(livre_mes[k], 2), "dep": round(sum(v for d, v in dep.items() if d[:7] == k), 2)})
+                ini = ult
+            futuro = {d: v for d, v in s.items() if hoje.isoformat() < d <= fim.isoformat()}
+            dia = min(futuro, key=futuro.get)
+            cenarios[f"{l:g}|{n}"] = {"meses": linhas, "min": round(futuro[dia], 2), "dia": dia}
+    reais = [d for d in cenarios[f"{padrao_livre:g}|0"]["meses"] if d["dia"] <= hoje.isoformat()]
+    if reais and min(x["min"] for x in reais) < -0.005:
+        p = min(reais, key=lambda x: x["min"])
+        avisos.append(f"Somando os lançamentos, a conta teria ficado negativa em {p['dia']}. Se isso não aconteceu, a fonte deixou de trazer "
+                      "algum lançamento; confira com o extrato do banco.")
+    return {"meses": list(meses.values()), "abre": abre, "livres": livres, "livre_padrao": padrao_livre, "reserva": reserva,
+            "meta": meta and meta["nome"], "regras": [_rotulo_regra(*r) for r in regras] if meta else [],
+            "cenarios": cenarios, "tem_regras": any(d.get("tipo") in ("plano_gasto", "plano_meta") for d in dec), "avisos": avisos}
+
+
+def _dias(de: date, ate: date) -> list[str]:
+    return [(de + timedelta(days=i)).isoformat() for i in range((ate - de).days + 1)]
+
+
+def _detalhe(por: dict, total: float, partes: int = 8) -> list[dict]:
+    """Linhas do mês, da maior para a menor. Entradas miúdas (menos de 10% do que entrou) se juntam em "Outras entradas"."""
+    if total:
+        miudas = {n: o for n, o in por.items() if not o["extra"] and o["valor"] < total * 0.1}
+        if len(miudas) > 1:
+            por = {n: o for n, o in por.items() if n not in miudas}
+            por["Outras entradas"] = {"valor": sum(o["valor"] for o in miudas.values()), "partes": {n: o["valor"] for n, o in miudas.items()}}
+    out = []
+    for n, o in sorted(por.items(), key=lambda x: -abs(x[1]["valor"])):
+        ps = sorted(o["partes"].items(), key=lambda p: -abs(p[1]))
+        if len(ps) > partes and n != "Fatura do cartão":
+            ps = ps[:partes] + [(f"Outros {len(ps) - partes} itens", sum(v for _, v in ps[partes:]))]
+        out.append({"nome": n, "valor": round(o["valor"], 2), "partes": [] if len(ps) == 1 and ps[0][0] == n else [[a, round(b, 2)] for a, b in ps]})
+    return out
+
+
+def resumo(dados: dict, hoje: date) -> dict:
+    """Para o agente (comando `meses`): cada mês com as escolhas gravadas na planilha."""
+    v = visao_mensal(dados, hoje)
+    c = v["cenarios"][f"{v['livre_padrao']:g}|0"]
+    linhas = [{"mes": m["mes"], "situacao": m["situacao"], "entrou": m["entra"], "do_que_entrou_extra": m["extra"],
+               "gastos": round(m["gasto"] - x["livre"], 2), "metas": round(m["meta"] - x["dep"], 2), "resultado": round(x["fim"] - x["ini"], 2),
+               "terminou_com": x["fim"], "menor_saldo": x["min"], "dia_menor_saldo": x["dia"], "detalhe": m["detalhe"]}
+              for m, x in zip(v["meses"], c["meses"])]
+    return {"meses": linhas, "menor_saldo_do_plano": {"valor": c["min"], "dia": c["dia"]},
+            "meta": v["meta"], "regra_da_meta": v["regras"][0] if v["regras"] else None, "meta_guarda_no_plano": round(sum(x["dep"] for x in c["meses"]), 2),
+            "gasto_livre_por_semana": v["livre_padrao"], "avisos": v["avisos"], "nada_foi_gravado": True}

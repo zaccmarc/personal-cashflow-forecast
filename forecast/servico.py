@@ -9,7 +9,7 @@ from datetime import date, timedelta
 from pathlib import Path
 from .cartao import fatura_aberta
 from . import calendario as _cal
-from .decisoes import ler_premissas, ler_decisoes, naturezas, ids_ignorados, eventos_decididos, recorrentes_manuais, aplicar_mapeamento, aplicar_fonte
+from .decisoes import ler_premissas, ler_decisoes, naturezas, ids_ignorados, eventos_decididos, recorrentes_manuais, recorrentes_ignorados, aplicar_mapeamento, aplicar_fonte
 from .filtro import Filtro
 from .modelos import Transacao, Compromisso
 from .normalizacao import chave_descricao
@@ -93,13 +93,22 @@ def calcular(dados: dict, hoje: date, filtro: Filtro | None = None, eventos_extr
     lancados = [t for t in cc + cartao if t.descricao.strip().lower() not in PAGAMENTOS]  # inclui o futuro já lançado
     passado = [t for t in lancados if t.data <= hoje and not e_parcela(t.descricao)]       # parcela não é recorrente
     m = int(prem["recorrentes_meses"])
-    rec_saidas = detectar_recorrentes(passado, sinal=-1, ultimos_meses=m)
+    declarados, ignorados = recorrentes_manuais(dec), recorrentes_ignorados(dec)
+    def ja_lancado(e):   # a cobrança declarada que o banco já trouxe (mesma época do mês, valor até 30% diferente)
+        d = next((d for d in declarados if d["descricao"] == e.descricao and d["valor"] == e.valor), None)
+        return d and d["texto"] and any(d["texto"] in chave_descricao(t.descricao) and abs((t.data - e.data).days) <= 7
+                                        and abs(t.valor - e.valor) <= 0.3 * abs(e.valor) for t in lancados)
+    extra = [e for e in extra if not ja_lancado(e)]
+    def detectados(ts, sinal):   # o que o usuário declarou ou mandou ignorar não entra outra vez pelo detector
+        return [r for r in detectar_recorrentes(ts, sinal=sinal, ultimos_meses=m) if not any(k in r.descricao for k in ignorados)
+                and not any(d["texto"] and d["texto"] in r.descricao and abs(d["valor"] - r.valor_tipico) <= 0.15 * abs(d["valor"]) for d in declarados)]
+    rec_saidas = detectados(passado, -1)
     saidas_rec = proximas_ocorrencias(rec_saidas, lancados, hoje, fim)
     chaves_rec = {r.descricao for r in rec_saidas}
 
     # variável: sempre sobre o que o filtro deixou passar
-    manuais = [(chave_descricao(r["descricao"]), r["valor"]) for r in recorrentes_manuais(dec)]
-    calc_var = [l for l in calc if not any(chave_descricao(l["descricao"]) == k and abs(float(l["valor"]) - v) <= 0.5
+    manuais = [(r["texto"], r["valor"]) for r in declarados if r["texto"]]
+    calc_var = [l for l in calc if not any(k in chave_descricao(l["descricao"]) and abs(float(l["valor"]) - v) <= 0.5
                                            for k, v in manuais)]   # já contado como recorrente declarado
     sv = serie_variavel(calc_var, nat, bool(prem["sem_caixinha_e_variavel"]), chaves_rec, hoje, chave_descricao)
     horizonte = (fim - hoje).days
@@ -132,7 +141,7 @@ def calcular(dados: dict, hoje: date, filtro: Filtro | None = None, eventos_extr
                                "O teto de gasto vale para o caixa inteiro (rode sem filtro de caixinha, categoria ou tag).")
         return saida
 
-    entradas = proximas_ocorrencias(detectar_recorrentes([t for t in cc if t.data <= hoje], sinal=+1, ultimos_meses=m),
+    entradas = proximas_ocorrencias(detectados([t for t in cc if t.data <= hoje], +1),
                                     cc, hoje, fim)
     # recorrente cobrado no cartão sai do caixa na fatura do ciclo, não no dia da cobrança
     ult_no_cartao = {}
@@ -143,6 +152,8 @@ def calcular(dados: dict, hoje: date, filtro: Filtro | None = None, eventos_extr
                 ult_no_cartao[k] = (t.data, no_cartao)
     no_cartao = [c for c in saidas_rec if ult_no_cartao.get(c.descricao, (None, False))[1]]
     saidas_rec = [c for c in saidas_rec if c not in no_cartao]
+    no_cartao += [Compromisso(e.data, e.descricao, e.valor, "decisao") for e in extra if e.origem == "decisao_cartao"]
+    extra = [e for e in extra if e.origem != "decisao_cartao"]
     cartao = cartao + [Transacao(c.data, f"{c.descricao} (previsto)", c.valor) for c in no_cartao]
     saida["cartao_previsto"] = [_ev(c) for c in no_cartao]   # pela data da cobrança; já somado em `faturas`
     faturas, d = [], hoje

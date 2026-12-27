@@ -15,7 +15,8 @@ O Claude lê as skills sozinho a partir do `CLAUDE.md`; você não precisa adici
 - **Posso gastar?** O teto por dia, semana e mês e o dia crítico, sem e com o gasto variável habitual.
 - **Gasto variável, duas formas lado a lado:** regra de três (média diária da janela) e regressão linear (tendência semanal).
 - **E se?** Simula um pagamento ou compra sem gravar nada.
-- **Lista de compras:** você fala o que quer comprar; a lista mostra se cabe na caixinha do mês e no saldo, e o extrato dá baixa quando a compra acontece.
+- **Mês a mês:** com quanto você termina cada mês, os que já passaram e os próximos 6, com suas contas, compras, gastos planejados e quanto dá para guardar.
+- **Lista de compras:** você fala o que quer comprar; a compra entra no mês certo do plano, e o extrato dá baixa quando ela acontece.
 - **Filtros** por conta, categoria, caixinha e tag, aplicados antes de qualquer cálculo.
 - **Qualidade:** cada previsão é guardada e comparada com o realizado (erro médio e viés).
 - **Decisões do usuário** (significado das caixinhas, reserva, pagamentos planejados) ficam numa aba própria e entram no cálculo na leitura.
@@ -37,14 +38,18 @@ Quem lê e escreve a planilha é o Claude, pelo conector do Google Sheets. O pro
 Sem Claude, os comandos funcionam sobre arquivos exportados da planilha:
 ```
 python3 -m forecast.tools posso-gastar --dados dados
+python3 -m forecast.tools meses --dados dados
 python3 -m forecast.tools cenario --pagar 1500 --dia 2026-12-09 --dados dados
 python3 -m forecast.dashboard --dados dados --saida dashboard.html
 ```
 
+## Planejar os meses
+Conte ao Claude o que se repete e o que você quer guardar: *"gasto R$ 40 na feira toda terça"*, *"almoço com a família no primeiro domingo do mês"*, *"quero guardar o que sobrar"*. Ele grava a regra na aba `decisao` e a aba **Mês a mês** do dashboard mostra quanto entra, quanto sai, com quanto o mês termina e o menor saldo. Botões na página comparam mais gasto livre ou outra forma de guardar, sem gravar nada. Regras e formatos: [docs/mes-a-mes.md](docs/mes-a-mes.md).
+
 ## Planejar compras
 Fale com o Claude como falaria com alguém: *"quero comprar um tênis de R$ 250 em janeiro, no cartão"*. Só o nome já basta; preço e data podem vir depois.
-1. Ele grava o item na aba `compra` da sua planilha e mostra o efeito no saldo e no orçamento da caixinha.
-2. A aba **Compras** do dashboard mostra a lista, o orçamento do mês e o saldo com e sem as compras (só leitura).
+1. Ele grava o item na aba `compra` da sua planilha e mostra o efeito nos meses.
+2. A compra com data e preço entra na aba **Mês a mês**, na fatura certa se for no cartão; a lista fica logo abaixo dos meses (só leitura).
 3. Ao atualizar, ele procura a compra no extrato. Se achar uma única candidata clara, dá baixa; se tiver dúvida, pergunta.
 
 Sem Claude, `python3 -m forecast.tools compra-nova --dados dados --compra "Tênis:250:Desejos:cartao:1:2027-01-10"` devolve a linha para colar na planilha.
@@ -53,6 +58,7 @@ Sem Claude, `python3 -m forecast.tools compra-nova --dados dados --compra "Têni
 - [CLAUDE.md](CLAUDE.md) e [AGENTS.md](AGENTS.md): instruções para agentes.
 - [docs/prompt-conexao.md](docs/prompt-conexao.md): prompt para plugar a ferramenta ao Claude.
 - [docs/planilha.md](docs/planilha.md): abas e colunas da base de dados.
+- [docs/mes-a-mes.md](docs/mes-a-mes.md): a visão mês a mês e as regras do plano.
 - [docs/prompt-portar-para-codex.md](docs/prompt-portar-para-codex.md): prompt para portar a operação para o Codex.
 - [docs/arquitetura.md](docs/arquitetura.md): desenho do sistema.
 
