@@ -23,7 +23,7 @@ Os dois aceitam `--hoje AAAA-MM-DD`. Cada comando devolve `{"arquivo", "bytes"}`
 6. **Reportar**: os dois links, a data dos dados e o que mudou desde a última rodada.
 
 ## Aba Mês a mês (só leitura)
-- Mostra os meses reais e os planejados (entrou, gastos, metas, com quanto termina, menor saldo) e, abaixo, a lista da aba `compra`. Regras em `docs/mes-a-mes.md`. Ninguém digita na página: tudo muda pela conversa (skill `forecast-financeiro`, "Mês a mês" e "Lista de compras") e aparece ao republicar.
+- Mostra sempre 7 meses, do atual em diante, com o histórico recolhido (entrou, gastos, metas, com quanto termina, menor saldo) e, abaixo, a lista da aba `compra`. Regras em `docs/mes-a-mes.md`. Ninguém digita na página: tudo muda pela conversa (skill `forecast-financeiro`, "Mês a mês" e "Lista de compras") e aparece ao republicar.
 - Os botões (gasto livre e quanto guardar) só comparam; a escolha gravada na planilha é a primeira. Confira antes de publicar: os números da página são os do comando `meses`.
 - A lista e as regras do plano não entram no cálculo das outras abas. Item comprado conta no saldo até o extrato trazer a transação; depois, quem conta é ela.
 

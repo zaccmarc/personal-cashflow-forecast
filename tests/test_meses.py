@@ -149,9 +149,9 @@ console.log(JSON.stringify(Object.fromEntries(Object.entries(els).map(([k,v])=>[
     gravar(d, tmp_path)
     r = main(["meses", "--dados", str(tmp_path), "--hoje", str(HOJE)])
     n = lambda v: f"{abs(v):,.0f}".replace(",", ".")
-    assert n(r["meta_guarda_no_plano"]) in p["mfr"] and p["mms"].count("<details") == 12
+    assert n(r["meta_guarda_no_plano"]) in p["mfr"] and p["mms"].count("<details") == 7 and p["mmh"].count("<details") == 5
     for m in r["meses"]:
-        assert f"R$\u00a0{n(m['terminou_com'])}" in p["mms"]
+        assert f"R$\u00a0{n(m['terminou_com'])}" in p["mms"] + p["mmh"]
     assert "Tênis &lt;b&gt;" in p["cpl1"] and "Tênis <b>" not in p["mms"] + p["cpl1"]
 
 

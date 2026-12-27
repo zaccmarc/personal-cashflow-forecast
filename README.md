@@ -15,7 +15,7 @@ O Claude lê as skills sozinho a partir do `CLAUDE.md`; você não precisa adici
 - **Posso gastar?** O teto por dia, semana e mês e o dia crítico, sem e com o gasto variável habitual.
 - **Gasto variável, duas formas lado a lado:** regra de três (média diária da janela) e regressão linear (tendência semanal).
 - **E se?** Simula um pagamento ou compra sem gravar nada.
-- **Mês a mês:** com quanto você termina cada mês, os que já passaram e os próximos 6, com suas contas, compras, gastos planejados e quanto dá para guardar.
+- **Mês a mês:** com quanto você termina cada mês, do atual aos próximos 6 (o histórico fica recolhido), com suas contas, compras, gastos planejados e quanto dá para guardar.
 - **Lista de compras:** você fala o que quer comprar; a compra entra no mês certo do plano, e o extrato dá baixa quando ela acontece.
 - **Filtros** por conta, categoria, caixinha e tag, aplicados antes de qualquer cálculo.
 - **Qualidade:** cada previsão é guardada e comparada com o realizado (erro médio e viés).

@@ -1,6 +1,6 @@
 # Visão mês a mês
 
-Responde "com quanto eu termino cada mês?": até 6 meses reais (contando o atual) e os próximos 6 planejados, cada um do dia 1 ao último dia. É a aba **Mês a mês** do dashboard e o comando:
+Responde "com quanto eu termino cada mês?": até 6 meses reais (contando o atual) e os próximos 6 planejados, cada um do dia 1 ao último dia. A página abre no mês atual e mostra sempre 7 meses (o atual e os 6 seguintes); os anteriores e a média ficam recolhidos em "Ver os meses anteriores". É a aba **Mês a mês** do dashboard e o comando:
 
 ```
 python3 -m forecast.tools meses --dados dados
