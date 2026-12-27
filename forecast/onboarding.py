@@ -198,9 +198,9 @@ def _declaracoes(dados: dict, dec: list[dict], hoje: date) -> list[dict]:
                     "pergunta": "Quais contas você paga por boleto ou Pix e que mudam de valor, nome ou dia (água, luz, condomínio, "
                                 "transporte, doações)? O histórico não as reconhece sozinho. Diga valor aproximado e dia."})
     if not any(d.get("tipo") == "plano_gasto" for d in dec):
-        out.append({"id": "gastos_planejados", "bloqueia": False, "grava_em": "decisao (plano_gasto)",
+        out.append({"id": "gastos_planejados", "bloqueia": False, "grava_em": "decisao (plano_gasto); o limite em premissa (plano_livre_mensal_brl, plano_livre_inicio)",
                     "pergunta": "O que você gasta por escolha toda semana ou todo mês (feira, passeio, mesada, almoço de família)? "
-                                "Diga o valor e quando. Entra na visão mês a mês.",
+                                "Diga o valor e quando. E até quanto quer deixar por mês para outras coisas, fora do plano? Entra na visão mês a mês.",
                     "ajuda": "docs/mes-a-mes.md traz os formatos; depois confira com `meses`"})
     if not any(d.get("tipo") == "plano_meta" for d in dec):
         out.append({"id": "meta_mensal", "bloqueia": False, "grava_em": "decisao (plano_meta)",

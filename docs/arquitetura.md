@@ -114,7 +114,7 @@ Nenhum dado real fica no repositório: `FORECAST_PLANILHA_ID` aponta para a plan
 
 Fora da v1: `PlanilhaSheets` pela API do Google (para rodar sem o Claude), faixas de incerteza, "e se" com várias compras de uma vez.
 
-**Visão mês a mês** (`forecast/meses.py`): meses reais e planejados a partir das transações, da aba `compra` e das regras em `decisao`. O cálculo é todo em Python, inclusive as combinações dos botões; o dashboard e o comando `meses` só mostram. Ver `mes-a-mes.md`.
+**Visão mês a mês** (`forecast/meses.py`): meses reais e planejados a partir das transações, da aba `compra` e das regras em `decisao`. O cálculo é todo em Python, inclusive as combinações dos botões; o dashboard e o comando `meses` só mostram. `forecast/acompanhamento.py` separa, no mês em andamento, o que foi planejado do que foi para outras coisas, e o plano desconta isso do limite. Ver `mes-a-mes.md`.
 
 ## Riscos
 - Planilha não protege contra duplicata nem edição manual errada. Mitigação: chave única no SQLite antes de gravar; abas de dado extraído só recebem linhas novas; só as abas de decisões e premissas são para edição manual.

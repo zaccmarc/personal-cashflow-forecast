@@ -13,6 +13,7 @@ PADRAO = {
     "reserva_minima_brl": 0.0, "meta_poupanca_mensal_brl": 0.0, "cartao_dia_fechamento": 16,
     "cartao_dia_pagamento": 16, "cartao_conta_no_dia_da_compra": True, "recorrentes_meses": 6,
     "sem_caixinha_e_variavel": True, "fonte_ativa": "", "plano_meses": 6, "plano_livre_mensal_brl": 0,
+    "plano_livre_inicio": "",
 }
 NATUREZAS = {"fixo", "variavel", "poupanca", "quitacao", "ignorar"}
 PADRAO_FONTE = {"SPENDING": "variavel", "SAVINGS": "poupanca"}   # o que o AUVP diz, sempre "não confirmado"

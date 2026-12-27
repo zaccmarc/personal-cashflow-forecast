@@ -5,11 +5,12 @@ from forecast.dashboard import gerar
 from forecast.meses import dia_da_fatura, ocorrencias, resumo, visao_mensal
 from forecast.servico import calcular
 from forecast.tools import main
-from tests.fixtures import BANK, HOJE, dados_ficticios, gravar
+from tests.fixtures import BANK, CARD, HOJE, dados_ficticios, gravar
 
 
 def _dados(*decisoes, compras=(), tx=()):
     d = dados_ficticios()
+    d["premissa"].append({"chave": "plano_livre_inicio", "valor": "2027-01"})   # o acompanhamento tem teste próprio
     d["decisao"] += [{"id": f"p{i}", "tipo": t, "alvo": a, "valor_json": json.dumps(v), "ativa": "SIM"} for i, (t, a, v) in enumerate(decisoes)]
     d["compra"] = [{"id": f"c{i}", "status": "planejada", "caixinha": "Livre", "parcelas": 1, **c} for i, c in enumerate(compras)]
     for i, (dia, desc, v, *r) in enumerate(tx):
@@ -117,6 +118,60 @@ def test_resumo_e_recomendacao():
     assert any(f"{guarda:,.0f}".replace(",", ".") in p for p in e["pontos"])
     falta = visao_mensal(_dados(("plano_gasto", "Reforma", {"valor": 9000, "dia": 12})), HOJE)["cenarios"]["0|0"]["estrategia"]
     assert not falta["ok"] and "falta dinheiro" in falta["titulo"] and falta["recomendacao"][0].startswith("Para fechar")
+
+
+def _janeiro(gastos, *decisoes, livre=500, hoje=date(2027, 1, 20)):
+    """20/01: salário e aluguel já passaram; o saldo do banco já reflete os gastos na conta."""
+    d = _dados(("plano_meta", "Reserva", {"regra": "sobra_zero", "inicio": "2027-01"}), *decisoes,
+               tx=[("2026-12-10", "ALUGUEL", -1200.0, BANK, "1"), ("2027-01-05", "SALARIO EMPRESA", 4000.0), ("2027-01-10", "ALUGUEL", -1200.0, BANK, "1"), *gastos])
+    d["premissa"].append({"chave": "plano_livre_mensal_brl", "valor": str(livre)})
+    d["saldo_snapshot"][0]["saldo"] = 7000 + sum(g[2] for g in gastos if len(g) < 4 or g[3] == BANK)
+    return visao_mensal(d, hoje)
+
+
+def test_mes_em_andamento_desconta_o_que_ja_foi_gasto():
+    sem = _janeiro([])
+    v = _janeiro([("2027-01-08", "BAR", -200.0), ("2027-01-18", "CINEMA", -120.0, CARD, "2")])
+    c, e = v["cenarios"]["500|0"], v["cenarios"]["500|0"]["estrategia"]
+    assert v["outras_coisas"]["usado"] == 320 and [i[0] for i in v["outras_coisas"]["itens"]] == ["BAR", "CINEMA"]
+    assert e["mes_atual"]["usado"] == 320 and e["mes_atual"]["limite"] == 500 and e["mes_atual"]["resta"][-1] == ["2027-01-31", 180.0]
+    i = next(i for i, m in enumerate(v["meses"]) if m["mes"] == "2027-01")
+    assert c["meses"][i]["livre"] == 180 and c["meses"][i + 1]["livre"] == 500
+    # o que foi gasto na conta dentro do limite não muda quanto se guarda; o cartão depois do fechamento sai em fevereiro
+    dep = lambda x: [m["dep"] for m in x["cenarios"]["500|0"]["meses"]][i:i + 2]
+    assert dep(v)[0] == dep(sem)[0] + 120 and dep(v)[1] == dep(sem)[1] - 120
+
+
+def test_passou_do_limite_sai_do_mes_e_depois_da_meta():
+    sem, v = _janeiro([]), _janeiro([("2027-01-08", "BAR", -650.0)])
+    c = v["cenarios"]["500|0"]
+    i = next(i for i, m in enumerate(v["meses"]) if m["mes"] == "2027-01")
+    assert c["meses"][i]["livre"] == 0 and c["estrategia"]["mes_atual"]["passou"] == 150
+    assert c["meses"][i]["dep"] == sem["cenarios"]["500|0"]["meses"][i]["dep"] - 150
+    assert any("passou R$ 150 do limite de janeiro" in r and "guarda menos" in r for r in c["estrategia"]["recomendacao"])
+    fev = _janeiro([("2027-01-08", "BAR", -650.0)], hoje=date(2027, 2, 3))
+    assert fev["mes_passado"]["passou"] == 150 and fev["outras_coisas"]["usado"] == 0
+
+
+def test_planejado_nao_conta_como_outras_coisas():
+    feira = ("plano_gasto", "Feira", {"valor": 40, "dia_semana": "terca", "inicio": "2027-01"})   # 5, 12 e 19 já passaram
+    passeio = ("plano_gasto", "Passeio de barco", {"valor": 100, "dia": 25})
+    v = _janeiro([("2027-01-12", "FEIRA LIVRE", -50.0), ("2027-01-06", "PIX PARA CPF", -90.0), ("2027-01-19", "BARCO TURISMO", -100.0),
+                  ("2027-01-15", "SOFA 2/5", -300.0), ("2027-01-16", "ESTORNO LOJA", 5.0)], feira, passeio)
+    o = v["outras_coisas"]
+    assert o["usado"] == 15   # 90 do Pix + 10 acima da feira - 5 de estorno - 2 feiras que o extrato não mostra pelo nome
+    assert o["acima_do_planejado"] == 10 and [x["data"] for x in o["nao_reconhecidos"]] == ["2027-01-05", "2027-01-19"]
+    jan = _mes(v, "2027-01")
+    assert not any(l["nome"] == "Passeio de barco" for l in jan["detalhe"]["gasto"])   # pago antes do dia: não sai de novo
+
+
+def test_tetos_do_mes_em_andamento():
+    tetos = [("plano_gasto", "Teto", {"valor": x, "data": d, "teto": True}) for x, d in ((200, "2027-01-14"), (300, "2027-01-31"))]
+    v = _janeiro([("2027-01-08", "BAR", -260.0)], *tetos, livre=0, hoje=date(2027, 1, 9))
+    a = v["cenarios"]["0|0"]["estrategia"]["mes_atual"]
+    assert a["limite"] == 500 and a["resta"] == [["2027-01-14", 0.0], ["2027-01-31", 240.0]]
+    antes = _janeiro([], livre=500, hoje=date(2026, 12, 15))   # o limite só começa em janeiro
+    assert antes["outras_coisas"] is None and antes["cenarios"]["500|0"]["estrategia"]["mes_atual"] is None
 
 
 def test_entradas_extras_reembolso_apelidos_e_aviso_de_lancamento_faltando():

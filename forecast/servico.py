@@ -170,6 +170,7 @@ def calcular(dados: dict, hoje: date, filtro: Filtro | None = None, eventos_extr
     proj = projetar_saldo(saldo0, hoje, fim, comprom, receb)
     reserva = float(prem["reserva_minima_brl"])
     saida["saldo_caixa"] = round(saldo0, 2)
+    saida["contas_detectadas"] = [{"descricao": r.descricao, "valor": r.valor_tipico, "dia": r.dia_tipico} for r in rec_saidas]
     saida["teto_sem_gasto_variavel"] = posso_gastar(proj.saldo_por_dia, hoje, reserva)
     saida["menor_saldo"] = {"valor": proj.menor_saldo, "dia": proj.dia_menor_saldo.isoformat()}
     saida["saldo_final"] = proj.saldo_por_dia[fim]

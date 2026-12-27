@@ -30,7 +30,7 @@ Os dois usam a mesma conta (`forecast/meses.py`); a página só mostra. A lista 
 
 **Regra da meta:** `sobra_zero` (guarda o que entrou menos o que saiu no mês), `maximo` (guarda tudo que não vai faltar em nenhum dia depois, com `folga` opcional) ou `fixo` com `valor`. `opcoes` (lista de valores) acrescenta botões na página para comparar.
 
-Premissas: `plano_meses` (padrão 6) e `plano_livre_mensal_brl` (outras coisas fora do plano, por mês, já somadas a partir do mês que vem; padrão 0).
+Premissas: `plano_meses` (padrão 6) e `plano_livre_mensal_brl` (outras coisas fora do plano, por mês, já somadas ao plano; padrão 0) e `plano_livre_inicio` (`AAAA-MM`, primeiro mês em que esse limite vale; vazio = já vale no mês atual). Ao gravar o limite no meio de um mês, use o mês seguinte como início, a menos que o usuário peça para valer já.
 
 ## Resumo e recomendação
 Fecha a página e vem em `estrategia` no comando `meses`. É montado pelo código para cada combinação de botões, nunca escrito à mão:
@@ -41,6 +41,23 @@ Fecha a página e vem em `estrategia` no comando `meses`. É montado pelo códig
 - o que fazer se não couber, e um alerta quando o plano gasta bem menos que a média dos meses reais.
 
 É uma leitura das contas, não aconselhamento financeiro. Ao responder, use essas frases e não prometa folga que elas não mostram.
+
+## Revisar o plano conforme os gastos evoluem
+A cada atualização o plano é refeito com o que aconteceu: o passado vira real, e o limite do mês em andamento passa a ser o que resta dele. A página mostra isso em "Janeiro até agora" (usado, limite, quanto resta até cada data e a lista do que foi contado) e lembra como o mês passado fechou. No comando `meses`: `estrategia.mes_atual`, `outras_coisas_deste_mes` e `mes_passado`.
+
+**O que conta como "outras coisas":** todo gasto do mês, na conta e no cartão, pela data do gasto, menos:
+- contas reconhecidas ou declaradas, parcelas a partir da 2ª, pagamento de fatura, transferência entre contas próprias e o que sai de caixinha de meta;
+- compras da lista com baixa e `evento_futuro`;
+- `plano_gasto`: o lançamento é reconhecido pelo nome (ou por `"texto": "trecho do extrato"`) e valor parecido, e só o que passar do planejado conta. Pago antes do dia, não sai de novo. Se o extrato não mostra o nome, o valor previsto até hoje é abatido e aparece em `nao_reconhecidos`;
+- estornos e entradas marcadas como `reembolso`.
+
+**Quando passa do limite**, o excesso sai nesta ordem: primeiro do que resta para outras coisas no mês; depois da meta (`sobra_zero` e `maximo` guardam menos; `fixo` não muda, e o resumo avisa se faltar). Compras com data, contas e metas com data marcada nunca mudam sozinhas: isso é decisão do usuário.
+
+**O que o agente faz em cada atualização:**
+1. Rode `compras` antes (sem a baixa, a compra conta duas vezes: como gasto e como plano) e depois `meses`.
+2. Leia `itens` e `nao_reconhecidos`. Se algo ali era planejado, pergunte uma vez e grave o `texto` na regra ou a baixa na compra.
+3. Diga quanto foi usado, quanto resta até a próxima data e, se passou, de onde o excesso saiu.
+4. Na primeira atualização do mês, compare o mês passado (`mes_passado` e o detalhe dele) com o plano. Se passou do limite, ou se um gasto planejado saiu diferente do previsto, sugira ajustar o limite ou a regra. Só mude depois da resposta: `ativa = NAO` na linha antiga e uma nova; premissa, altere o valor.
 
 ## Conta ou plano?
 - **Vai acontecer com certeza** (aluguel, condomínio, parcela de contrato): `recorrente_manual` ou `evento_futuro`. Entra em tudo, inclusive no "posso gastar". Se vem no cartão, `recorrente_manual` com `"forma": "cartao"`; se o extrato usa outro nome, `"texto": "trecho do extrato"`.

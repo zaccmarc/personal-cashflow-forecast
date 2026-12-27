@@ -24,6 +24,7 @@ Os dois aceitam `--hoje AAAA-MM-DD`. Cada comando devolve `{"arquivo", "bytes"}`
 
 ## Aba Compras (só leitura)
 - Mostra sempre 7 meses, do atual em diante, com o histórico recolhido (entrou, gastos, metas, com quanto termina, menor saldo) e, abaixo, a lista da aba `compra` e o "Resumo e recomendação", que o código monta para cada escolha dos botões. Regras em `docs/mes-a-mes.md`. Ninguém digita na página: tudo muda pela conversa (skill `forecast-financeiro`, "Mês a mês" e "Lista de compras") e aparece ao republicar.
+- Quando o limite de outras coisas já vale, "Janeiro até agora" (o nome do mês atual) mostra o usado, o que resta e o que foi contado.
 - Os botões (outras coisas por mês e quanto guardar) só comparam; a escolha gravada na planilha é a primeira. Confira antes de publicar: os números da página são os do comando `meses`.
 - A lista e as regras do plano não entram no cálculo das outras abas. Item comprado conta no saldo até o extrato trazer a transação; depois, quem conta é ela.
 

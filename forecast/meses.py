@@ -11,6 +11,7 @@ from math import floor
 from .compras import ler_compras, primeiro_mes
 from .decisoes import apelidos, ids_ignorados, ler_decisoes, ler_premissas, naturezas
 from .normalizacao import chave_descricao
+from .acompanhamento import outras_coisas
 from .servico import calcular
 from .variavel import PAGAMENTOS
 
@@ -131,8 +132,10 @@ def _parcelas_a_vir(cartao: list[dict], dec: list[dict]) -> list[tuple[date, str
     return out
 
 
-def _planejado(dados: dict, hoje: date, fim: date, prem: dict, dec: list[dict], nome, avisos: list[str]) -> list[dict]:
-    """Tudo que o plano espera depois de hoje, até `fim`, menos a meta por regra (que depende do resultado do mês)."""
+def _planejado(dados: dict, hoje: date, fim: date, prem: dict, dec: list[dict], nome, avisos: list[str],
+               feitos: set = frozenset()) -> list[dict]:
+    """Tudo que o plano espera depois de hoje, até `fim`, menos a meta por regra (que depende do resultado do mês). `feitos`: gastos planejados
+    deste mês que o extrato já trouxe, mesmo antes do dia."""
     longo = {**dados, "premissa": [*dados["premissa"], {"chave": "horizonte_dias", "valor": str((fim - hoje).days)}]}
     r = calcular(longo, hoje)
     fech, pag = int(prem["cartao_dia_fechamento"]), int(prem["cartao_dia_pagamento"])
@@ -190,6 +193,8 @@ def _planejado(dados: dict, hoje: date, fim: date, prem: dict, dec: list[dict], 
             continue
         try:
             for dia in ocorrencias(v, hoje + UM, fim):
+                if (str(d["alvo"]), dia.isoformat()) in feitos:
+                    continue
                 if d["tipo"] == "plano_meta":
                     por(dia, "meta", str(d["alvo"]), -abs(float(v["valor"])))
                 elif v.get("teto"):
@@ -233,8 +238,10 @@ def _saldos(abre: float, de: date, ate: date, delta: dict[str, float]) -> dict[s
     return out
 
 
-def _depositos(meta: dict, regra: str, valor: float, folga: float, saldos: dict[str, float], abre: float) -> dict[str, float]:
-    """Quanto a meta leva em cada dia dela. sobra_zero: o que entrou menos o que saiu no mês. maximo: tudo que não vai faltar em
+def _depositos(meta: dict, regra: str, valor: float, folga: float, saldos: dict[str, float], abre: float,
+               piso: dict[str, float]) -> dict[str, float]:
+    """Quanto a meta leva em cada dia dela. sobra_zero: o que entrou menos o que saiu no mês,
+    ou menos, se fosse faltar depois mesmo segurando as outras coisas (`piso`). maximo: tudo que não vai faltar em
     nenhum dia depois. fixo: sempre `valor`."""
     dias = [d.isoformat() for d in meta["dias"]]
     if regra == "fixo":
@@ -245,11 +252,15 @@ def _depositos(meta: dict, regra: str, valor: float, folga: float, saldos: dict[
             fim_de[d[:7]] = s
         ks = list(fim_de)
         antes = {k: fim_de[ks[i - 1]] if i else abre for i, k in enumerate(ks)}
-        return {d: max(0.0, round(fim_de[d[:7]] - antes[d[:7]], 2)) for d in dias}
-    menor, m = {}, float("inf")
-    for d in reversed(saldos):
-        menor[d] = m = min(m, saldos[d])
+    menor, m, base = {}, float("inf"), piso if regra == "sobra_zero" else saldos
+    for d in reversed(base):
+        menor[d] = m = min(m, base[d])
     out, ja = {}, 0.0
+    if regra == "sobra_zero":
+        for d in dias:
+            out[d] = max(0.0, round(min(fim_de[d[:7]] - antes[d[:7]], menor[d] - folga - ja), 2))
+            ja += out[d]
+        return out
     for d in dias:
         out[d] = float(max(0, floor((menor[d] - folga - ja) / 10 + 1e-9) * 10))
         ja += out[d]
@@ -272,8 +283,19 @@ def visao_mensal(dados: dict, hoje: date) -> dict:
     alem = _fim_mes(*_mais(fim.year, fim.month, 1))   # um mês a mais, escondido: o "máximo" não pode deixar faltar logo depois do fim
     real = _realizado(dados, de, hoje, dec, nome)
     # o saldo de hoje vem do banco; o de abertura é ele menos tudo que passou
-    abre = round(calcular(dados, hoje)["saldo_caixa"] - sum(i["valor"] for i in real), 2)
-    plano = _planejado(dados, hoje, alem, prem, dec, nome, avisos)
+    agora = calcular(dados, hoje)
+    abre = round(agora["saldo_caixa"] - sum(i["valor"] for i in real), 2)
+    k0, inicio = hoje.isoformat()[:7], str(prem["plano_livre_inicio"] or "")[:7]
+    usou = lambda k: outras_coisas(dados, dec, agora["contas_detectadas"], date.fromisoformat(k + "-01"), _fim_mes(int(k[:4]), int(k[5:])), hoje, ocorrencias, nome)
+    atual, tetos0 = usou(k0), _tetos_do_mes(dec, k0)
+    segue = bool(tetos0) or not inicio or k0 >= inicio
+    usado, ultimo_dia = atual["usado"] if segue else 0.0, _fim_mes(hoje.year, hoje.month) == hoje
+    plano = _planejado(dados, hoje, alem, prem, dec, nome, avisos, atual["feitos"])
+    plano = [i for i in plano if not (i.get("teto") and i["data"][:7] == k0)]
+    antes = 0.0
+    for d, resta in _resta(tetos0, usado, hoje):   # do teto deste mês só vale o que ainda não foi gasto
+        plano.append({"data": d, "grupo": "gasto", "nome": "Outras coisas, o que resta", "valor": round(antes - resta, 2), "parte": None, "extra": False, "teto": True})
+        antes = resta
     base = defaultdict(float)
     for i in real + plano:
         base[i["data"]] += i["valor"]
@@ -309,9 +331,11 @@ def visao_mensal(dados: dict, hoje: date) -> dict:
         regras = [escolhida] + [r for r in [("sobra_zero", 0.0, 0.0), ("maximo", 0.0, 0.0), ("maximo", 0.0, float(FOLGA)),
                                             *(("fixo", o, 0.0) for o in meta["opcoes"])] if r != escolhida]
     com_livre = {k for k, x in meses.items() if x["situacao"] == "plano" and not x["teto"]}
+    if segue and not tetos0 and not ultimo_dia:
+        com_livre.add(k0)
     if fim.isoformat()[:7] in com_livre:
         com_livre.add(alem.isoformat()[:7])
-    cortes = {k: _cortes([i for i in plano if i["data"][:7] == k]) for k in com_livre}
+    cortes = {k: [c for c in _cortes([i for i in plano if i["data"][:7] == k]) if c > hoje.isoformat()] for k in com_livre}
     compras = [c for c in ler_compras(dados.get("compra", [])) if c["status"] == "planejada" and c["data"] and c["valor"] and c["data"] <= fim.isoformat()]
     metas: dict[str, float] = defaultdict(float)
     tetos: dict[str, list] = defaultdict(list)
@@ -323,20 +347,25 @@ def visao_mensal(dados: dict, hoje: date) -> dict:
     ja = {**dados, "compra": [{**c, "data": (hoje + UM).isoformat()} if c.get("data") and str(c.get("status") or "").lower() != "comprada" else c
                               for c in dados.get("compra", [])]}   # e se tudo fosse comprado já?
     antecipa = defaultdict(float)
-    for sinal, itens in ((-1, plano), (1, _planejado(ja, hoje, alem, prem, dec, nome, []))):
+    for sinal, itens in ((-1, plano), (1, _planejado(ja, hoje, alem, prem, dec, nome, [], atual["feitos"]))):
         for i in itens:
+            if i.get("teto"):
+                continue   # igual nos dois
             antecipa[i["data"]] += sinal * i["valor"]
     cenarios = {}
     for l in livres:
-        livre_mes = {k: l for k in com_livre}
-        ritmo = {k: _ritmo(k, l, cortes[k], None) for k in com_livre} if l else {}
+        livre_mes = {k: max(0.0, l - usado) if k == k0 else l for k in sorted(com_livre)}
+        ritmo = {k: _ritmo(k, l, cortes[k], None, l - livre_mes[k]) for k in com_livre} if l else {}
         s0 = _saldos(abre, de, alem, _soma(base, _gastos_livres(ritmo)))
+        piso = _saldos(abre, de, alem, _soma(base, {_fim_mes(int(k[:4]), int(k[5:])).isoformat(): -v for k, v in livre_mes.items()}))
         for n, (regra, valor, folga) in enumerate(regras):
-            dep = _depositos(meta, regra, valor, folga + reserva, s0, abre) if meta else {}
+            dep = _depositos(meta, regra, valor, folga + reserva, s0, abre, piso) if meta else {}
             sem_livre = _soma(base, {d: -v for d, v in dep.items()})
             s1 = _saldos(abre, de, alem, sem_livre)
-            limites = {k: _ritmo(k, l, cortes[k], {d: v - reserva - l * j for d, v in s1.items()})   # os meses anteriores já gastaram o deles
-                       for j, k in enumerate(sorted(com_livre))} if l else {}
+            limites, ja_foi = {}, reserva
+            for k, v in livre_mes.items() if l else ():   # os meses anteriores já gastaram o deles
+                limites[k] = _ritmo(k, l, cortes[k], {d: x - ja_foi for d, x in s1.items()}, l - v)
+                ja_foi += v
             delta = _soma(sem_livre, _gastos_livres(limites))
             s = _saldos(abre, de, alem, delta)
             linhas, ini = [], abre
@@ -353,13 +382,19 @@ def visao_mensal(dados: dict, hoje: date) -> dict:
             pior = min((d for d in junto if d in futuro), key=junto.get)
             cenarios[f"{l:g}|{n}"]["estrategia"] = _estrategia(
                 meses, linhas, {k: v for k, v in limites.items() if k in meses}, tetos, compras, metas, meta and meta["nome"], regra,
-                (futuro[dia], dia), (junto[pior], pior), reserva, l)
+                (futuro[dia], dia), (junto[pior], pior), reserva, l,
+                _mes_atual(k0, tetos0[-1][1] if tetos0 else l, atual["usado"], tetos.get(k0) or limites.get(k0, [])) if segue and (tetos0 or l) else None)
     reais = [d for d in cenarios[f"{padrao_livre:g}|0"]["meses"] if d["dia"] <= hoje.isoformat()]
     if reais and min(x["min"] for x in reais) < -0.005:
         p = min(reais, key=lambda x: x["min"])
         avisos.append(f"Somando os lançamentos, a conta teria ficado negativa em {p['dia']}. Se isso não aconteceu, a fonte deixou de trazer "
                       "algum lançamento; confira com o extrato do banco.")
-    return {"meses": list(meses.values()), "abre": abre, "livres": livres, "livre_padrao": padrao_livre, "reserva": reserva,
+    p = "{}-{:02d}".format(*_mais(hoje.year, hoje.month, -1))
+    tp, passado = _tetos_do_mes(dec, p), None
+    if p in meses and (tp or padrao_livre and inicio and p >= inicio):
+        passado = _mes_atual(p, tp[-1][1] if tp else padrao_livre, usou(p)["usado"], [])
+    return {"outras_coisas": {k: v for k, v in atual.items() if k != "feitos"} if segue else None, "mes_passado": passado,
+            "meses": list(meses.values()), "abre": abre, "livres": livres, "livre_padrao": padrao_livre, "reserva": reserva,
             "meta": meta and meta["nome"], "regras": [_rotulo_regra(*r) for r in regras] if meta else [],
             "cenarios": cenarios, "tem_regras": any(d.get("tipo") in ("plano_gasto", "plano_meta") for d in dec), "avisos": avisos}
 
@@ -372,6 +407,31 @@ def _soma(*deltas: dict[str, float]) -> dict[str, float]:
     return out
 
 
+def _tetos_do_mes(dec: list[dict], k: str) -> list[tuple[str, float]]:
+    """Tetos de `plano_gasto` do mês inteiro, acumulados por data (200 até o dia 10 e 300 até o fim = 200, 500)."""
+    ini, itens = date.fromisoformat(k + "-01"), []
+    for d in dec:
+        if d.get("tipo") == "plano_gasto" and d["valor"].get("teto") and d["valor"].get("valor"):
+            try:
+                itens += [(x.isoformat(), abs(float(d["valor"]["valor"]))) for x in ocorrencias(d["valor"], ini, _fim_mes(ini.year, ini.month))]
+            except ValueError:
+                continue
+    out, s = [], 0.0
+    for d, v in sorted(itens):
+        s += v
+        out.append((d, s))
+    return out
+
+
+def _resta(tetos: list[tuple[str, float]], usado: float, hoje: date) -> list[tuple[str, float]]:
+    return [(d, round(max(0.0, v - usado), 2)) for d, v in tetos if d > hoje.isoformat()]
+
+
+def _mes_atual(k: str, limite: float, usado: float, resta: list[tuple[str, float]]) -> dict:
+    """Previsto x gasto em "outras coisas" num mês."""
+    return {"mes": k, "limite": round(limite, 2), "usado": usado, "passou": round(max(0.0, usado - limite), 2), "resta": [[d, round(v, 2)] for d, v in resta]}
+
+
 def _cortes(itens: list[dict]) -> list[str]:
     """Véspera de cada entrada grande do mês (10% ou mais): até ali o dinheiro é o que sobrou da anterior."""
     entra = defaultdict(float)
@@ -382,17 +442,18 @@ def _cortes(itens: list[dict]) -> list[str]:
     return [c for c in v if entra and c[:7] == itens[0]["data"][:7]]
 
 
-def _ritmo(k: str, total: float, cortes: list[str], saldos: dict[str, float] | None) -> list[tuple[str, float]]:
+def _ritmo(k: str, total: float, cortes: list[str], saldos: dict[str, float] | None,
+           usado: float = 0.0) -> list[tuple[str, float]]:
     """Quanto do gasto livre do mês pode ter saído até cada véspera de entrada (acumulado) e no fim do mês. Parte do ritmo igual por
-    dia e, com `saldos` (sem o gasto livre), reduz ao que não deixa faltar antes da próxima entrada."""
+    dia e, com `saldos` (sem o gasto livre), reduz ao que não deixa faltar antes da próxima entrada. `usado`: o que o mês já gastou."""
     ult = _fim_mes(int(k[:4]), int(k[5:7])).isoformat()
     out = []
     for c in cortes:
-        v = total * int(c[8:]) / int(ult[8:])
+        v = total * int(c[8:]) / int(ult[8:]) - usado
         if saldos is not None:
             v = min(v, min(s for d, s in saldos.items() if c <= d <= ult))
         out.append((c, float(max(out[-1][1] if out else 0, floor(v / 10 + 1e-9) * 10))))
-    return [x for x in out if x[0] != ult] + [(ult, total)]
+    return [x for x in out if x[0] != ult] + [(ult, max(0.0, total - usado))]
 
 
 def _gastos_livres(ritmo: dict[str, list[tuple[str, float]]]) -> dict[str, float]:
@@ -404,7 +465,7 @@ def _gastos_livres(ritmo: dict[str, list[tuple[str, float]]]) -> dict[str, float
     return out
 
 
-def _estrategia(meses, linhas, limites, tetos, compras, metas, nome_meta, regra, menor, junto, reserva, livre) -> dict:
+def _estrategia(meses, linhas, limites, tetos, compras, metas, nome_meta, regra, menor, junto, reserva, livre, atual) -> dict:
     """Resumo em frases, sempre calculado: cabe ou não, por que as datas importam, quanto sobra para outras coisas e quanto vai para metas."""
     r = lambda v: ("-" if v < -0.5 else "") + f"R$ {abs(v):,.0f}".replace(",", ".")
     dm, nm = lambda d: f"{d[8:]}/{d[5:7]}", lambda k: MESES[int(k[5:7]) - 1]
@@ -428,7 +489,11 @@ def _estrategia(meses, linhas, limites, tetos, compras, metas, nome_meta, regra,
         guarda[nome_meta] = guarda.get(nome_meta, 0.0) + dep
     if guarda:
         itens.append(f"Até {ult} vão {r(sum(guarda.values()))} para metas: " + "; ".join(f"{a}, {r(v)}" for a, v in guarda.items()) + ".")
-    lim = [{"mes": k, "texto": "; ".join([f"{r(v)} até {dm(d)}" for d, v in p[:-1]] + [f"{r(p[-1][1])} no mês"])}
+    if atual and atual["passou"]:
+        guarda_menos = regra != "fixo" and any(l["dep"] for m, l in zip(meses, linhas) if m == atual["mes"])
+        rec.append(f"Você passou {r(atual['passou'])} do limite de {nm(atual['mes'])}. Segure as outras coisas até o mês virar; "
+                   + (f"{nome_meta} já guarda menos neste mês por causa disso." if guarda_menos else "o que passou já foi descontado dos próximos meses."))
+    lim = [{"mes": k, "resta": bool(atual) and k == atual["mes"], "texto": "; ".join([f"{r(v)} até {dm(d)}" for d, v in p[:-1]] + [f"{r(p[-1][1])} no mês"])}
            for k, p in sorted({**tetos, **limites}.items()) if k in meses]
     if ok:
         if livre or tetos:
@@ -444,7 +509,7 @@ def _estrategia(meses, linhas, limites, tetos, compras, metas, nome_meta, regra,
     else:
         antes = [c for c in compras if c["data"] <= menor[1]]
         maior = max(antes, key=lambda c: c["valor"])["nome"] if antes else ""
-        op = ([f"guarde menos em {nome_meta}"] if dep else []) + ["gaste menos com outras coisas" if livre else "reveja os gastos planejados"]
+        op = ([f"guarde menos em {nome_meta}"] if any(l["dep"] and m < menor[1][:7] for m, l in zip(meses, linhas)) else []) + ["gaste menos com outras coisas" if livre else "reveja os gastos planejados"]
         op += [f"adie a maior compra antes dessa data ({maior})"] if maior else []
         rec.append("Para fechar, " + (", ".join(op[:-1]) + " ou " + op[-1] if len(op) > 1 else op[0]) + ".")
     real = [-m["gasto"] for m in meses.values() if m["situacao"] == "real"]
@@ -452,7 +517,7 @@ def _estrategia(meses, linhas, limites, tetos, compras, metas, nome_meta, regra,
     if real and plano and sum(plano) / len(plano) < 0.9 * sum(real) / len(real):
         rec.append(f"Atenção: o plano prevê {r(sum(plano) / len(plano))} de gastos por mês, e a média dos últimos {len(real)} meses fechados foi "
                    f"{r(sum(real) / len(real))}. Ele só se cumpre se os gastos fora do plano caírem.")
-    return {"ok": ok, "titulo": titulo, "pontos": itens, "recomendacao": rec, "limites": lim}
+    return {"ok": ok, "titulo": titulo, "pontos": itens, "recomendacao": rec, "limites": lim, "mes_atual": atual}
 
 
 def _detalhe(por: dict, total: float, partes: int = 8) -> list[dict]:
@@ -481,4 +546,5 @@ def resumo(dados: dict, hoje: date) -> dict:
               for m, x in zip(v["meses"], c["meses"])]
     return {"meses": linhas, "menor_saldo_do_plano": {"valor": c["min"], "dia": c["dia"]},
             "meta": v["meta"], "regra_da_meta": v["regras"][0] if v["regras"] else None, "meta_guarda_no_plano": round(sum(x["dep"] for x in c["meses"]), 2),
-            "gasto_livre_por_mes": v["livre_padrao"], "estrategia": c["estrategia"], "avisos": v["avisos"], "nada_foi_gravado": True}
+            "gasto_livre_por_mes": v["livre_padrao"], "estrategia": c["estrategia"], "outras_coisas_deste_mes": v["outras_coisas"],
+            "mes_passado": v["mes_passado"], "avisos": v["avisos"], "nada_foi_gravado": True}
