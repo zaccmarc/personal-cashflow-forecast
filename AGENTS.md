@@ -3,6 +3,7 @@
 Instruções para agentes de código (Codex e outros). A fonte de verdade é o [CLAUDE.md](CLAUDE.md): leia-o primeiro e siga a ordem de leitura que ele traz (orquestrador, onboarding, prompt de conexão, planilha, skills). Este arquivo só resume o que não pode ser esquecido.
 
 - O motor é o pacote Python `forecast/` (`python3 -m forecast.tools <comando>`); as skills em `skills/*/SKILL.md` descrevem o procedimento. Para rodar fora do Claude, veja `docs/prompt-portar-para-codex.md`.
+- Gasto que se repete, compra ou meta que o usuário contar vira linha na planilha e aparece na visão mês a mês (`python3 -m forecast.tools meses`; formatos em `docs/mes-a-mes.md`). Nunca escreva um item do usuário no código.
 - Nenhum dado real no repositório (transações, saldos, ids de planilha ou de item, chaves). Testes só com dados fictícios (`tests/fixtures.py`).
 - Só leitura nas fontes (AUVP e Meu Pluggy têm lista branca no código). Nada grava na planilha sem o usuário ter visto o que será gravado.
 - Não decida premissas do usuário (natureza das caixinhas, reserva, datas): pergunte com uma sugestão.

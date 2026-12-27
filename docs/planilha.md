@@ -9,7 +9,7 @@ python3 -m forecast.tools modelo-planilha
 | Aba | Quem escreve | Conteúdo |
 |---|---|---|
 | `transacao`, `conta`, `categoria`, `caixinha`, `fatura`, `saldo_snapshot`, `raw_extracao` | o agente, só acrescentando linhas novas (extração do AUVP) | dado extraído; `saldo_snapshot` é histórico e só a linha mais recente de cada conta vale |
-| `decisao` | o usuário, ou o agente depois de perguntar | decisões de negócio (tipos em `skills/forecast-financeiro/SKILL.md`); nunca apagar, marcar `ativa = NAO` |
+| `decisao` | o usuário, ou o agente depois de perguntar | decisões de negócio (tipos em `skills/forecast-financeiro/SKILL.md`; regras do plano mensal em `docs/mes-a-mes.md`); nunca apagar, marcar `ativa = NAO` |
 | `premissa` | o usuário | `chave`, `valor`; só as chaves que mudam o padrão (padrões no comando acima) |
 | `previsao` | o agente | previsões guardadas e, depois, o `realizado` para medir erro |
 | `compra` | o agente, a pedido do usuário na conversa; a baixa vem do extrato | compras futuras e feitas; nunca apagar, marcar `status = cancelada` |
@@ -17,7 +17,9 @@ python3 -m forecast.tools modelo-planilha
 
 Regras de gravação pelo conector: datas como texto com apóstrofo, células vazias como `""`, no máximo 1.000 linhas por aba (aumente antes de faltar), conferir a contagem depois de gravar.
 
-Planilha criada antes da lista de compras: faltam as abas `compra` e `orcamento_mensal`. Crie só as que faltam, com o cabeçalho de `modelo-planilha`; o resto não muda.
+Planilha criada antes da lista de compras: faltam as abas `compra` e `orcamento_mensal`. Crie só as que faltam, com o cabeçalho de `modelo-planilha`; o resto não muda. A visão mês a mês não pede aba nova: usa `decisao`, `compra` e `premissa`.
+
+Lançamento que a fonte deixou de trazer: acrescente em `transacao` com `fonte = manual`, `id_externo` único (sugestão: `falta-AAAAMMDD-n`) e o valor com sinal, depois de o usuário confirmar no extrato.
 
 Para criar a planilha do zero, **o agente cria** pelo conector do Google (Drive ou Sheets), sem o usuário montar nada à mão: (1) rode `modelo-planilha` para obter as abas e os cabeçalhos; (2) crie uma planilha nova no Drive do usuário (nome sugerido: "Forecast financeiro (base de dados)"), uma aba por chave com o cabeçalho na linha 1; (3) confira com o usuário o nome e onde ela ficou, e entregue o link; (4) guarde o id em `FORECAST_PLANILHA_ID` (ou na instrução do projeto) para as próximas sessões; (5) siga o modo `preparar` do orquestrador. Se o conector do Google não estiver ligado, diga que falta e pare: sem ele o agente não grava, e o usuário só precisa ligá-lo, não criar a planilha.
 

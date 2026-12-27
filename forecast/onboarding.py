@@ -125,7 +125,7 @@ def pendencias(dados: dict, hoje: date) -> list[dict]:
                     "fonte": "Qual é a sua fonte de dados? AUVP (precisa de conta no AUVP), Meu Pluggy (Open Finance gratuito) ou manual "
                              "(sem conta em nenhum dos dois)."} | {"guias": "onboarding --fonte auvp | pluggy | manual"})
     fontes = {str(t.get("fonte", "")).lower() for t in dados.get("transacao", []) if t.get("fonte")}
-    if len(fontes) > 1 and not str(ler_premissas(dados.get("premissa", [])).get("fonte_ativa") or ""):
+    if len(fontes - {"manual"}) > 1 and not str(ler_premissas(dados.get("premissa", [])).get("fonte_ativa") or ""):
         out.append({"id": "fonte_ativa", "bloqueia": False, "grava_em": "premissa", "fontes_na_planilha": sorted(fontes),
                     "pergunta": "A planilha tem transações de mais de uma fonte, e as mesmas compras podem contar duas vezes. "
                                 "Qual fonte vale para o cálculo? (grava a premissa fonte_ativa)"})
@@ -192,11 +192,20 @@ def _declaracoes(dados: dict, dec: list[dict], hoje: date) -> list[dict]:
         out.append({"id": "recorrentes_cartao", "bloqueia": False, "grava_em": "decisao (recorrente_manual)",
                     "pergunta": f"Só há {meses_cartao} mês(es) de compras no cartão, pouco para achar o que se repete. "
                                 "Quais assinaturas e cobranças mensais fixas estão no cartão (descrição, valor, dia)?",
-                    "dica": "Grave com o dia do pagamento da fatura, porque é nesse dia que o dinheiro sai da conta."})
+                    "dica": "Grave com `forma` = cartao e o dia da cobrança: o motor põe na fatura certa."})
     if not any(d.get("tipo") == "recorrente_manual" for d in dec):
         out.append({"id": "contas_irregulares", "bloqueia": False, "grava_em": "decisao (recorrente_manual)",
                     "pergunta": "Quais contas você paga por boleto ou Pix e que mudam de valor, nome ou dia (água, luz, condomínio, "
                                 "transporte, doações)? O histórico não as reconhece sozinho. Diga valor aproximado e dia."})
+    if not any(d.get("tipo") == "plano_gasto" for d in dec):
+        out.append({"id": "gastos_planejados", "bloqueia": False, "grava_em": "decisao (plano_gasto); o limite em premissa (plano_livre_mensal_brl, plano_livre_inicio)",
+                    "pergunta": "O que você gasta por escolha toda semana ou todo mês (feira, passeio, mesada, almoço de família)? "
+                                "Diga o valor e quando. E até quanto quer deixar por mês para outras coisas, fora do plano? Entra na visão mês a mês.",
+                    "ajuda": "docs/mes-a-mes.md traz os formatos; depois confira com `meses`"})
+    if not any(d.get("tipo") == "plano_meta" for d in dec):
+        out.append({"id": "meta_mensal", "bloqueia": False, "grava_em": "decisao (plano_meta)",
+                    "pergunta": "Você quer guardar dinheiro para algo? Diga para quê, a partir de quando e quanto por mês: um valor fixo, "
+                                "o que sobrar no mês ou o máximo que não deixe faltar."})
     if not dados.get("compra"):
         out.append({"id": "compras", "bloqueia": False, "grava_em": "compra",
                     "pergunta": "Você já tem compras em mente para os próximos meses? Basta o nome; preço, data e forma de pagamento "

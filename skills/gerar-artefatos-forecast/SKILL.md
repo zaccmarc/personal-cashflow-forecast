@@ -9,7 +9,7 @@ Os dois saem do mesmo motor e dos mesmos dados; só o formato muda. Rode **sempr
 
 | Artefato | Para quê | Comando |
 |---|---|---|
-| **Dashboard** ("Forecasting") | Ver o mês, o calendário dia a dia, o comportamento e os tipos de gasto | `python3 -m forecast.tools dashboard --dados dados --saida dashboard.html` |
+| **Dashboard** ("Forecasting") | Ver o calendário dia a dia, o comportamento, os tipos de gasto e a visão mês a mês com a lista de compras | `python3 -m forecast.tools dashboard --dados dados --saida dashboard.html` |
 | **Calculadora** ("Calculadora de compra") | Celular: valor, data e forma de pagar; diz se cabe, o teto por dia, semana e mês e os saldos | `python3 -m forecast.tools calculadora --dados dados --saida calculadora.html` |
 
 Os dois aceitam `--hoje AAAA-MM-DD`. Cada comando devolve `{"arquivo", "bytes"}`.
@@ -23,8 +23,10 @@ Os dois aceitam `--hoje AAAA-MM-DD`. Cada comando devolve `{"arquivo", "bytes"}`
 6. **Reportar**: os dois links, a data dos dados e o que mudou desde a última rodada.
 
 ## Aba Compras (só leitura)
-- Mostra a aba `compra` da planilha, o orçamento por caixinha e mês e o saldo com e sem as compras. Ninguém digita na página: a lista muda pela conversa (skill `forecast-financeiro`, "Lista de compras") e aparece ao republicar.
-- A lista não entra no cálculo das outras abas nem em `decisao`. Item comprado conta no saldo até o extrato trazer a transação; depois, quem conta é ela.
+- Mostra sempre 7 meses, do atual em diante, com o histórico recolhido (entrou, gastos, metas, com quanto termina, menor saldo) e, abaixo, a lista da aba `compra` e o "Resumo e recomendação", que o código monta para cada escolha dos botões. Regras em `docs/mes-a-mes.md`. Ninguém digita na página: tudo muda pela conversa (skill `forecast-financeiro`, "Mês a mês" e "Lista de compras") e aparece ao republicar.
+- Quando o limite de outras coisas já vale, "Janeiro até agora" (o nome do mês atual) mostra o usado, o que resta e o que foi contado.
+- Os botões (outras coisas por mês e quanto guardar) só comparam; a escolha gravada na planilha é a primeira. Confira antes de publicar: os números da página são os do comando `meses`.
+- A lista e as regras do plano não entram no cálculo das outras abas. Item comprado conta no saldo até o extrato trazer a transação; depois, quem conta é ela.
 
 ## Regras
 - O HTML contém **dados reais** (saldos e transações no dashboard; série de saldo na calculadora). Não vai para o git, para `/mnt/project-files/projetos/` nem para nenhum lugar público. Fica no diretório de trabalho e no artifact privado.

@@ -5,6 +5,7 @@ python3 -m forecast.tools <comando> --dados PASTA [--hoje AAAA-MM-DD] [--conta X
 Comandos: posso-gastar, saldo, proximos, cenario, registrar-previsao, avaliar, extrair, dashboard, calculadora, modelo-planilha, comparar-fontes (lê o Meu Pluggy só para leitura e compara com a aba transacao; --item ID), onboarding (pendências de configuração; --fonte pluggy; --parcelas DESC:VALOR:DATA:N; --modelo 50-30-20|6-potes devolve as linhas sugeridas, sem gravar).
 dashboard e calculadora escrevem um HTML em --saida (dados reais: nunca commitar nem publicar fora de artifact privado).
 compras (lista, baixas pelo extrato e dúvidas), compra-nova (--compra) e orcamento-mensal devolvem células para gravar na planilha.
+meses: cada mês fechado, real e planejado (o que entrou, gastos, metas, com quanto termina), a estratégia e a recomendação; a mesma conta da aba Compras.
 Os filtros podem repetir e aceitam id ou nome. Nenhum comando grava na planilha nem no AUVP.
 """
 from __future__ import annotations
@@ -20,7 +21,7 @@ def _args(argv):
     p = argparse.ArgumentParser(prog="forecast.tools")
     p.add_argument("comando", choices=["posso-gastar", "saldo", "proximos", "cenario", "registrar-previsao", "avaliar",
                                        "extrair", "dashboard", "calculadora", "modelo-planilha", "onboarding", "comparar-fontes",
-                                       "compras", "compra-nova", "orcamento-mensal"])
+                                       "compras", "compra-nova", "orcamento-mensal", "meses"])
     p.add_argument("--dados", default=".")
     p.add_argument("--hoje")
     for f in ("conta", "categoria", "caixinha", "tag"):
@@ -136,6 +137,9 @@ def _main(argv: list[str]) -> dict:
         from .compras import orcamento_mensal, celulas_orcamento
         ls = orcamento_mensal(dados, hoje, calcular(dados, hoje)["eventos"], meses=36)   # todo mês completo que a planilha tiver
         return {"aba": "orcamento_mensal", "regravar_a_partir_da_linha": 2, "linhas": celulas_orcamento(ls), "nada_foi_gravado": True}
+    if a.comando == "meses":
+        from .meses import resumo
+        return resumo(dados, hoje)
     if a.comando == "avaliar":
         return avaliar(dados, hoje)
     if a.comando == "cenario":

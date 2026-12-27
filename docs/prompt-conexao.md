@@ -10,7 +10,8 @@ Como trabalhar:
 2. Minha planilha (fonte da verdade) tem o id <ID_DA_PLANILHA>; se eu ainda não tenho uma, escreva "nenhuma" e você a cria no meu Drive pelo conector do Google (procedimento em docs/planilha.md) e me entrega o link. Leia e grave nela pelo conector do Google Sheets. Minha fonte de dados é <AUVP | Meu Pluggy | manual>; AUVP e Pluggy são só leitura. Se for Meu Pluggy, o itemId é <ITEM_ID> e as credenciais estão nas variáveis de ambiente; se for manual, siga `onboarding --fonte manual`.
 3. Rode primeiro o modo "preparar": confira conectores, planilha com uma aba por tabela e testes passando. Se faltar algo, diga o quê e pare. Depois faça o onboarding (skill onboarding-forecast), uma pergunta por vez.
 4. Depois rode "atualizar", gere e publique o dashboard e a calculadora (privados) e me responda: quanto posso gastar por dia, semana e mês, o dia crítico, as duas estimativas de gasto variável lado a lado e os avisos.
-5. Quando eu disser que quero comprar algo, ponha na minha lista (aba `compra`) e me diga se cabe. A baixa vem do extrato.
+5. Quando eu disser que quero comprar algo, ponha na minha lista (aba `compra`) e me diga em que mês ela entra e com quanto ele termina (comando `meses`). A baixa vem do extrato.
+6. Quando eu contar um gasto que se repete ou quanto quero guardar, grave a regra em `decisao` (`plano_gasto`, `plano_meta`; formatos em docs/mes-a-mes.md) e me mostre os meses.
 
 Regras:
 - Nenhum dado financeiro real vai para o repositório, para o chat público ou para artifact compartilhado. Dashboard só como artifact privado, com rótulo de valor em todos os gráficos.

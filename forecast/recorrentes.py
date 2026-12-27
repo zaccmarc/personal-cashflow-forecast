@@ -76,7 +76,10 @@ def detectar_recorrentes(transacoes: list[Transacao], minimo: int = 3, toleranci
         valores = list(por_mes.values())
         achados.append(Recorrente(chave, round(median(t.valor for t in valores), 2),
                                   int(median(t.data.day for t in valores)), len(valores)))
-    return achados
+    # o banco às vezes corta o nome ("streaming tv" e "streaming t"): mesma cobrança, fica só a de nome completo
+    corta = lambda a, b: a is not b and len(a.descricao) >= 8 and b.descricao.startswith(a.descricao) and a.descricao != b.descricao \
+        and abs(a.valor_tipico - b.valor_tipico) <= 0.01 * abs(b.valor_tipico) and abs(a.dia_tipico - b.dia_tipico) <= 3
+    return [a for a in achados if not any(corta(a, b) for b in achados)]
 
 
 def _meses(de: date, ate: date) -> list[tuple[int, int]]:

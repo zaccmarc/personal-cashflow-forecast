@@ -40,7 +40,7 @@ Cada aba é uma tabela, com a primeira linha como cabeçalho. A chave única é 
 - `fatura(fonte, id_externo, conta_id, vencimento, total, status, pago_em, fechamento)`.
 - `caixinha(fonte, id_externo, nome, tipo_fonte, meta_pct)`: vem do orçamento do AUVP (Custos Fixos, Conforto, Prazeres, Conhecimento, Metas, Liberdade Financeira). `tipo_fonte` = SPENDING ou SAVINGS, como o AUVP classifica.
 - `categoria(fonte, id_externo, nome)` e `transacao.caixinha_id`: a caixinha de cada transação, vinda das transações do orçamento.
-- `decisao(id, criada_em, tipo, alvo, valor_json, ativa)`: tipos: `recorrente_aprovada`, `recorrente_rejeitada`, `entrada_unica`, `premissa`, `significado_caixinha`, `destino`.
+- `decisao(id, criada_em, tipo, alvo, valor_json, ativa)`: tipos: `recorrente_aprovada`, `recorrente_rejeitada`, `entrada_unica`, `premissa`, `significado_caixinha`, `destino`; os do plano mensal (`plano_gasto`, `plano_meta`, `entrada_extra`, `ignorar_recorrente`, `apelidos`) estão em `mes-a-mes.md`.
 - `premissa(chave, valor, atualizada_em)`: dia de fechamento do cartão, dia de pagamento, fim do mês, janela de recorrentes.
 
 ## Filtro e significado das caixinhas 
@@ -113,6 +113,8 @@ Nenhum dado real fica no repositório: `FORECAST_PLANILHA_ID` aponta para a plan
 | Agente | skill com a rotina de atualizar, responder e registrar definições | `skills/forecast-financeiro/` |
 
 Fora da v1: `PlanilhaSheets` pela API do Google (para rodar sem o Claude), faixas de incerteza, "e se" com várias compras de uma vez.
+
+**Visão mês a mês** (`forecast/meses.py`): meses reais e planejados a partir das transações, da aba `compra` e das regras em `decisao`. O cálculo é todo em Python, inclusive as combinações dos botões; o dashboard e o comando `meses` só mostram. `forecast/acompanhamento.py` separa, no mês em andamento, o que foi planejado do que foi para outras coisas, e o plano desconta isso do limite. Ver `mes-a-mes.md`.
 
 ## Riscos
 - Planilha não protege contra duplicata nem edição manual errada. Mitigação: chave única no SQLite antes de gravar; abas de dado extraído só recebem linhas novas; só as abas de decisões e premissas são para edição manual.
