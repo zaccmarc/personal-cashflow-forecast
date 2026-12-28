@@ -284,6 +284,7 @@ def visao_mensal(dados: dict, hoje: date) -> dict:
     real = _realizado(dados, de, hoje, dec, nome)
     # o saldo de hoje vem do banco; o de abertura é ele menos tudo que passou
     agora = calcular(dados, hoje)
+    avisos += [a for a in agora["avisos"] if "ainda não apareceu no extrato" in a]
     abre = round(agora["saldo_caixa"] - sum(i["valor"] for i in real), 2)
     k0, inicio = hoje.isoformat()[:7], str(prem["plano_livre_inicio"] or "")[:7]
     usou = lambda k: outras_coisas(dados, dec, agora["contas_detectadas"], date.fromisoformat(k + "-01"), _fim_mes(int(k[:4]), int(k[5:])), hoje, ocorrencias, nome)

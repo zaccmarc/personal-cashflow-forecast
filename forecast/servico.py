@@ -9,7 +9,7 @@ from datetime import date, timedelta
 from pathlib import Path
 from .cartao import fatura_aberta
 from . import calendario as _cal
-from .decisoes import ler_premissas, ler_decisoes, naturezas, ids_ignorados, eventos_decididos, recorrentes_manuais, recorrentes_ignorados, aplicar_mapeamento, aplicar_fonte
+from .decisoes import ler_premissas, ler_decisoes, naturezas, ids_ignorados, eventos_decididos, recorrentes_manuais, recorrentes_ignorados, apelidos, aplicar_mapeamento, aplicar_fonte
 from .filtro import Filtro
 from .modelos import Transacao, Compromisso
 from .normalizacao import chave_descricao
@@ -98,6 +98,12 @@ def calcular(dados: dict, hoje: date, filtro: Filtro | None = None, eventos_extr
         d = next((d for d in declarados if d["descricao"] == e.descricao and d["valor"] == e.valor), None)
         return d and d["texto"] and any(d["texto"] in chave_descricao(t.descricao) and abs((t.data - e.data).days) <= 7
                                         and abs(t.valor - e.valor) <= 0.3 * abs(e.valor) for t in lancados)
+    # venceu há até 3 dias e o extrato ainda não mostra: continua a sair, amanhã, em vez de sumir do saldo
+    for e in eventos_decididos(dec, hoje - timedelta(days=4), hoje)[0] if not recorte else []:
+        if e.valor < 0 and timedelta(0) <= hoje - e.data <= timedelta(days=3) and not ja_lancado(e) and not any(
+                abs((t.data - e.data).days) <= 7 and abs(t.valor - e.valor) <= 0.03 * abs(e.valor) for t in lancados):
+            extra.append(Compromisso(hoje + timedelta(days=1), e.descricao, e.valor, e.origem))
+            avisos.append(f"'{next((v for k, v in apelidos(dec) if k in e.descricao.lower()), e.descricao)}' era para {e.data:%d/%m} e ainda não apareceu no extrato; segue contando como a pagar.")
     extra = [e for e in extra if not ja_lancado(e)]
     def detectados(ts, sinal):   # o que o usuário declarou ou mandou ignorar não entra outra vez pelo detector
         return [r for r in detectar_recorrentes(ts, sinal=sinal, ultimos_meses=m) if not any(k in r.descricao for k in ignorados)

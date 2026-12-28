@@ -174,6 +174,18 @@ def test_tetos_do_mes_em_andamento():
     assert antes["outras_coisas"] is None and antes["cenarios"]["500|0"]["estrategia"]["mes_atual"] is None
 
 
+def test_vencido_que_o_extrato_ainda_nao_mostra_continua_a_pagar():
+    conta = ("recorrente_manual", "Condomínio", {"valor": -350, "dia": 3})
+    evento = ("evento_futuro", "Curso", {"data": "2026-12-05", "valor": -800})
+    r = calcular(_dados(conta, evento), HOJE)
+    assert {(e["descricao"], e["data"]) for e in r["eventos"] if e["data"] == "2026-12-06"} == {("Condomínio", "2026-12-06"), ("Curso", "2026-12-06")}
+    assert sum("ainda não apareceu no extrato" in a for a in r["avisos"]) == 2
+    pago = calcular(_dados(conta, evento, tx=[("2026-12-04", "PIX PARA CPF", -350.0), ("2026-12-05", "PIX PARA CPF", -800.0)]), HOJE)
+    assert not [e for e in pago["eventos"] if e["data"] == "2026-12-06"]
+    antigo = calcular(_dados(("evento_futuro", "Curso", {"data": "2026-12-01", "valor": -800})), HOJE)
+    assert not [e for e in antigo["eventos"] if e["descricao"] == "Curso"]   # mais de 3 dias: já deve estar no saldo
+
+
 def test_entradas_extras_reembolso_apelidos_e_aviso_de_lancamento_faltando():
     d = _dados(("entrada_extra", "t0", {"nome": "13º salário"}), ("entrada_extra", "t1", {"nome": "Amigo", "reembolso": True}),
                ("apelidos", "nomes", {"salario empresa": "Salário"}),

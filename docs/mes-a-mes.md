@@ -11,6 +11,7 @@ Os dois usam a mesma conta (`forecast/meses.py`); a página só mostra. A lista 
 ## Como cada mês é montado
 - **Até hoje:** o que passou nas contas correntes. Transferência entre contas próprias se anula e fica fora. O saldo de abertura é o saldo do banco hoje menos tudo que passou desde então.
 - **Depois de hoje:** contas e entradas que o motor reconhece como mensais, `recorrente_manual`, `evento_futuro`, a lista de compras (aba `compra`, itens com data e preço) e as regras `plano_gasto` e `plano_meta`.
+- **Vencido e ainda fora do extrato:** `recorrente_manual` e `evento_futuro` que venceram há até 3 dias, sem lançamento parecido, seguem como a pagar amanhã, com aviso. Depois disso, o motor entende que já estão no saldo; se não foram pagos, mude a data.
 - **Cartão:** a compra conta no mês em que a fatura é paga, nunca no dia da compra. Parcela que a fonte ainda não lançou ("3/10" sem as seguintes) continua até a última.
 - **Grupos:** entrou, gastos e metas. Meta é o que sai de caixinha de natureza `quitacao` ou `poupanca`, `evento_futuro` com `"meta": true` e `plano_meta`.
 - **Resultado:** positivo é "sobrou"; negativo é "usou do saldo anterior" (não quer dizer conta negativa; para isso veja o menor saldo do mês).
