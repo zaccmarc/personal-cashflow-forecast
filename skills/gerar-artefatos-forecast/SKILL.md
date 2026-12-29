@@ -28,6 +28,11 @@ Os dois aceitam `--hoje AAAA-MM-DD`. Cada comando devolve `{"arquivo", "bytes"}`
 - Os botões (outras coisas por mês e quanto guardar) só comparam; a escolha gravada na planilha é a primeira. Confira antes de publicar: os números da página são os do comando `meses`.
 - A lista e as regras do plano não entram no cálculo das outras abas. Item comprado conta no saldo até o extrato trazer a transação; depois, quem conta é ela.
 
+## Aba VR (só leitura, extração manual)
+- Mostra o aviso de que a extração é manual, o que falta o usuário dizer, o saldo e o ritmo de cada seção, o gasto entre recargas, as regras dele e os movimentos. Vem de `vr_transacao`, `vr_saldo` e das decisões `vr_secao` e `vr_estrategia`; guia em `docs/vr.md`.
+- Some quando a premissa `vr_usa` é `nao`. Sem configuração, só explica como começar.
+- Confira antes de publicar: os números são os do comando `vr` e nenhum outro número do painel mudou por causa do VR.
+
 ## Regras
 - O HTML contém **dados reais** (saldos e transações no dashboard; série de saldo na calculadora). Não vai para o git, para `/mnt/project-files/projetos/` nem para nenhum lugar público. Fica no diretório de trabalho e no artifact privado.
 - Ids e links dos artifacts não entram no repositório.

@@ -6,6 +6,7 @@ Comandos: posso-gastar, saldo, proximos, cenario, registrar-previsao, avaliar, e
 dashboard e calculadora escrevem um HTML em --saida (dados reais: nunca commitar nem publicar fora de artifact privado).
 compras (lista, baixas pelo extrato e dúvidas), compra-nova (--compra) e orcamento-mensal devolvem células para gravar na planilha.
 meses: cada mês fechado, real e planejado (o que entrou, gastos, metas, com quanto termina), a estratégia e a recomendação; a mesma conta da aba Compras.
+vr (resumo da aba VR), vr-importar (--extrato SECAO=ARQUIVO.pdf, um por seção) e vr-saldo (--saldo SECAO=VALOR): cartão de benefício, extração manual; fora do caixa.
 Os filtros podem repetir e aceitam id ou nome. Nenhum comando grava na planilha nem no AUVP.
 """
 from __future__ import annotations
@@ -21,7 +22,7 @@ def _args(argv):
     p = argparse.ArgumentParser(prog="forecast.tools")
     p.add_argument("comando", choices=["posso-gastar", "saldo", "proximos", "cenario", "registrar-previsao", "avaliar",
                                        "extrair", "dashboard", "calculadora", "modelo-planilha", "onboarding", "comparar-fontes",
-                                       "compras", "compra-nova", "orcamento-mensal", "meses"])
+                                       "compras", "compra-nova", "orcamento-mensal", "meses", "vr", "vr-importar", "vr-saldo"])
     p.add_argument("--dados", default=".")
     p.add_argument("--hoje")
     for f in ("conta", "categoria", "caixinha", "tag"):
@@ -38,6 +39,8 @@ def _args(argv):
     p.add_argument("--meses-comparar", type=int, default=6)
     p.add_argument("--saida", help="dashboard e calculadora: arquivo HTML de saída")
     p.add_argument("--compra", action="append", default=[], help="compra-nova: NOME:VALOR:CAIXINHA[:FORMA[:PARCELAS[:DATA]]]")
+    p.add_argument("--extrato", action="append", default=[], help="vr-importar: SECAO=ARQUIVO.pdf (repetir, um por seção)")
+    p.add_argument("--saldo", action="append", default=[], help="vr-saldo: SECAO=VALOR, o saldo que o app mostra (repetir)")
     p.add_argument("--meses", type=int, default=6, help="extrair: meses de histórico")
     return p.parse_args(argv)
 
@@ -123,6 +126,13 @@ def _main(argv: list[str]) -> dict:
             return {"erro": "informe --compra NOME:VALOR:CAIXINHA[:FORMA[:PARCELAS[:DATA]]]"}
         return {"aba": "compra", "proxima_linha": len(dados["compra"]) + 2, "acrescentar_linhas": celulas_compra(novas),
                 "nada_foi_gravado": True}
+    if a.comando in ("vr", "vr-importar", "vr-saldo"):
+        from . import vr
+        if a.comando == "vr-importar":
+            return vr.importar(dados, a.extrato, hoje.isoformat())
+        if a.comando == "vr-saldo":
+            return vr.linhas_saldo(dados, a.saldo, hoje.isoformat())
+        return vr.resumo(dados, hoje)
     if not dados.get("saldo_snapshot"):
         return SEM_SALDO
     filtro = montar_filtro(dados, a.conta, a.categoria, a.caixinha, a.tag)

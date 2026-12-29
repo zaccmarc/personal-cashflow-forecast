@@ -10,6 +10,7 @@ from .compras import ler_compras
 from .meses import visao_mensal
 from .recorrentes import detectar_recorrentes
 from .servico import carregar_dir, calcular, montar_filtro, _tx
+from .vr import resumo as resumo_vr
 from .variavel import PAGAMENTOS, e_parcela
 
 MODELO = Path(__file__).resolve().parent.parent / "dashboard" / "template.html"
@@ -98,6 +99,7 @@ def _resultado(dados: dict, hoje: date, filtro=None) -> dict:
     r["gasto_tipos"] = gasto_por_tipo(dados, hoje)
     r["meses"] = visao_mensal(dados, hoje)
     r["compras"] = [{k: v for k, v in c.items() if k not in ("descartadas", "linha")} for c in ler_compras(dados.get("compra", []))]
+    r["vr"] = resumo_vr(dados, hoje)   # só para a aba VR; não entra em nenhuma conta do caixa
     return r
 
 

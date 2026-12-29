@@ -1,0 +1,261 @@
+"""VR (cartão de benefício), extração MANUAL: o usuário baixa o extrato do app e o agente importa.
+
+Não há conector para o cartão de benefício: nada aqui entra em app, usa senha ou busca dado sozinho.
+O VR não é caixa. Fica nas abas próprias `vr_transacao` e `vr_saldo` e nunca soma no saldo, no "posso gastar" nem no
+gasto variável da conta. As regras (para que serve cada seção, recarga, estratégia) são de cada usuário: linhas em `decisao`.
+
+Leitor: extrato em PDF da BIZ (uma seção por arquivo). O extrato traz só data, tipo e valor: não traz o estabelecimento,
+a hora, um identificador nem o saldo. Por isso o id é calculado e o saldo é informado pelo usuário.
+"""
+from __future__ import annotations
+import hashlib, json, re, subprocess, unicodedata
+from collections import Counter
+from datetime import date, timedelta
+from pathlib import Path
+from statistics import median
+from .decisoes import ler_decisoes
+
+MESES = {m: i for i, m in enumerate("JAN FEV MAR ABR MAI JUN JUL AGO SET OUT NOV DEZ".split(), 1)}
+NOMES = ("Refeição", "Alimentação", "Multi", "Gift card")   # só a grafia; o que cada uma compra é regra do usuário
+_DIA = re.compile(r"^(\d{1,2}) ([A-Z]{3}) (\d{4})$")
+_MOV = re.compile(r"^(.*?\S)\s+R\$\s*([\d.]+,\d{2})$")
+_PERIODO = re.compile(r"(\d{1,2}) DE (\S+) DE (\d{4}) a (\d{1,2}) DE (\S+) DE (\d{4})", re.I)
+DIAS_EXTRATO_VELHO = 8
+
+
+def chave(s: str) -> str:
+    s = unicodedata.normalize("NFKD", str(s)).encode("ascii", "ignore").decode().lower()
+    return re.sub(r"[^a-z0-9]+", " ", s).strip()
+
+
+def nome_secao(s: str, conhecidas=()) -> str:
+    return next((n for n in (*conhecidas, *NOMES) if chave(n) == chave(s)), str(s).strip())
+
+
+def _tipo(desc: str) -> tuple[str, int] | None:
+    """(tipo, sinal) de um lançamento, ou None se o texto não for conhecido (aí o importador para, não adivinha)."""
+    c = chave(desc)
+    if "cancelamento" in c:
+        return ("estorno", 1) if c.endswith("credito") else None
+    for inicio, r in (("recarga", ("recarga", 1)), ("transferencia credito", ("transferencia", 1)),
+                      ("transferencia debito", ("transferencia", -1)), ("debito a vista", ("compra", -1))):
+        if c.startswith(inicio):
+            return r
+    return None
+
+
+def texto_do_pdf(arquivo: str) -> str:
+    """Usa o `pdftotext` (poppler) ou, sem ele, o pacote pypdf. Arquivo .txt é lido como está."""
+    if str(arquivo).lower().endswith(".txt"):
+        return Path(arquivo).read_text()
+    try:
+        return subprocess.run(["pdftotext", "-layout", str(arquivo), "-"], capture_output=True, text=True, check=True).stdout
+    except FileNotFoundError:
+        try:
+            from pypdf import PdfReader
+        except ImportError:
+            raise RuntimeError("para ler o PDF instale o poppler (`pdftotext`) ou o pacote pypdf") from None
+        return "\n".join(p.extract_text(extraction_mode="layout") for p in PdfReader(str(arquivo)).pages)
+    except subprocess.CalledProcessError:
+        raise RuntimeError("não consegui abrir o PDF: baixe o extrato de novo no app") from None
+
+
+def ler_extrato(texto: str, secao: str) -> dict:
+    """Texto do extrato -> período e linhas de `vr_transacao`. Se algum valor não for reconhecido, para com erro."""
+    p = _PERIODO.search(texto)
+    if not p or "Movimenta" not in texto:
+        raise RuntimeError(f"{secao}: não parece um extrato do período (falta o período ou as movimentações)")
+    d = lambda a, m, y: date(int(y), MESES[chave(m)[:3].upper()], int(a)).isoformat()
+    de, ate = d(*p.groups()[:3]), d(*p.groups()[3:])
+    corpo, dia, linhas, vistos, estranhas = texto.split("Movimenta", 1)[1], None, [], Counter(), []
+    for bruta in corpo.splitlines():
+        l = bruta.strip()
+        if m := _DIA.match(l):
+            dia = d(*m.groups()) if m.group(2) in MESES else None
+            continue
+        if "R$" not in l:
+            continue
+        m = _MOV.match(l)
+        t = _tipo(m.group(1)) if m else None
+        if not t or not dia:
+            estranhas.append(l)
+            continue
+        desc = re.sub(r"\s+", " ", m.group(1))
+        valor = t[1] * float(m.group(2).replace(".", "").replace(",", "."))
+        base = f"{chave(secao)}|{dia}|{chave(desc)}|{valor:.2f}"
+        vistos[base] += 1   # duas compras iguais no mesmo dia são duas compras
+        linhas.append({"id_externo": "vr-" + hashlib.sha256(f"{base}|{vistos[base]}".encode()).hexdigest()[:16],
+                       "secao": secao, "data": dia, "descricao": desc, "valor": valor, "tipo": t[0]})
+    if estranhas:
+        raise RuntimeError(f"{secao}: {len(estranhas)} lançamento(s) que não sei ler, nada foi importado: " + "; ".join(estranhas[:5]))
+    return {"secao": secao, "de": de, "ate": ate, "linhas": linhas}
+
+
+def _secoes_ditas(dados: dict) -> dict[str, dict]:
+    return {str(d["alvo"]): d["valor"] for d in ler_decisoes(dados.get("decisao", [])) if d.get("tipo") == "vr_secao"}
+
+
+def _pares(textos: list[str], uso: str) -> list[tuple[str, str]]:
+    if not textos or any("=" not in t for t in textos):
+        raise RuntimeError(f"informe {uso}")
+    return [tuple(t.split("=", 1)) for t in textos]
+
+
+def importar(dados: dict, extratos: list[str], agora: str) -> dict:
+    """`extratos`: SECAO=ARQUIVO, um por seção. Devolve só as linhas novas; reimportar o mesmo período não duplica."""
+    from .pipeline import para_celulas
+    conhecidas = list(_secoes_ditas(dados))
+    ja = dados.get("vr_transacao", [])
+    ids, novas, resumo, sumiram = {str(l["id_externo"]) for l in ja}, [], [], []
+    for s, arq in _pares(extratos, "--extrato SECAO=ARQUIVO.pdf (um por seção)"):
+        e = ler_extrato(texto_do_pdf(arq), nome_secao(s, conhecidas))
+        vistas = {l["id_externo"] for l in e["linhas"]}
+        n = [l | {"visto_primeira_vez": agora} for l in e["linhas"] if l["id_externo"] not in ids]
+        ids |= vistas
+        novas += n
+        falta = [{k: l[k] for k in ("id_externo", "secao", "data", "descricao", "valor")} for l in ja
+                 if chave(l["secao"]) == chave(e["secao"]) and e["de"] <= str(l["data"])[:10] <= e["ate"] and str(l["id_externo"]) not in vistas]
+        sumiram += falta
+        resumo.append({"secao": e["secao"], "de": e["de"], "ate": e["ate"], "lidas": len(e["linhas"]), "novas": len(n),
+                       "entrou": round(sum(l["valor"] for l in e["linhas"] if l["valor"] > 0), 2),
+                       "saiu": round(sum(l["valor"] for l in e["linhas"] if l["valor"] < 0), 2)})
+    novas.sort(key=lambda l: (l["data"], l["secao"]))
+    return {"aba": "vr_transacao", "proxima_linha": len(ja) + 2, "extratos": resumo,
+            "acrescentar_linhas": para_celulas("vr_transacao", novas),
+            "sumiram_do_extrato": sumiram,   # estão na planilha, no período do arquivo, mas o extrato não traz mais
+            "avisos": _transferencias_soltas(ja + novas), "nada_foi_gravado": True}
+
+
+def linhas_saldo(dados: dict, saldos: list[str], dia: str) -> dict:
+    """`saldos`: SECAO=VALOR, como o app mostra no momento em que o extrato foi gerado."""
+    from .pipeline import para_celulas
+    ls = []
+    for s, v in _pares(saldos, "--saldo SECAO=VALOR (ex.: Refeição=123.45)"):
+        v = v.strip().replace("R$", "").strip()
+        try:
+            n = float(v.replace(".", "").replace(",", ".") if "," in v else v)
+        except ValueError:
+            raise RuntimeError(f"não entendi o valor {v!r}") from None
+        ls.append({"secao": nome_secao(s, list(_secoes_ditas(dados))), "informado_em": dia, "saldo": n})
+    return {"aba": "vr_saldo", "proxima_linha": len(dados.get("vr_saldo", [])) + 2,
+            "acrescentar_linhas": para_celulas("vr_saldo", ls), "nada_foi_gravado": True}
+
+
+def _transferencias_soltas(linhas: list[dict]) -> list[str]:
+    """Transferência entre seções sai de uma e entra na outra: se só um lado aparece, falta o extrato da outra seção."""
+    c: Counter = Counter()
+    for l in linhas:
+        if l["tipo"] == "transferencia":
+            c[(str(l["data"])[:10], round(abs(float(l["valor"])), 2))] += 1 if float(l["valor"]) > 0 else -1
+    return [f"Transferência de R$ {v:.2f} em {d[8:10]}/{d[5:7]} só aparece de um lado: falta o extrato da outra seção"
+            for (d, v), n in sorted(c.items()) if n]
+
+
+def _recargas(linhas: list[dict]) -> list[date]:
+    """Dias de recarga; seções recarregadas com até 3 dias de diferença contam como a mesma recarga."""
+    out: list[date] = []
+    for d in sorted({date.fromisoformat(str(l["data"])[:10]) for l in linhas if l["tipo"] == "recarga"}):
+        if not out or (d - out[-1]).days > 3:
+            out.append(d)
+    return out
+
+
+def _proxima(recargas: list[date], dia_dito, hoje: date) -> tuple[date | None, str]:
+    if dia_dito:
+        import calendar
+        a, m = hoje.year, hoje.month
+        while True:
+            d = date(a, m, min(int(dia_dito), calendar.monthrange(a, m)[1]))
+            if d > hoje:
+                return d, "dita por você"
+            a, m = (a + 1, 1) if m == 12 else (a, m + 1)
+    if len(recargas) < 2:
+        return None, ""
+    passo = round(median((b - a).days for a, b in zip(recargas, recargas[1:])))
+    d = recargas[-1]
+    while d <= hoje:
+        d += timedelta(days=passo)
+    return d, "estimada pelas recargas anteriores"
+
+
+def _saldo(linhas: list[dict], informados: list[dict]) -> dict:
+    """Com saldo informado: ele mais o que veio depois. Sem: o mínimo possível (o saldo da seção nunca fica negativo)."""
+    if informados:
+        s = max(informados, key=lambda x: str(x["informado_em"]))
+        d0 = str(s["informado_em"])[:10]
+        # do mesmo dia só conta o que apareceu num extrato importado em dia posterior
+        dep = [l for l in linhas if str(l["data"])[:10] > d0
+               or (str(l["data"])[:10] == d0 and str(l.get("visto_primeira_vez") or "")[:10] > d0)]
+        return {"saldo": round(float(s["saldo"]) + sum(float(l["valor"]) for l in dep), 2), "saldo_origem": "informado", "saldo_de": d0}
+    ac = menor = 0.0
+    for l in sorted(linhas, key=lambda l: (str(l["data"])[:10], -float(l["valor"]))):   # no mesmo dia, entradas antes: mínimo seguro
+        ac += float(l["valor"])
+        menor = min(menor, ac)
+    return {"saldo": round(ac - menor, 2), "saldo_origem": "minimo", "saldo_de": ""}
+
+
+def usa_vr(dados: dict) -> bool | None:
+    """True se há VR configurado ou importado, False se o usuário disse que não tem, None se ainda não respondeu."""
+    p = {str(l.get("chave")): chave(l.get("valor", "")) for l in dados.get("premissa", [])}
+    if p.get("vr_usa") in ("nao", "n", "0", "false"):
+        return False
+    return True if dados.get("vr_transacao") or _secoes_ditas(dados) else None
+
+
+def resumo(dados: dict, hoje: date) -> dict:
+    """Tudo o que a aba VR mostra. Só lê; nada daqui volta para o cálculo do caixa."""
+    ditas, todas = _secoes_ditas(dados), dados.get("vr_transacao", [])
+    linhas = [l for l in todas if str(l["data"])[:10] <= hoje.isoformat()]
+    nomes = list(dict.fromkeys([*ditas, *(nome_secao(l["secao"], list(ditas)) for l in linhas)]))
+    por = {n: [l for l in linhas if chave(l["secao"]) == chave(n)] for n in nomes}
+    dias = [str(l["data"])[:10] for l in linhas]
+    rec, vistos = _recargas(linhas), [str(l.get("visto_primeira_vez") or "")[:10] for l in linhas]
+    importado = max((v for v in vistos if v), default="")
+    # ciclos: de uma recarga até a véspera da próxima; o pedaço antes da primeira recarga é parcial
+    ini = [date.fromisoformat(min(dias)), *rec] if dias else []
+    ini = sorted(set(ini))
+    ciclos = []
+    for i, a in enumerate(ini):
+        b = ini[i + 1] - timedelta(days=1) if i + 1 < len(ini) else hoje
+        gasto = {n: round(-sum(float(l["valor"]) for l in ls if l["tipo"] in ("compra", "estorno")
+                               and a.isoformat() <= str(l["data"])[:10] <= b.isoformat()), 2) for n, ls in por.items()}
+        ciclos.append({"de": a.isoformat(), "ate": b.isoformat(), "gasto": gasto, "total": round(sum(gasto.values()), 2),
+                       "situacao": "em andamento" if i + 1 == len(ini) else "parcial" if a not in rec else "completo"})
+    cheios = [c for c in ciclos if c["situacao"] == "completo"]
+    pend, avisos, secoes = [], _transferencias_soltas(linhas), []
+    for n in nomes:
+        r, ls = ditas.get(n, {}), por[n]
+        prox, origem = _proxima(_recargas(ls) or rec, r.get("recarga_dia"), hoje)
+        ult = max((l for l in ls if l["tipo"] == "recarga"), key=lambda l: str(l["data"]), default=None)
+        s = {"nome": n, "uso": r.get("uso", ""), "estrategia": r.get("estrategia", ""), "tem_extrato": bool(ls),
+             "recarga_valor": float(r["recarga_valor"]) if r.get("recarga_valor") else float(ult["valor"]) if ult else None,
+             "recarga_origem": "dita por você" if r.get("recarga_valor") else "vista no extrato" if ult else "",
+             "ultima_recarga": str(ult["data"])[:10] if ult else "", "proxima_recarga": prox.isoformat() if prox else "", "proxima_origem": origem,
+             "gasto_medio_ciclo": round(sum(c["gasto"][n] for c in cheios) / len(cheios), 2) if cheios and ls else None,
+             "gasto_ciclo_atual": ciclos[-1]["gasto"][n] if ciclos and ls else None}
+        inf = [x for x in dados.get("vr_saldo", []) if chave(x["secao"]) == chave(n) and str(x["informado_em"])[:10] <= hoje.isoformat()]
+        s |= _saldo(ls, inf) if ls or inf else {"saldo": None, "saldo_origem": "", "saldo_de": ""}
+        falta = (prox - hoje).days if prox else None
+        s["dias_ate_recarga"] = falta
+        s["por_dia"] = round(max(0.0, s["saldo"]) / falta, 2) if falta and s["saldo"] is not None else None
+        s["por_semana"] = round(7 * s["por_dia"], 2) if s["por_dia"] is not None else None
+        secoes.append(s)
+        if not s["uso"]:
+            pend.append(f"{n}: diga onde ela pode ser usada e para que você quer usá-la")
+        elif not s["estrategia"]:
+            pend.append(f"{n}: diga para que você quer usá-la")
+        if not ls:
+            pend.append(f"{n}: ainda sem extrato importado")
+        elif s["saldo_origem"] != "informado":
+            pend.append(f"{n}: informe o saldo que o app mostra (o extrato não traz)")
+        elif s["saldo"] < -0.005:
+            avisos.append(f"{n}: o saldo calculado ficou negativo; falta um extrato no meio ou o saldo informado está errado")
+    if importado and (hoje - date.fromisoformat(importado)).days > DIAS_EXTRATO_VELHO:
+        avisos.append(f"Último extrato importado em {importado[8:10]}/{importado[5:7]}: baixe um novo no app e envie")
+    est = [d["valor"].get("texto", "") for d in ler_decisoes(dados.get("decisao", [])) if d.get("tipo") == "vr_estrategia"]
+    mov = sorted(linhas, key=lambda l: (str(l["data"]), str(l["secao"])), reverse=True)
+    return {"hoje": hoje.isoformat(), "usa": usa_vr(dados), "extracao": "manual", "importado_em": importado,
+            "periodo": [min(dias), max(dias)] if dias else [], "estrategia": " ".join(e for e in est if e), "secoes": secoes, "ciclos": ciclos,
+            "movimentos": [{"data": str(l["data"])[:10], "secao": nome_secao(l["secao"], list(ditas)), "descricao": l["descricao"],
+                            "tipo": l["tipo"], "valor": round(float(l["valor"]), 2)} for l in mov],
+            "pendencias": pend, "avisos": avisos, "entra_no_caixa": False}

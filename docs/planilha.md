@@ -14,10 +14,14 @@ python3 -m forecast.tools modelo-planilha
 | `previsao` | o agente | previsões guardadas e, depois, o `realizado` para medir erro |
 | `compra` | o agente, a pedido do usuário na conversa; a baixa vem do extrato | compras futuras e feitas; nunca apagar, marcar `status = cancelada` |
 | `orcamento_mensal` | o agente, regravada a cada atualização | renda, orçamento, gasto e sobra por mês e caixinha |
+| `vr_transacao` | o agente, a partir do extrato que o usuário baixou (`vr-importar`) | movimentos do cartão de benefício; nunca vão para `transacao` |
+| `vr_saldo` | o agente, com o saldo que o usuário leu no app (`vr-saldo`) | histórico; vale a linha mais recente de cada seção |
 
 Regras de gravação pelo conector: datas como texto com apóstrofo, células vazias como `""`, no máximo 1.000 linhas por aba (aumente antes de faltar), conferir a contagem depois de gravar.
 
 Planilha criada antes da lista de compras: faltam as abas `compra` e `orcamento_mensal`. Crie só as que faltam, com o cabeçalho de `modelo-planilha`; o resto não muda. A visão mês a mês não pede aba nova: usa `decisao`, `compra` e `premissa`.
+
+Planilha criada antes do VR: faltam as abas `vr_transacao` e `vr_saldo`. Só crie para quem usa VR; as regras de cada seção ficam em `decisao` (formatos em `docs/vr.md`).
 
 Lançamento que a fonte deixou de trazer: acrescente em `transacao` com `fonte = manual`, `id_externo` único (sugestão: `falta-AAAAMMDD-n`) e o valor com sinal, depois de o usuário confirmar no extrato.
 

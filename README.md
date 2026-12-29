@@ -17,6 +17,7 @@ O Claude lê as skills sozinho a partir do `CLAUDE.md`; você não precisa adici
 - **E se?** Simula um pagamento ou compra sem gravar nada.
 - **Mês a mês:** com quanto você termina cada mês, do atual aos próximos 6 (o histórico fica recolhido), com suas contas, compras, gastos planejados e quanto dá para guardar.
 - **Lista de compras:** você fala o que quer comprar; a compra entra no mês certo do plano, e o extrato dá baixa quando ela acontece.
+- **VR (opcional):** quanto há em cada seção do cartão de benefício e quanto foi gasto entre recargas, separado do dinheiro da conta. A extração é manual.
 - **Filtros** por conta, categoria, caixinha e tag, aplicados antes de qualquer cálculo.
 - **Qualidade:** cada previsão é guardada e comparada com o realizado (erro médio e viés).
 - **Decisões do usuário** (significado das caixinhas, reserva, pagamentos planejados) ficam numa aba própria e entram no cálculo na leitura.
@@ -54,11 +55,15 @@ Fale com o Claude como falaria com alguém: *"quero comprar um tênis de R$ 250 
 
 Sem Claude, `python3 -m forecast.tools compra-nova --dados dados --compra "Tênis:250:Desejos:cartao:1:2027-01-10"` devolve a linha para colar na planilha.
 
+## Acompanhar o VR (opcional, extração manual)
+O cartão de benefício não tem conexão automática: você baixa o extrato de cada seção no app e envia ao Claude (hoje o leitor entende o PDF da BIZ). **Nada vem configurado.** Diga ao Claude *"quero configurar meu VR"* e ele pergunta quais são as suas seções, onde cada uma pode ser usada, para que você quer usá-la e qual é a sua estratégia. O resultado aparece na aba **VR** do dashboard e nunca entra no saldo da conta nem no "posso gastar". Não tem VR? Responda que não e a aba some. Passo a passo: [docs/vr.md](docs/vr.md).
+
 ## Documentos
 - [CLAUDE.md](CLAUDE.md) e [AGENTS.md](AGENTS.md): instruções para agentes.
 - [docs/prompt-conexao.md](docs/prompt-conexao.md): prompt para plugar a ferramenta ao Claude.
 - [docs/planilha.md](docs/planilha.md): abas e colunas da base de dados.
 - [docs/mes-a-mes.md](docs/mes-a-mes.md): a visão mês a mês e as regras do plano.
+- [docs/vr.md](docs/vr.md): o VR, a extração manual e as regras que cada pessoa configura.
 - [docs/prompt-portar-para-codex.md](docs/prompt-portar-para-codex.md): prompt para portar a operação para o Codex.
 - [docs/arquitetura.md](docs/arquitetura.md): desenho do sistema.
 
@@ -71,6 +76,7 @@ Variáveis: veja `.env.example`. Nenhum dado real entra no repositório.
 ## Limites conhecidos
 - O histórico do AUVP tem cerca de 2 anos e o do Pluggy cerca de 12 meses; com menos de 6 meses na planilha, recorrentes e regressão ficam fracos (o agente avisa).
 - A fatura do cartão conta o que o banco já lançou e as cobranças fixas que vêm no cartão (assinaturas), que nunca saem direto do saldo; o resto entra como gasto variável no dia da compra.
+- O VR depende de extrato baixado à mão, que não traz o lugar da compra nem o saldo.
 - Pagamentos planejados sem data não entram no cálculo; use o cenário.
 - Ferramenta educacional, não é aconselhamento financeiro.
 

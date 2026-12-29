@@ -17,6 +17,7 @@ Escolha pelo pedido; na dúvida, pergunte uma vez.
 | **responder** | pergunta de gasto, saldo, "e se" | 1 → (2 → 3 se desatualizado) → 4 |
 | **compras** | "quero comprar X", mudar ou riscar item da lista | 1 → (2 → 3 se desatualizado) → "Lista de compras" da skill `forecast-financeiro` → 5 |
 | **mês a mês** | "com quanto termino o mês?", gasto que se repete, quanto guardar, "como estou neste mês?" | 1 → (2 → 3 se desatualizado) → "Mês a mês" da skill `forecast-financeiro` → 5 |
+| **VR** | "mandei o extrato do VR", "quanto tenho no VR?", "quero configurar meu VR" | 1 → 2 → "VR" da skill `forecast-financeiro` (configurar: skill `onboarding-forecast`) → 5 |
 | **dashboard** | pedido de painel ou rotina | 1 → 2 → 3 → 5 |
 | **rotina** | execução agendada, sem ninguém na conversa | 1 → 2 → 3 → 4 (`posso-gastar`) → 6 → 7 |
 
@@ -33,6 +34,7 @@ Escolha pelo pedido; na dúvida, pergunte uma vez.
 - Dado ausente, conector fora do ar, contagem que não bate ou teste falhando: pare, diga o que viu e o que falta.
 - Premissa nova (natureza de caixinha, data de pagamento, reserva): uma pergunta curta com sugestão; grave só depois da resposta, em `decisao`/`premissa`.
 - Nada de escrita no AUVP; nada de dado real no repositório; dashboard nunca público.
+- VR: a extração é só manual. Sem extrato novo, diga a data do último e siga; não tente acessar o app do cartão. Regra de seção que falta é pergunta, nunca suposição.
 
 ## Relatório final de cada rodada
 Uma mensagem com: o que rodou, linhas novas gravadas por aba, resposta pedida, avisos e o que depende do usuário decidir.
