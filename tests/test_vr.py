@@ -122,7 +122,7 @@ def test_onboarding_pergunta_e_quem_nao_tem_vr_nao_ve_a_aba(tmp_path):
     d["premissa"].append({"chave": "vr_usa", "valor": "nao"})
     assert ids(d) == [] and vr.resumo(d, HOJE)["usa"] is False
     d, _ = _com_vr(tmp_path)
-    assert ids(d) == ["vr_secoes", "vr_estrategia"]
+    assert ids(d) == ["vr_secoes", "vr_categorias", "vr_estrategia"]
 
 
 def test_dashboard_leva_a_aba_vr_com_o_aviso_de_extracao_manual(tmp_path):
@@ -130,3 +130,63 @@ def test_dashboard_leva_a_aba_vr_com_o_aviso_de_extracao_manual(tmp_path):
     dados = json.loads(re.search(r"const RAW=(\{.*?\});const FT=", html, re.S).group(1))
     assert 'data-tab="vr"' in html and "a extração é manual" in html
     assert dados["vr"]["entra_no_caixa"] is False and len(dados["vr"]["movimentos"]) == 10
+
+
+MULTI = TOPO.format(ate="05 DE DEZEMBRO") + """
+26 NOV 2026
+    Recarga Multi                   R$ 500,00
+    Debito A Vista                     R$ 45,00
+    Debito A Vista                     R$ 10,00
+27 NOV 2026
+    Debito A Vista                     R$ 30,00
+30 NOV 2026
+    Debito A Vista                     R$ 20,00
+01 DEZ 2026
+    Debito A Vista                    R$ 10,00
+"""
+
+
+def _cat(nome, **v):
+    return {"id": "c-" + nome, "tipo": "vr_categoria", "alvo": nome, "valor_json": json.dumps(v), "ativa": "SIM"}
+
+
+def _com_categorias(tmp_path, *mais):
+    return _com_vr(tmp_path, _regra("Refeição", uso="x", estrategia="y"), _regra("Multi", uso="x", estrategia="y"), _regra("Alimentação", uso="x", estrategia="y"),
+                   _cat("Outros", ordem=4, secoes=["Multi"]), _cat("Transporte", ordem=1, secoes=["multi"], pct_recarga=10, valor_max=40),
+                   _cat("Compra grande", ordem=2, secoes=["Refeição", "Multi"], valor_min=250, reserva=400, reserva_de=["Refeição"], a_confirmar="confirme"),
+                   _cat("Comida", ordem=3, secoes=["Refeição", "Alimentação"]), *mais, refeicao=REFEICAO, alimentacao=MERCADO, multi=MULTI)[0]
+
+
+def test_categorias_cota_reserva_e_limite_por_semana(tmp_path):
+    r = vr.resumo(_com_categorias(tmp_path), HOJE)
+    assert r["avisos"] == [] and [c["nome"] for c in r["categorias"]] == ["Transporte", "Compra grande", "Comida", "Outros"]
+    atual = r["ciclos"][-1]
+    # cota de 10% de 500 = 50: cabem 10, 30 e 10; o 45 passa do teto por compra e o 20 passa da cota
+    assert atual["por_categoria"] == {"Transporte": 50.0, "Compra grande": 300.0, "Comida": 0.0, "Outros": 65.0}
+    for c in r["ciclos"]:
+        assert round(sum(c["por_categoria"].values()), 2) == c["total"]
+    t, g, c, o = r["categorias"]
+    assert (t["resta"], g["resta"], g["por_semana"]) == (0.0, 100.0, None)
+    assert (c["resta"], c["separado"], c["por_semana"]) == (1560.0, 100.0, 520.0)   # 1.560 + 100 das duas seções, menos os 100 ainda separados; 21 dias
+    assert o["resta"] == 385.0
+    assert "Compra grande: confirme" in r["pendencias"]
+
+
+def test_semanas_fecham_com_os_ciclos_e_o_usuario_corrige_uma_compra(tmp_path):
+    d = _com_categorias(tmp_path)
+    r = vr.resumo(d, HOJE)
+    assert round(sum(w["saiu"] for w in r["semanas"]), 2) == round(sum(c["total"] for c in r["ciclos"]), 2) == 505.0
+    assert [w["entrou"] for w in r["semanas"] if w["entrou"]] == [1000.0, 1500.0]   # transferência não é entrada
+    assert all(date.fromisoformat(w["de"]).weekday() == 0 for w in r["semanas"])
+    alvo = next(m for m in r["movimentos"] if m["valor"] == -45)
+    assert alvo["categoria"] == "Outros"
+    d["decisao"].append({"id": "k", "tipo": "vr_categoria_compra", "alvo": alvo["id"], "valor_json": '{"categoria": "transporte"}', "ativa": "SIM"})
+    por = vr.resumo(d, HOJE)["ciclos"][-1]["por_categoria"]
+    assert (por["Transporte"], por["Outros"]) == (45.0, 70.0)   # o que ele disse consome a cota primeiro
+
+
+def test_sem_regra_e_secao_desconhecida_avisam(tmp_path):
+    d, _ = _com_vr(tmp_path, _cat("Só grande", secoes=["Refeição", "Outra"], valor_min=250))
+    r = vr.resumo(d, HOJE)
+    assert any("Outra" in a for a in r["avisos"]) and any("nenhuma categoria" in p for p in r["pendencias"])
+    assert r["ciclos"][0]["por_categoria"]["Sem regra"] == 50.0

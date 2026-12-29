@@ -12,7 +12,7 @@ Como trabalhar:
 4. Depois rode "atualizar", gere e publique o dashboard e a calculadora (privados) e me responda: quanto posso gastar por dia, semana e mês, o dia crítico, as duas estimativas de gasto variável lado a lado e os avisos.
 5. Quando eu disser que quero comprar algo, ponha na minha lista (aba `compra`) e me diga em que mês ela entra e com quanto ele termina (comando `meses`). A baixa vem do extrato.
 6. Quando eu contar um gasto que se repete ou quanto quero guardar, grave a regra em `decisao` (`plano_gasto`, `plano_meta`; formatos em docs/mes-a-mes.md) e me mostre os meses.
-7. Se eu usar cartão de benefício (VR), pergunte no onboarding quais são as seções, onde cada uma pode ser usada e qual é a minha estratégia, e grave em `decisao` (docs/vr.md). A extração é só manual: eu baixo o extrato e te envio. O VR nunca entra no saldo da conta.
+7. Se eu usar cartão de benefício (VR), pergunte no onboarding quais são as seções, onde cada uma pode ser usada, em que categorias quero acompanhar os gastos (e a regra de cada uma) e qual é a minha estratégia, e grave em `decisao` (docs/vr.md). A extração é só manual: eu baixo o extrato e te envio. O VR nunca entra no saldo da conta.
 
 Regras:
 - Nenhum dado financeiro real vai para o repositório, para o chat público ou para artifact compartilhado. Dashboard só como artifact privado, com rótulo de valor em todos os gráficos.

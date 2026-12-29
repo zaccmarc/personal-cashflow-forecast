@@ -91,8 +91,12 @@ def ler_extrato(texto: str, secao: str) -> dict:
     return {"secao": secao, "de": de, "ate": ate, "linhas": linhas}
 
 
+def _ditas(dados: dict, tipo: str) -> dict[str, dict]:
+    return {str(d["alvo"]): d["valor"] for d in ler_decisoes(dados.get("decisao", [])) if d.get("tipo") == tipo}
+
+
 def _secoes_ditas(dados: dict) -> dict[str, dict]:
-    return {str(d["alvo"]): d["valor"] for d in ler_decisoes(dados.get("decisao", [])) if d.get("tipo") == "vr_secao"}
+    return _ditas(dados, "vr_secao")
 
 
 def _pares(textos: list[str], uso: str) -> list[tuple[str, str]]:
@@ -202,6 +206,105 @@ def usa_vr(dados: dict) -> bool | None:
     return True if dados.get("vr_transacao") or _secoes_ditas(dados) else None
 
 
+SEM_REGRA = "Sem regra"
+
+
+def _categorias(dados: dict, secoes: list[str]) -> tuple[list[dict], list[str]]:
+    """Categorias ditas pelo usuário (`vr_categoria`), na ordem em que são testadas. Sem nenhuma, cada seção é uma categoria."""
+    out, erros = [], []
+    for nome, r in _ditas(dados, "vr_categoria").items():
+        c = {"nome": nome, "secoes": [nome_secao(s, secoes) for s in r.get("secoes", secoes)], "a_confirmar": str(r.get("a_confirmar") or ""),
+             "ordem": float(r.get("ordem", 99))} | {k: float(r[k]) if r.get(k) not in (None, "") else None
+                                                   for k in ("pct_recarga", "valor_min", "valor_max", "reserva")}
+        c["reserva_de"] = [nome_secao(s, secoes) for s in r.get("reserva_de", c["secoes"])]
+        erros += [f"{nome}: a regra cita a seção {s}, que não está configurada" for s in dict.fromkeys(c["secoes"] + c["reserva_de"]) if s not in secoes]
+        out.append(c)
+    out.sort(key=lambda c: c["ordem"])
+    return out or [{"nome": s, "secoes": [s], "pct_recarga": None, "valor_min": None, "valor_max": None, "reserva": None,
+                    "reserva_de": [], "a_confirmar": "", "ordem": 0.0} for s in secoes], erros
+
+
+def _canceladas(linhas: list[dict]) -> set[str]:
+    """Ids da compra e do cancelamento que se anulam (mesma seção e valor, compra no mesmo dia ou antes)."""
+    fora: set[str] = set()
+    for e in (l for l in linhas if l["tipo"] == "estorno"):
+        c = max((l for l in linhas if l["tipo"] == "compra" and l["id_externo"] not in fora and chave(l["secao"]) == chave(e["secao"])
+                 and abs(float(l["valor"]) + float(e["valor"])) < .005 and str(l["data"]) <= str(e["data"])), key=lambda l: str(l["data"]), default=None)
+        if c:
+            fora |= {c["id_externo"], e["id_externo"]}
+    return fora
+
+
+def _classificar(linhas: list[dict], cats: list[dict], ciclos: list[dict], recarga: dict, ditas: dict, secoes: list[str]) -> dict[str, str]:
+    """id -> categoria. O extrato não diz o que foi comprado: vale a regra do usuário, testada na ordem.
+
+    `pct_recarga` é a cota do ciclo: a compra que não cabe no que resta da cota segue para a próxima categoria.
+    O que o usuário disse de uma compra (`vr_categoria_compra`) vale mais que a regra e consome a cota primeiro."""
+    out, nomes = {}, {chave(c["nome"]): c["nome"] for c in cats}
+    for ci in ciclos:
+        ls = sorted((l for l in linhas if l["tipo"] in ("compra", "estorno") and ci["de"] <= str(l["data"])[:10] <= ci["ate"]),
+                    key=lambda l: (str(l["data"]), abs(float(l["valor"])), str(l["id_externo"])))
+        resta = {c["nome"]: c["pct_recarga"] / 100 * sum(recarga.get(s, 0) for s in c["secoes"]) for c in cats if c["pct_recarga"] is not None}
+        for dito in (True, False):
+            for l in ls:
+                i, v, s = l["id_externo"], -float(l["valor"]), nome_secao(l["secao"], secoes)
+                if (i in ditas) != dito:
+                    continue
+                n = nomes.get(chave(ditas[i].get("categoria", ""))) if dito else next(
+                    (c["nome"] for c in cats if s in c["secoes"] and abs(v) >= (c["valor_min"] or 0) and (c["valor_max"] is None or abs(v) <= c["valor_max"])
+                     and (c["nome"] not in resta or v <= resta[c["nome"]] + .005)), None)
+                out[i] = n or SEM_REGRA
+                if n in resta:
+                    resta[n] -= v
+    return out
+
+
+def _por_semana(v: float | None, dias: int | None) -> float | None:
+    return round(max(0.0, v) * 7 / max(7, dias), 2) if v is not None and dias else None   # menos de uma semana: tudo o que resta
+
+
+def _limites(cats: list[dict], secoes: list[dict], gasto: dict) -> None:
+    """Quanto resta de cada categoria até a recarga, sempre limitado ao dinheiro que há nas seções dela."""
+    sec = {s["nome"]: s for s in secoes}
+    tem = lambda ns: round(sum(max(0.0, sec[n]["saldo"]) for n in ns if n in sec and sec[n]["saldo"] is not None), 2)
+    for c in cats:
+        c["gasto_ciclo"] = round(gasto.get(c["nome"], 0), 2)
+        c["tipo"] = "cota" if c["pct_recarga"] is not None else "reserva" if c["reserva"] is not None else "resto"
+        if c["tipo"] == "cota":
+            c["limite"] = round(c["pct_recarga"] / 100 * sum(sec[s]["recarga_valor"] or 0 for s in c["secoes"] if s in sec), 2)
+            c["resta"] = round(max(0.0, min(c["limite"] - c["gasto_ciclo"], tem(c["secoes"]))), 2)
+        elif c["tipo"] == "reserva":
+            c["limite"], c["resta"] = c["reserva"], round(max(0.0, c["reserva"] - c["gasto_ciclo"]), 2)
+    for c in cats:
+        if c["tipo"] == "resto":
+            sep = sum(o["resta"] for o in cats if o["tipo"] != "resto" and set(o["reserva_de"] if o["tipo"] == "reserva" else o["secoes"]) & set(c["secoes"]))
+            c["separado"], c["resta"] = round(sep, 2), round(max(0.0, tem(c["secoes"]) - sep), 2)
+            c["limite"] = round(c["resta"] + c["gasto_ciclo"], 2)
+        dias = [sec[s]["dias_ate_recarga"] for s in c["secoes"] if s in sec and sec[s]["dias_ate_recarga"]]
+        c["por_semana"] = _por_semana(c["resta"], min(dias, default=None)) if c["tipo"] != "reserva" else None
+
+
+def _semanas(linhas: list[dict], cat: dict, fora: set, nomes: list[str], hoje: date) -> list[dict]:
+    """Entradas (recargas) e saídas (compras) por semana, de segunda a domingo. Transferência entre seções não entra."""
+    if not linhas:
+        return []
+    ini = date.fromisoformat(min(str(l["data"])[:10] for l in linhas))
+    a, out = ini - timedelta(days=ini.weekday()), []
+    while a <= hoje:
+        b = a + timedelta(days=6)
+        ls = [l for l in linhas if a.isoformat() <= str(l["data"])[:10] <= b.isoformat()]
+        por = {n: 0.0 for n in nomes}
+        for l in ls:
+            if l["tipo"] in ("compra", "estorno") and l["id_externo"] not in fora:
+                por[cat[l["id_externo"]]] = por.get(cat[l["id_externo"]], 0) - float(l["valor"])
+        e = round(sum(float(l["valor"]) for l in ls if l["tipo"] == "recarga"), 2)
+        s = round(sum(por.values()), 2)
+        out.append({"de": a.isoformat(), "ate": b.isoformat(), "entrou": e, "saiu": s, "resultado": round(e - s, 2), "por_categoria": {k: round(v, 2) for k, v in por.items()},
+                    "situacao": "em andamento" if b >= hoje else "parcial" if a < ini else "completa"})
+        a += timedelta(days=7)
+    return out
+
+
 def resumo(dados: dict, hoje: date) -> dict:
     """Tudo o que a aba VR mostra. Só lê; nada daqui volta para o cálculo do caixa."""
     ditas, todas = _secoes_ditas(dados), dados.get("vr_transacao", [])
@@ -223,6 +326,7 @@ def resumo(dados: dict, hoje: date) -> dict:
                        "situacao": "em andamento" if i + 1 == len(ini) else "parcial" if a not in rec else "completo"})
     cheios = [c for c in ciclos if c["situacao"] == "completo"]
     pend, avisos, secoes = [], _transferencias_soltas(linhas), []
+    sem_saldo: list[str] = []
     for n in nomes:
         r, ls = ditas.get(n, {}), por[n]
         prox, origem = _proxima(_recargas(ls) or rec, r.get("recarga_dia"), hoje)
@@ -247,15 +351,34 @@ def resumo(dados: dict, hoje: date) -> dict:
         if not ls:
             pend.append(f"{n}: ainda sem extrato importado")
         elif s["saldo_origem"] != "informado":
-            pend.append(f"{n}: informe o saldo que o app mostra (o extrato não traz)")
+            sem_saldo.append(n)
         elif s["saldo"] < -0.005:
             avisos.append(f"{n}: o saldo calculado ficou negativo; falta um extrato no meio ou o saldo informado está errado")
+    if sem_saldo:
+        pend.append(f"Informe o saldo que o app mostra em {', '.join(sem_saldo)} (o extrato não traz)")
+    cats, erros = _categorias(dados, nomes)
+    avisos += erros
+    fora = _canceladas(linhas)
+    vale = [l for l in linhas if l["id_externo"] not in fora]
+    cat = _classificar(vale, cats, ciclos, {s["nome"]: s["recarga_valor"] or 0 for s in secoes}, _ditas(dados, "vr_categoria_compra"), nomes)
+    for c in ciclos:
+        por = {k["nome"]: 0.0 for k in cats}
+        for l in vale:
+            if l["id_externo"] in cat and c["de"] <= str(l["data"])[:10] <= c["ate"]:
+                por[cat[l["id_externo"]]] = por.get(cat[l["id_externo"]], 0) - float(l["valor"])
+        c["por_categoria"] = {k: round(v, 2) for k, v in por.items()}
+    _limites(cats, secoes, ciclos[-1]["por_categoria"] if ciclos else {})
+    pend += [f"{c['nome']}: {c['a_confirmar']}" for c in cats if c["a_confirmar"]]
+    if n_sem := sum(v == SEM_REGRA for v in cat.values()):
+        pend.append(f"{n_sem} compra(s) não entram em nenhuma categoria: diga em qual, ou crie uma regra")
     if importado and (hoje - date.fromisoformat(importado)).days > DIAS_EXTRATO_VELHO:
         avisos.append(f"Último extrato importado em {importado[8:10]}/{importado[5:7]}: baixe um novo no app e envie")
     est = [d["valor"].get("texto", "") for d in ler_decisoes(dados.get("decisao", [])) if d.get("tipo") == "vr_estrategia"]
     mov = sorted(linhas, key=lambda l: (str(l["data"]), str(l["secao"])), reverse=True)
     return {"hoje": hoje.isoformat(), "usa": usa_vr(dados), "extracao": "manual", "importado_em": importado,
             "periodo": [min(dias), max(dias)] if dias else [], "estrategia": " ".join(e for e in est if e), "secoes": secoes, "ciclos": ciclos,
-            "movimentos": [{"data": str(l["data"])[:10], "secao": nome_secao(l["secao"], list(ditas)), "descricao": l["descricao"],
+            "categorias": cats, "categorias_ditas": bool(_ditas(dados, "vr_categoria")),
+            "semanas": _semanas(vale, cat, fora, [c["nome"] for c in cats], hoje),
+            "movimentos": [{"id": l["id_externo"], "categoria": cat.get(l["id_externo"], ""), "data": str(l["data"])[:10], "secao": nome_secao(l["secao"], list(ditas)), "descricao": l["descricao"],
                             "tipo": l["tipo"], "valor": round(float(l["valor"]), 2)} for l in mov],
             "pendencias": pend, "avisos": avisos, "entra_no_caixa": False}

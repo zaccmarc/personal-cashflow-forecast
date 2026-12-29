@@ -116,7 +116,7 @@ Fora da v1: `PlanilhaSheets` pela API do Google (para rodar sem o Claude), faixa
 
 **Visão mês a mês** (`forecast/meses.py`): meses reais e planejados a partir das transações, da aba `compra` e das regras em `decisao`. O cálculo é todo em Python, inclusive as combinações dos botões; o dashboard e o comando `meses` só mostram. `forecast/acompanhamento.py` separa, no mês em andamento, o que foi planejado do que foi para outras coisas, e o plano desconta isso do limite. Ver `mes-a-mes.md`.
 
-**VR** (`forecast/vr.py`): cartão de benefício, com extração manual (extrato em PDF baixado pelo usuário). Fica nas abas `vr_transacao` e `vr_saldo` e só é lido pela aba VR do dashboard e pelo comando `vr`; o motor de caixa não o enxerga. As regras de cada seção são decisões do usuário (`vr_secao`, `vr_estrategia`). Ver `vr.md`.
+**VR** (`forecast/vr.py`): cartão de benefício, com extração manual (extrato em PDF baixado pelo usuário). Fica nas abas `vr_transacao` e `vr_saldo` e só é lido pela aba VR do dashboard e pelo comando `vr`; o motor de caixa não o enxerga. As regras de cada seção são decisões do usuário (`vr_secao`, `vr_categoria`, `vr_estrategia`). Ver `vr.md`.
 
 ## Riscos
 - Planilha não protege contra duplicata nem edição manual errada. Mitigação: chave única no SQLite antes de gravar; abas de dado extraído só recebem linhas novas; só as abas de decisões e premissas são para edição manual.

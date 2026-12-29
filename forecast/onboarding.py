@@ -231,6 +231,11 @@ def _vr(dados: dict, dec: list[dict], hoje: date) -> list[dict]:
     if r["pendencias"]:
         out.append({"id": "vr_secoes", "bloqueia": False, "grava_em": "decisao (vr_secao), vr_saldo e vr_transacao",
                     "pergunta": "O que falta do seu VR, seção por seção:", "itens": r["pendencias"], "ajuda": "docs/vr.md"})
+    if not r["categorias_ditas"]:
+        out.append({"id": "vr_categorias", "bloqueia": False, "grava_em": "decisao (vr_categoria, uma linha por categoria)",
+                    "pergunta": "O extrato não diz o que foi comprado. Em que categorias você quer acompanhar o VR e como reconhecer cada uma: "
+                                "de quais seções sai, até que parte da recarga, a partir de ou até que valor por compra? Há uma compra grande do mês para separar?",
+                    "ajuda": "docs/vr.md, 'Categorias'"})
     if not r["estrategia"]:
         out.append({"id": "vr_estrategia", "bloqueia": False, "grava_em": "decisao (vr_estrategia)",
                     "pergunta": "Qual é a sua estratégia com o VR: o que ele deve cobrir no mês, para não sair da conta?"})

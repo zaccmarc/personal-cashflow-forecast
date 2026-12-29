@@ -60,7 +60,9 @@ Formatos e regras em `docs/mes-a-mes.md`; leia antes de gravar.
 Guia em `docs/vr.md`; leia antes de importar.
 - "Mandei o extrato do VR": baixe o arquivo original, rode `vr-importar --extrato "SECAO=ARQUIVO.pdf"` (um por seção), grave as linhas em `vr_transacao`, releia e confira a contagem. Saldo dito por ele: `vr-saldo --saldo "SECAO=VALOR"` → aba `vr_saldo`. Depois republique o dashboard.
 - Não há conexão automática: se o extrato estiver velho, peça um novo. Não acesse o app nem peça senha.
-- Seções, usos, recarga e estratégia são regras dele (`vr_secao`, `vr_estrategia`). Falta alguma? Pergunte, não suponha.
+- "Quanto posso gastar por semana no VR?": comando `vr`, campo `categorias` (`por_semana`, `resta`); as entradas e saídas estão em `semanas`. Diga que a categoria é estimada por regra.
+- "Essa compra não era corrida": ache o id em `movimentos` e grave `vr_categoria_compra`.
+- Seções, usos, recarga, categorias e estratégia são regras dele (`vr_secao`, `vr_categoria`, `vr_estrategia`). Falta alguma? Pergunte, não suponha.
 - VR não é caixa: nunca grave em `transacao` nem some ao "posso gastar".
 
 ## Como responder
@@ -77,7 +79,7 @@ Quando a resposta depender de algo que não está em `decisao` ou `premissa` (na
 - `recorrente_manual`: saída mensal que o histórico não mostra, `{"descricao": "Conta de água", "valor": -100, "dia": 15}`. Sai do saldo nesse dia. Opcionais: `"forma": "cartao"` (sai na fatura; `dia` é o da cobrança) e `"texto"` (como aparece no extrato, se for outro nome).
 - `caixinha_transacao`: alvo = `id_externo` da transação, `{"caixinha": "Nome"}`.
 - `plano_gasto`, `plano_meta`, `entrada_extra`, `ignorar_recorrente`, `apelidos`: `docs/mes-a-mes.md`.
-- `vr_secao`, `vr_estrategia`: regras do cartão de benefício, `docs/vr.md`.
+- `vr_secao`, `vr_categoria`, `vr_categoria_compra`, `vr_estrategia`: regras do cartão de benefício, `docs/vr.md`.
 - `ignorar_transacao`: alvo = `id_externo` da transação.
 - `mapeamento_categoria`: alvo = id ou nome da categoria, `{"caixinha": "Nome"}`. Preenche a caixinha só das transações que não têm uma. Sem essa decisão nada muda. Vem do onboarding (`onboarding-forecast`).
 
