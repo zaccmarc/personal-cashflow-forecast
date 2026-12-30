@@ -36,7 +36,7 @@ O extrato não diz o que foi comprado, então a categoria é **estimada por regr
 | `ordem` | posição no teste (menor primeiro) |
 | `secoes` | seções de onde a compra pode sair; sem ela, todas |
 | `valor_min`, `valor_max` | faixa de valor de cada compra |
-| `pct_recarga` | **cota**: parte da recarga dessas seções reservada para a categoria, por ciclo. A compra que não cabe no que resta da cota segue para a próxima regra |
+| `pct_recarga` | **cota**: parte da recarga dessas seções reservada para a categoria, por ciclo (recarga extra no ciclo entra na conta). A compra que não cabe no que resta da cota segue para a próxima regra |
 | `reserva`, `reserva_de` | **valor separado** para uma compra grande (por exemplo, o mercado do mês) e as seções de onde ele é descontado até ela acontecer |
 | `a_confirmar` | texto do que ainda é sugestão do agente; aparece como pendência na aba até o usuário confirmar |
 

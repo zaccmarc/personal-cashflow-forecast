@@ -168,6 +168,18 @@ def _recargas(linhas: list[dict]) -> list[date]:
     return out
 
 
+def _recarga_do_ciclo(linhas: list[dict], de: str, ate: str, dita: float | None = None) -> float:
+    """Quanto a seção recebeu no ciclo, somando recarga extra. Sem recarga no ciclo: a dita, a anterior ou a primeira vista."""
+    rec = [(str(l["data"])[:10], float(l["valor"])) for l in linhas if l["tipo"] == "recarga"]
+    if v := sum(x for d, x in rec if de <= d <= ate):
+        return round(v, 2)
+    if dita or not rec:
+        return dita or 0.0
+    ini = [d.isoformat() for d in _recargas(linhas)] + ["9999"]
+    grupos = [(a, round(sum(x for d, x in rec if a <= d < b), 2)) for a, b in zip(ini, ini[1:])]
+    return next((v for a, v in reversed(grupos) if a < de), grupos[0][1])
+
+
 def _proxima(recargas: list[date], dia_dito, hoje: date) -> tuple[date | None, str]:
     if dia_dito:
         import calendar
@@ -239,7 +251,7 @@ def _canceladas(linhas: list[dict]) -> set[str]:
     return fora
 
 
-def _classificar(linhas: list[dict], cats: list[dict], ciclos: list[dict], recarga: dict, ditas: dict, secoes: list[str]) -> dict[str, str]:
+def _classificar(linhas: list[dict], cats: list[dict], ciclos: list[dict], recarga, ditas: dict, secoes: list[str]) -> dict[str, str]:
     """id -> categoria. O extrato não diz o que foi comprado: vale a regra do usuário, testada na ordem.
 
     `pct_recarga` é a cota do ciclo: a compra que não cabe no que resta da cota segue para a próxima categoria.
@@ -248,7 +260,7 @@ def _classificar(linhas: list[dict], cats: list[dict], ciclos: list[dict], recar
     for ci in ciclos:
         ls = sorted((l for l in linhas if l["tipo"] in ("compra", "estorno") and ci["de"] <= str(l["data"])[:10] <= ci["ate"]),
                     key=lambda l: (str(l["data"]), abs(float(l["valor"])), str(l["id_externo"])))
-        resta = {c["nome"]: c["pct_recarga"] / 100 * sum(recarga.get(s, 0) for s in c["secoes"]) for c in cats if c["pct_recarga"] is not None}
+        resta = {c["nome"]: c["pct_recarga"] / 100 * sum(recarga(s, ci) for s in c["secoes"]) for c in cats if c["pct_recarga"] is not None}
         for dito in (True, False):
             for l in ls:
                 i, v, s = l["id_externo"], -float(l["valor"]), nome_secao(l["secao"], secoes)
@@ -267,7 +279,7 @@ def _por_semana(v: float | None, dias: int | None) -> float | None:
     return round(max(0.0, v) * 7 / max(7, dias), 2) if v is not None and dias else None   # menos de uma semana: tudo o que resta
 
 
-def _limites(cats: list[dict], secoes: list[dict], gasto: dict) -> None:
+def _limites(cats: list[dict], secoes: list[dict], gasto: dict, recarga) -> None:
     """Quanto resta de cada categoria até a recarga, sempre limitado ao dinheiro que há nas seções dela."""
     sec = {s["nome"]: s for s in secoes}
     tem = lambda ns: round(sum(max(0.0, sec[n]["saldo"]) for n in ns if n in sec and sec[n]["saldo"] is not None), 2)
@@ -275,7 +287,7 @@ def _limites(cats: list[dict], secoes: list[dict], gasto: dict) -> None:
         c["gasto_ciclo"] = round(gasto.get(c["nome"], 0), 2)
         c["tipo"] = "cota" if c["pct_recarga"] is not None else "reserva" if c["reserva"] is not None else "resto"
         if c["tipo"] == "cota":
-            c["limite"] = round(c["pct_recarga"] / 100 * sum(sec[s]["recarga_valor"] or 0 for s in c["secoes"] if s in sec), 2)
+            c["limite"] = round(c["pct_recarga"] / 100 * sum(recarga(s) for s in c["secoes"]), 2)
             c["resta"] = round(max(0.0, min(c["limite"] - c["gasto_ciclo"], tem(c["secoes"]))), 2)
         elif c["tipo"] == "reserva":
             c["limite"], c["resta"] = c["reserva"], round(max(0.0, c["reserva"] - c["gasto_ciclo"]), 2)
@@ -331,12 +343,13 @@ def resumo(dados: dict, hoje: date) -> dict:
     cheios = [c for c in ciclos if c["situacao"] == "completo"]
     pend, avisos, secoes = [], _transferencias_soltas(linhas), []
     sem_saldo: list[str] = []
+    por_secao = por
     for n in nomes:
         r, ls = ditas.get(n, {}), por[n]
         prox, origem = _proxima(_recargas(ls) or rec, r.get("recarga_dia"), hoje)
         ult = max((l for l in ls if l["tipo"] == "recarga"), key=lambda l: str(l["data"]), default=None)
         s = {"nome": n, "uso": r.get("uso", ""), "estrategia": r.get("estrategia", ""), "tem_extrato": bool(ls),
-             "recarga_valor": float(r["recarga_valor"]) if r.get("recarga_valor") else float(ult["valor"]) if ult else None,
+             "recarga_valor": float(r["recarga_valor"]) if r.get("recarga_valor") else _recarga_do_ciclo(ls, _recargas(ls)[-1].isoformat(), "9999") if ult else None,
              "recarga_origem": "dita por você" if r.get("recarga_valor") else "vista no extrato" if ult else "",
              "ultima_recarga": str(ult["data"])[:10] if ult else "", "proxima_recarga": prox.isoformat() if prox else "", "proxima_origem": origem,
              "gasto_medio_ciclo": round(sum(c["gasto"][n] for c in cheios) / len(cheios), 2) if cheios and ls else None,
@@ -364,14 +377,15 @@ def resumo(dados: dict, hoje: date) -> dict:
     avisos += erros
     fora = _canceladas(linhas)
     vale = [l for l in linhas if l["id_externo"] not in fora]
-    cat = _classificar(vale, cats, ciclos, {s["nome"]: s["recarga_valor"] or 0 for s in secoes}, _ditas(dados, "vr_categoria_compra"), nomes)
+    recarga = lambda s, c: _recarga_do_ciclo(por_secao.get(s, []), c["de"], c["ate"], float(ditas.get(s, {}).get("recarga_valor") or 0) or None)
+    cat = _classificar(vale, cats, ciclos, recarga, _ditas(dados, "vr_categoria_compra"), nomes)
     for c in ciclos:
         por = {k["nome"]: 0.0 for k in cats}
         for l in vale:
             if l["id_externo"] in cat and c["de"] <= str(l["data"])[:10] <= c["ate"]:
                 por[cat[l["id_externo"]]] = por.get(cat[l["id_externo"]], 0) - float(l["valor"])
         c["por_categoria"] = {k: round(v, 2) for k, v in por.items()}
-    _limites(cats, secoes, ciclos[-1]["por_categoria"] if ciclos else {})
+    _limites(cats, secoes, ciclos[-1]["por_categoria"] if ciclos else {}, lambda s: recarga(s, ciclos[-1]) if ciclos else 0)
     pend += [f"{c['nome']}: {c['a_confirmar']}" for c in cats if c["a_confirmar"]]
     if n_sem := sum(v == SEM_REGRA for v in cat.values()):
         pend.append(f"{n_sem} compra(s) não entram em nenhuma categoria: diga em qual, ou crie uma regra")

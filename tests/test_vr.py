@@ -196,3 +196,15 @@ def test_sem_regra_e_secao_desconhecida_avisam(tmp_path):
     r = vr.resumo(d, HOJE)
     assert any("Outra" in a for a in r["avisos"]) and any("nenhuma categoria" in p for p in r["pendencias"])
     assert r["ciclos"][0]["por_categoria"]["Sem regra"] == 50.0
+
+
+def test_recarga_extra_soma_na_cota_e_nao_muda_os_ciclos_antigos(tmp_path):
+    d = _com_categorias(tmp_path)
+    antes = vr.resumo(d, HOJE)
+    d["vr_transacao"].append({"id_externo": "extra", "secao": "Multi", "data": "2026-11-28", "descricao": "Recarga Multi", "valor": 200.0,
+                              "tipo": "recarga", "visto_primeira_vez": "2026-12-05"})
+    r = vr.resumo(d, HOJE)
+    multi = next(s for s in r["secoes"] if s["nome"] == "Multi")
+    assert (r["categorias"][0]["limite"], multi["recarga_valor"]) == (70.0, 700.0)   # 10% de 500 + 200
+    assert [(c["de"], c["por_categoria"]) for c in r["ciclos"][:-1]] == [(c["de"], c["por_categoria"]) for c in antes["ciclos"][:-1]]
+    assert multi["proxima_recarga"] == next(s for s in antes["secoes"] if s["nome"] == "Multi")["proxima_recarga"]
