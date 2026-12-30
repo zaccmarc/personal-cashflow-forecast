@@ -74,7 +74,7 @@ python3 -m pytest -q tests     # dados 100% fictícios
 Variáveis: veja `.env.example`. Nenhum dado real entra no repositório.
 
 ## Limites conhecidos
-- O histórico do AUVP tem cerca de 2 anos e o do Pluggy cerca de 12 meses; com menos de 6 meses na planilha, recorrentes e média longa ficam fracas (o agente avisa).
+- O histórico do AUVP vai até onde a conta foi conectada (confira com `testar-previsao`) e o do Pluggy cerca de 12 meses; com menos de 6 meses na planilha, recorrentes e média longa ficam fracas (o agente avisa).
 - A fatura do cartão conta o que o banco já lançou e as cobranças fixas que vêm no cartão (assinaturas), que nunca saem direto do saldo; o resto entra como gasto variável no dia da compra.
 - O VR depende de extrato baixado à mão, que não traz o lugar da compra nem o saldo.
 - Pagamentos planejados sem data não entram no cálculo; use o cenário.
