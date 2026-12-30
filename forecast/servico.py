@@ -19,7 +19,8 @@ from .projecao import projetar_saldo
 from .recorrentes import detectar_recorrentes, proximas_ocorrencias
 from .variavel import serie_variavel, regra_de_tres, regressao, acumulado, e_parcela, PAGAMENTOS
 
-ABAS_LEITURA = ["transacao", "conta", "saldo_snapshot", "caixinha", "categoria", "decisao", "premissa", "fatura", "previsao", "compra", "raw_extracao"]
+ABAS_LEITURA = ["transacao", "conta", "saldo_snapshot", "caixinha", "categoria", "decisao", "premissa", "fatura", "previsao", "compra", "raw_extracao",
+                "vr_transacao"]
 
 
 def carregar_dir(pasta: str) -> dict[str, list[dict]]:

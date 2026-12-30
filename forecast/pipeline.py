@@ -28,6 +28,8 @@ ABAS_USUARIO = {
                  "posso_gastar_dia", "premissas_json", "realizado"],
     "compra": ["id", "criada_em", "nome", "valor", "caixinha", "forma", "parcelas", "data", "status", "comprada_em",
                "transacao_id", "descartadas", "nota"],
+    # VR (cartão de benefício), extração manual: fica fora do caixa e nunca se mistura com `transacao`
+    "vr_transacao": ["id_externo", "secao", "data", "descricao", "valor", "tipo", "visto_primeira_vez"],
 }
 
 # Aba calculada: regravada inteira a cada atualização, ninguém digita nela.
@@ -122,7 +124,7 @@ def de_matriz(aba: str, matriz: list[list]) -> list[dict]:
 
 
 _DATAS = {"data", "mes_referencia", "visto_primeira_vez", "visto_ultima_vez", "vencimento", "pago_em", "fechamento",
-          "extraido_em", "data_alvo", "gerada_em", "criada_em", "comprada_em", "mes", "atualizado_em"}
+          "extraido_em", "data_alvo", "gerada_em", "criada_em", "comprada_em", "mes", "atualizado_em", "informado_em"}
 
 
 def para_celulas(aba: str, linhas: list[dict]) -> list[list]:

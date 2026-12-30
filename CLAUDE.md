@@ -9,8 +9,9 @@ Forecast de caixa pessoal. O Claude é o motor: roda o código, lê e grava a pl
 4. `skills/onboarding-forecast/SKILL.md`: entrevista de configuração (premissas, caixinhas, mapeamento de categorias); rode na primeira vez e quando `python3 -m forecast.tools onboarding --dados dados` listar pendências.
 5. `skills/forecast-financeiro/SKILL.md` (procedimento, comandos e lista de compras), `skills/gerar-artefatos-forecast/SKILL.md` (dashboard e calculadora) e `skills/definicoes-negocio/SKILL.md` (decisões do usuário).
 6. `docs/mes-a-mes.md`: a visão mês a mês (comando `meses` e aba do dashboard) e as regras do plano (`plano_gasto`, `plano_meta`).
-7. Variáveis: `.env.example` (`AUVP_API_KEY` ou `PLUGGY_CLIENT_ID`/`PLUGGY_CLIENT_SECRET`, e `FORECAST_PLANILHA_ID`). Arquitetura: `docs/arquitetura.md`.
-8. Para rodar em outro agente (por exemplo o Codex): `docs/prompt-portar-para-codex.md`.
+7. `docs/vr.md`: cartão de benefício (VR). Extração **só manual** (o usuário baixa o extrato), fora do saldo da conta; seções, usos e estratégia são regras que cada pessoa configura no onboarding.
+8. Variáveis: `.env.example` (`AUVP_API_KEY` ou `PLUGGY_CLIENT_ID`/`PLUGGY_CLIENT_SECRET`, e `FORECAST_PLANILHA_ID`). Arquitetura: `docs/arquitetura.md`.
+9. Para rodar em outro agente (por exemplo o Codex): `docs/prompt-portar-para-codex.md`.
 Fonte de dados (uma por planilha; premissa `fonte_ativa` quando houver linhas de mais de uma): **AUVP** (`AUVP_API_KEY`), **Meu Pluggy** (`PLUGGY_CLIENT_ID`, `PLUGGY_CLIENT_SECRET`, itemId do banco; veja `python3 -m forecast.tools onboarding --fonte pluggy`) ou **manual** (sem conta em nenhum dos dois: `onboarding --fonte manual`). No Pluggy a caixinha vem sempre do usuário (aba Transações do dashboard ou `onboarding --caixinha-transacao`).
 Se algo faltar (conector, id, planilha, credencial), diga o quê e pare; não improvise outra fonte.
 
