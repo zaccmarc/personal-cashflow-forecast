@@ -10,7 +10,7 @@ def test_previsao_guarda_uma_linha_por_metodo_e_semana():
     r = calcular(dados_ficticios(), HOJE, serie=True)
     linhas = linhas_previsao(r, datetime(2026, 12, 5, tzinfo=timezone.utc))
     assert len(linhas) == 3 * len(r["semanas"]) and len(linhas[0]) == len(CAB)
-    assert {l[1] for l in linhas} == {"sem_variavel", "regra_de_tres", "regressao"}
+    assert {l[1] for l in linhas} == {"sem_variavel", "regra_de_tres", "media_longa"}
     assert all(l[8] == "" for l in linhas)      # realizado ainda vazio
 
 

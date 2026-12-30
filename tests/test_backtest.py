@@ -18,7 +18,7 @@ def test_gasto_constante_quase_nao_erra():
     r = backtest.testar(dados_ficticios(), HOJE)
     assert [l["mes"] for l in r["por_mes"]["1_mes_a_frente"]] == ["2026-09", "2026-10", "2026-11"]   # 90 dias antes do primeiro
     l = r["por_mes"]["1_mes_a_frente"][1]
-    assert l["real"] == 930.0 and l["previsto"] == {"regra_de_tres": 930.0, "regressao": 930.0, "mes_anterior": 900.0}
+    assert l["real"] == 930.0 and l["previsto"] == {"regra_de_tres": 930.0, "media_longa": 930.0, "regressao": 930.0, "mes_anterior": 900.0}
     m = r["resumo"]["1_mes_a_frente"]
     assert m["regra_de_tres"] == {"wape": 0.0, "vies": 0.0, "acertou_mais_em": 3}
     assert m["mes_anterior"]["wape"] == round(100 * (30 + 30 + 30) / (900 + 930 + 900), 1)

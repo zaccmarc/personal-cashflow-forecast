@@ -1,8 +1,9 @@
 """Gasto variável: duas estimativas simples e comparáveis.
 
 Variável = saída de caixinha de natureza `variavel` que não é recorrente, parcela, transferência
-interna nem pagamento de fatura. Regra de três: média diária da janela. Regressão linear: tendência
-dos totais semanais, projetada para frente.
+interna nem pagamento de fatura. As duas estimativas são médias diárias,
+uma curta (`regra_de_tres`, 90 dias) e uma longa (`media_longa`, 180 dias). A regressão linear (tendência dos totais semanais)
+ficou só no teste retroativo (`backtest.py`), porque errou mais do que repetir o mês anterior.
 """
 from __future__ import annotations
 import re
@@ -38,6 +39,13 @@ def regra_de_tres(serie, hoje: date, janela: int, inicio_historico: date) -> dic
     dias = (hoje - inicio).days + 1
     total = sum(v for d, v in serie if inicio <= d <= hoje)
     return {"estimado_dia": round(total / dias, 2), "base_dias": dias, "total_na_base": round(total, 2)}
+
+
+def media_longa(serie, hoje: date, janela: int, janela_curta: int, inicio_historico: date) -> dict | None:
+    """Mesma conta da regra de três numa janela maior. None quando o histórico não passa da janela curta (daria o mesmo número)."""
+    if (hoje - inicio_historico).days + 1 <= janela_curta:
+        return None
+    return regra_de_tres(serie, hoje, janela, inicio_historico)
 
 
 def _ols(ys: list[float]) -> tuple[float, float]:

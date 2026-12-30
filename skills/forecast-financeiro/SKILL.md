@@ -69,7 +69,7 @@ Guia em `docs/vr.md`; leia antes de importar.
 
 ## Como responder
 1. Comece pela resposta: o número que ele pediu, em reais, por dia, semana e mês, e o **dia crítico**.
-2. Dê as duas estimativas de gasto variável lado a lado (regra de três e regressão) e diga qual é qual. Não escolha uma por ele.
+2. Dê as duas estimativas de gasto variável lado a lado (média de 90 dias, `regra_de_tres`, e de 180 dias, `media_longa`) e diga qual é qual. Não escolha uma por ele.
 3. Mostre as **definições usadas** (natureza das caixinhas, reserva, janelas, fechamento do cartão) e os **avisos** que o comando devolver, principalmente histórico curto e eventos sem data.
 4. Separe o que é dado, o que é estimativa e o que é premissa dele.
 
@@ -91,7 +91,7 @@ Depois de atualizar, rode `registrar-previsao` e acrescente as linhas em `previs
 ## Testar a previsão de gasto
 `testar-previsao` volta à véspera de cada mês fechado, esconde o que veio depois, prevê o gasto variável e compara com o real. Não grava nada.
 - Mais histórico que a planilha: `extrair --dados historico --meses 24` numa pasta local vazia (fora do git) e depois `testar-previsao --dados dados --historico historico`.
-- **WAPE** = soma dos erros ÷ total gasto (menor é melhor). `mes_anterior` é o chute simples: método que perde para ele não se justifica.
+- **WAPE** = soma dos erros ÷ total gasto (menor é melhor). `mes_anterior` é o chute simples: método que perde para ele não se justifica. `regressao` não entra no forecast; aparece só aqui, para comparação.
 - Diga sempre quantos meses foram testados. Um mês atípico muda o resultado; veja `por_mes` antes de concluir.
 - Trocar ou tirar um método é decisão do usuário.
 

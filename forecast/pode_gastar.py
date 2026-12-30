@@ -1,7 +1,7 @@
 """'Posso gastar': maior gasto diário constante d que mantém o saldo >= reserva em todo dia da janela.
 
 d = min_t (saldo_t - reserva) / t, com t = dias a partir de hoje. Semana = 7d, mês = 30d.
-Esta versão usa só o que já é comprometido/recorrente; o gasto variável entra depois (regra de 3 / regressão).
+Esta versão usa só o que já é comprometido/recorrente; o gasto variável entra depois (médias de 90 e 180 dias).
 """
 from __future__ import annotations
 from datetime import date

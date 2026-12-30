@@ -6,6 +6,7 @@ com as mesmas funções do forecast e compara com o que aconteceu. Não grava na
 WAPE = soma dos erros (sem sinal) / soma do gasto real. 20% = errou, no total, um quinto do que foi gasto.
 Viés = soma dos erros com sinal / soma do gasto real. Positivo: previu mais do que gastou.
 `mes_anterior` é o chute simples (repete o último mês fechado): método que não ganha dele não se justifica.
+`regressao` (tendência linear) não é usada no forecast; fica aqui para saber se um dia, com mais histórico, passa a valer a pena.
 """
 from __future__ import annotations
 import json
@@ -15,9 +16,10 @@ from .decisoes import aplicar_fonte, aplicar_mapeamento, ler_decisoes, ler_premi
 from .normalizacao import chave_descricao
 from .pipeline import de_matriz, ABAS
 from .servico import calcular
-from .variavel import regra_de_tres, regressao, serie_variavel
+from .variavel import media_longa, regra_de_tres, regressao, serie_variavel
 
-METODOS = ("regra_de_tres", "regressao", "mes_anterior")
+METODOS = ("regra_de_tres", "media_longa", "mes_anterior", "regressao")
+SEMANAS_REGRESSAO = 12
 MINIMO_MESES = 6   # com menos que isso o resultado é só um indício
 
 
@@ -52,9 +54,11 @@ def prever(serie: list[tuple[date, float]], origem: date, ini: date, fim: date, 
     """Total previsto de `ini` a `fim` por método, usando só o que a série tem até `origem`."""
     vista = [(d, v) for d, v in serie if d <= origem]
     r3 = regra_de_tres(vista, origem, int(prem["janela_regra_de_tres_dias"]), historico_ini)["estimado_dia"]
-    rg = regressao(vista, origem, int(prem["janela_regressao_semanas"]), historico_ini, (fim - origem).days)
+    ml = media_longa(vista, origem, int(prem["janela_media_longa_dias"]), int(prem["janela_regra_de_tres_dias"]), historico_ini)
+    rg = regressao(vista, origem, SEMANAS_REGRESSAO, historico_ini, (fim - origem).days)
     ult = _mais(origem + timedelta(days=1), -1)
     return {"regra_de_tres": round(r3 * ((fim - ini).days + 1), 2),
+            "media_longa": round(ml["estimado_dia"] * ((fim - ini).days + 1), 2) if ml else None,
             "regressao": round(sum(v for d, v in rg["por_dia"].items() if ini <= d <= fim), 2) if rg else None,
             "mes_anterior": round(sum(v for d, v in vista if d >= ult), 2)}
 
@@ -74,7 +78,7 @@ def testar(dados: dict, hoje: date) -> dict:
     prem = ler_premissas(dados["premissa"])
     historico = min((date.fromisoformat(str(t["data"])[:10]) for t in dados["transacao"]), default=hoje)
     base = historico if historico.day == 1 else _mais(historico, 1)   # o primeiro mês pela metade não serve de "mês anterior"
-    janela = max(int(prem["janela_regra_de_tres_dias"]), 7 * int(prem["janela_regressao_semanas"]))
+    janela = max(int(prem["janela_regra_de_tres_dias"]), 7 * SEMANAS_REGRESSAO)
     saida = {"1_mes_a_frente": [], "2_meses_a_frente": []}
     alvo = _mais(base, 1)
     while _mais(alvo, 1) <= hoje + timedelta(days=1):   # só mês fechado
