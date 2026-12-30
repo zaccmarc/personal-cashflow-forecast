@@ -57,7 +57,8 @@ Nenhuma cota, faixa ou reserva vem pronta. O agente pode olhar os valores do ext
 Mostre ao usuário os `avisos` e o que vier em `sumiram_do_extrato`: são linhas da planilha que o extrato do mesmo período não traz mais. Não apague sozinho.
 
 ## O que o extrato traz e o que não traz
-O leitor atual entende o **extrato em PDF da BIZ**, um arquivo por seção. Ele traz data, tipo e valor. **Não traz** o lugar da compra, a hora nem o saldo. Por isso:
+O leitor atual entende o **extrato em PDF da BIZ**, um arquivo por seção. Ele traz data, tipo e valor. **Não traz** o lugar da compra, a hora nem o saldo. O nome da seção só aparece na linha da recarga; seção sem recarga no período (só com transferências, por exemplo) não é citada. Por isso:
+- o usuário diz a seção de cada arquivo (o nome do arquivo ajuda); se a recarga for de outra seção, o comando para e avisa;
 - separar mercado de transporte dentro da mesma seção só por regra ("Categorias"), e a regra pode errar;
 - sem saldo informado, a aba mostra "Pelo menos R$ X": o menor saldo possível, já que uma seção não fica negativa;
 - duas compras iguais no mesmo dia contam como duas.

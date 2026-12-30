@@ -88,6 +88,10 @@ def ler_extrato(texto: str, secao: str) -> dict:
                        "secao": secao, "data": dia, "descricao": desc, "valor": valor, "tipo": t[0]})
     if estranhas:
         raise RuntimeError(f"{secao}: {len(estranhas)} lançamento(s) que não sei ler, nada foi importado: " + "; ".join(estranhas[:5]))
+    # o PDF só cita a seção na linha da recarga: serve para pegar arquivo trocado, não para adivinhar a seção
+    citadas = {n for n in NOMES for l in linhas if l["tipo"] == "recarga" and f" {chave(n)} " in f" {chave(l['descricao'])} "}
+    if citadas and nome_secao(secao) in NOMES and nome_secao(secao) not in citadas:
+        raise RuntimeError(f"{secao}: a recarga deste extrato é de {', '.join(sorted(citadas))}; confira se o arquivo é o da seção certa")
     return {"secao": secao, "de": de, "ate": ate, "linhas": linhas}
 
 

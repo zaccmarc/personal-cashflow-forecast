@@ -72,6 +72,12 @@ def test_lancamento_desconhecido_para_tudo():
         vr.ler_extrato("outro documento R$ 5,00", "Refeição")
 
 
+def test_arquivo_de_outra_secao_e_recusado():
+    with pytest.raises(RuntimeError, match="recarga deste extrato é de Refeição"):
+        vr.ler_extrato(REFEICAO, "Multi")
+    assert vr.ler_extrato(REFEICAO, "Vale da empresa")["linhas"]   # nome próprio do usuário: não há como conferir
+
+
 def test_reimportar_nao_duplica_e_periodo_sobreposto_so_traz_o_novo(tmp_path):
     d, r = _com_vr(tmp_path)
     assert [x["novas"] for x in r["extratos"]] == [7, 3] and r["avisos"] == []
