@@ -31,3 +31,13 @@ def test_modelo_da_planilha_lista_todas_as_abas():
     assert set(r["abas"]) == {"transacao", "conta", "categoria", "caixinha", "saldo_snapshot", "fatura", "raw_extracao",
                               "decisao", "premissa", "previsao", "compra", "orcamento_mensal", "vr_transacao"}
     assert r["premissas_padrao"]["cartao_dia_fechamento"] == 16
+
+
+def test_menu_lateral_tem_atalhos_em_cada_aba():
+    import re
+    from pathlib import Path
+    h = (Path(__file__).parent.parent / "dashboard" / "template.html").read_text()
+    abas = set(re.findall(r'<button[^>]*data-tab="(\w+)"', h))
+    atalhos = re.findall(r'<a data-t="(\w+)" href="#([\w-]+)"', h)
+    assert {t for t, _ in atalhos} == abas
+    assert all(h.count(f'id="{i}"') == 1 for _, i in atalhos)
