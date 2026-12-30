@@ -57,7 +57,7 @@ Na aba, cada seção do cartão aparece como uma **caixinha**.
 - **Saídas do mês** mostra só o mês em andamento, com o que resta em cada caixinha. Os anteriores ficam recolhidos em "Por semana" e completos no comando `vr`.
 - **Semana** = segunda a domingo, numerada como WK 1 a 53 (padrão ISO). A semana da recarga aparece nos dois meses, cada um só com os seus dias, para a soma dar o total do mês.
 - **Quanto posso gastar na semana** = o que restava na caixinha no começo da semana, dividido pelos dias até a próxima recarga, vezes os dias da semana. Gastou menos ou mais, as próximas semanas se ajustam. As futuras supõem que a semana atual vai até o limite dela.
-- **Dinheiro separado** (`vr_separado`) = sai da conta antes do limite da semana, todo mês, até a regra ser desativada. O extrato não diz o que foi comprado: quando a compra acontecer, o usuário diz qual foi e o agente põe o `id_externo` dela em `compras`. Ela deixa de contar no limite da semana e desconta do separado; o que passar do valor separado reduz as outras semanas.
+- **Dinheiro separado** (`vr_separado`) = aparece num campo próprio dentro do mês (separado, já gasto e o que falta) e sai da conta antes do limite da semana, todo mês, até a regra ser desativada. O extrato não diz o que foi comprado: quando a compra acontecer, o usuário diz qual foi e o agente põe o `id_externo` dela em `compras`. Ela deixa de contar no limite da semana e desconta do separado; o que passar do valor separado reduz as outras semanas.
 - **Quando uma caixinha passa da recarga**, a aba só mostra quanto passou. O que fazer é decisão do usuário; nada muda no forecast da conta sozinho.
 
 ## Privacidade
