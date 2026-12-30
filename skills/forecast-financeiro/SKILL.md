@@ -61,6 +61,7 @@ Guia em `docs/vr.md`; leia antes de importar.
 - "Mandei o extrato do VR": baixe o arquivo original, rode `vr-importar --extrato "SECAO=ARQUIVO.pdf"` (um por seção), grave as linhas em `vr_transacao`, releia e confira a contagem. Depois republique o dashboard.
 - Não há conexão automática: se o extrato estiver velho, peça um novo. Não acesse o app nem peça senha.
 - "Quanto tenho no VR?": comando `vr`; o último item de `meses` traz recarga, saídas e o que resta, no total e por seção (`secoes`); em `semanas`, `pode` é o limite da semana por seção e `secoes`, o que já saiu.
+- "Separa X para o mercado": linha `vr_separado` (alvo = seção de onde sai). Quando ele disser qual foi a compra, ponha o `id_externo` em `compras`; sem isso ela conta no limite da semana.
 - Não estime o que foi comprado: o extrato não diz. O acompanhamento é por seção.
 - Seções, usos, mês da recarga e estratégia são regras dele (`vr_secao`, `vr_estrategia`, premissa `vr_mes_recarga`). Falta alguma? Pergunte, não suponha.
 - VR não é caixa: nunca grave em `transacao` nem some ao "posso gastar".
@@ -79,7 +80,7 @@ Quando a resposta depender de algo que não está em `decisao` ou `premissa` (na
 - `recorrente_manual`: saída mensal que o histórico não mostra, `{"descricao": "Conta de água", "valor": -100, "dia": 15}`. Sai do saldo nesse dia. Opcionais: `"forma": "cartao"` (sai na fatura; `dia` é o da cobrança) e `"texto"` (como aparece no extrato, se for outro nome).
 - `caixinha_transacao`: alvo = `id_externo` da transação, `{"caixinha": "Nome"}`.
 - `plano_gasto`, `plano_meta`, `entrada_extra`, `ignorar_recorrente`, `apelidos`: `docs/mes-a-mes.md`.
-- `vr_secao`, `vr_estrategia`: regras do cartão de benefício, `docs/vr.md`.
+- `vr_secao`, `vr_estrategia`, `vr_separado`: regras do cartão de benefício, `docs/vr.md`.
 - `ignorar_transacao`: alvo = `id_externo` da transação.
 - `mapeamento_categoria`: alvo = id ou nome da categoria, `{"caixinha": "Nome"}`. Preenche a caixinha só das transações que não têm uma. Sem essa decisão nada muda. Vem do onboarding (`onboarding-forecast`).
 

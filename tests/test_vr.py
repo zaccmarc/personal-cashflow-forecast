@@ -194,3 +194,24 @@ def test_limite_da_semana_fecha_com_a_recarga(tmp_path):
     d = _tres(tmp_path)
     d["vr_transacao"].append({"id_externo": "g", "secao": "Multi", "data": "2026-12-05", "descricao": "x", "valor": -900.0, "tipo": "compra", "visto_primeira_vez": ""})
     assert [x["pode"]["Multi"] for x in vr.resumo(d, HOJE)["meses"][-1]["semanas"][2:]] == [0.0, 0.0, 0.0]   # passou da recarga: nada a gastar
+
+
+def test_dinheiro_separado_sai_do_limite(tmp_path):
+    d = _tres(tmp_path)
+    antes = vr.resumo(d, HOJE)["meses"][-1]
+    sep = lambda **v: d["decisao"].append({"id": "s", "tipo": "vr_separado", "alvo": "Multi", "valor_json": json.dumps(v), "ativa": "SIM"})
+    sep(valor=130, para="mercado")
+    r = vr.resumo(d, HOJE)
+    m = r["meses"][-1]
+    assert r["separados"] == [{"secao": "Multi", "valor": 130.0, "para": "mercado", "gasto": 0.0, "falta": 130.0}]
+    assert m["semanas"][1]["pode"]["Multi"] == round((500 - 85 - 130) * 7 / 26, 2)
+    assert m["semanas"][1]["pode"]["Refeição"] == antes["semanas"][1]["pode"]["Refeição"] and m["resta"] == antes["resta"]
+    # a compra aconteceu e o usuário disse qual foi: o limite não muda e ela não conta como gasto da semana
+    d["vr_transacao"].append({"id_externo": "merc", "secao": "Multi", "data": "2026-12-05", "descricao": "x", "valor": -130.0, "tipo": "compra", "visto_primeira_vez": ""})
+    d["decisao"].pop(); sep(valor=130, para="mercado", compras=["merc"])
+    n = vr.resumo(d, HOJE)["meses"][-1]
+    assert [w["pode"] for w in n["semanas"]] == [w["pode"] for w in m["semanas"]]
+    assert (n["semanas"][1]["secoes"], n["semanas"][1]["separado"]) == (m["semanas"][1]["secoes"], 130.0)
+    assert round(sum(w["saiu"] for w in n["semanas"]), 2) == n["saiu"]
+    d["decisao"].pop(); sep(valor=9000)
+    assert any("separados" in a for a in vr.resumo(d, HOJE)["avisos"])

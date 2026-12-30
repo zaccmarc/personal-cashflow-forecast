@@ -203,13 +203,17 @@ def _inicios(linhas: list[dict], hoje: date, desloca: int) -> list[tuple[str, da
     return out
 
 
-def _semanas(ls: list[dict], nomes: list[str], a: date, fim: date, hoje: date, limite: bool) -> list[dict]:
+def _semanas(ls: list[dict], nomes: list[str], a: date, fim: date, hoje: date, limite: bool,
+             separado: dict[str, float], marcadas: set[str]) -> list[dict]:
     """Semanas de segunda a domingo (número ISO) que tocam o mês do VR; `de` e `ate` são os dias dela que são deste mês.
 
-    `pode` = o que restava em cada seção no começo da semana, dividido igualmente pelos dias até a próxima recarga.
+    `pode` = o que restava em cada seção no começo da semana, menos o que está separado (`vr_separado`), dividido
+    igualmente pelos dias até a próxima recarga. Compra marcada como a do dinheiro separado fica em `separado`, fora de `secoes`.
     Nas semanas que ainda vão começar, a conta supõe que a semana atual será usada até o limite dela."""
-    val = lambda n, x, y, *t: sum(l["valor"] for l in ls if l["secao"] == n and l["tipo"] in t and x.isoformat() <= l["data"] <= y.isoformat())
+    livres, usadas = [l for l in ls if l["id_externo"] not in marcadas], [l for l in ls if l["id_externo"] in marcadas]
+    val = lambda n, x, y, *t: sum(l["valor"] for l in livres if l["secao"] == n and l["tipo"] in t and x.isoformat() <= l["data"] <= y.isoformat())
     out, s, um = [], a - timedelta(days=a.weekday()), timedelta(days=1)
+    fixo = {n: separado.get(n, 0.0) - sum(l["valor"] for l in usadas if l["secao"] == n) for n in nomes}   # separado a gastar + separado já gasto
     reserva, corte = {}, a   # depois da semana atual: dinheiro que sobra para as próximas e o dia em que elas começam
     while s <= fim:
         de, ate = max(s, a), min(s + 6 * um, fim)
@@ -217,13 +221,15 @@ def _semanas(ls: list[dict], nomes: list[str], a: date, fim: date, hoje: date, l
         pode = None
         if limite:
             dias = (ate - de).days + 1
-            tem = reserva if de > hoje else {n: val(n, a, ate, "recarga", "transferencia") + val(n, a, de - um, "compra", "estorno") for n in nomes}
+            tem = reserva if de > hoje else {n: val(n, a, ate, "recarga") + val(n, a, fim, "transferencia") + val(n, a, de - um, "compra", "estorno") - fixo[n] for n in nomes}
             desde = corte if de > hoje else de
             pode = {n: round(max(0.0, tem[n]) * dias / ((fim - desde).days + 1), 2) for n in nomes}
             if de <= hoje <= ate:
                 reserva, corte = {n: tem[n] - max(saiu[n], pode[n]) for n in nomes}, ate + um
+        fora = round(0.0 - sum(l["valor"] for l in usadas if de.isoformat() <= l["data"] <= ate.isoformat()), 2)
         out.append({"wk": s.isocalendar()[1], "segunda": s.isoformat(), "domingo": (s + 6 * um).isoformat(), "de": de.isoformat(), "ate": ate.isoformat(),
-                    "situacao": "futura" if de > hoje else "atual" if hoje <= ate else "passada", "saiu": round(sum(saiu.values()), 2), "secoes": saiu,
+                    "situacao": "futura" if de > hoje else "atual" if hoje <= ate else "passada", "saiu": round(sum(saiu.values()) + fora, 2),
+                    "secoes": saiu, "separado": fora,
                     "pode": pode, "pode_total": round(sum(pode.values()), 2) if pode else None})
         s += 7 * um
     return out
@@ -245,7 +251,9 @@ def resumo(dados: dict, hoje: date) -> dict:
     dia = next((r["recarga_dia"] for r in ditas.values() if r.get("recarga_dia")), None)
     prox, origem = _proxima([a for _, a, r in ini if r], dia, hoje)
     faltam = (prox - hoje).days if prox else None
-    meses = []
+    regras = [(nome_secao(str(d["alvo"]), nomes), d["valor"]) for d in ler_decisoes(dados.get("decisao", [])) if d.get("tipo") == "vr_separado"]
+    marcadas = {str(x) for _, r in regras for x in r.get("compras", [])}
+    meses, separados = [], []
     for i, (mes, a, com_recarga) in enumerate(ini):
         b = ini[i + 1][1] - timedelta(days=1) if i + 1 < len(ini) else hoje
         ls = [l for l in vale if a.isoformat() <= l["data"] <= b.isoformat()]
@@ -255,11 +263,23 @@ def resumo(dados: dict, hoje: date) -> dict:
             r, t, g = soma(x, "recarga"), soma(x, "transferencia"), 0.0 - soma(x, "compra", "estorno")
             sec[n] = {"recarga": r, "transferido": t, "saiu": round(g, 2), "resta": round(r + t - g, 2) if com_recarga else None}
         fim = max(b, prox - timedelta(days=1)) if prox and com_recarga and i + 1 == len(ini) else b
-        semanas = _semanas(ls, nomes, a, fim, hoje, com_recarga and fim > b)
+        corrente = com_recarga and i + 1 == len(ini)
+        falta = {n: 0.0 for n in nomes}   # separado do mês em andamento que ainda não foi gasto
+        for n, r in regras if corrente else []:
+            v, ids = float(r.get("valor") or 0), {str(x) for x in r.get("compras", [])}
+            gasto = round(0.0 - sum(l["valor"] for l in ls if l["id_externo"] in ids), 2)
+            separados.append({"secao": n, "valor": v, "para": str(r.get("para", "")), "gasto": gasto, "falta": round(max(0.0, v - gasto), 2)})
+            falta[n] = falta.get(n, 0.0) + separados[-1]["falta"]
+        semanas = _semanas(ls, nomes, a, fim, hoje, corrente and fim > b, falta, marcadas)
         ent, sai = round(sum(v["recarga"] for v in sec.values()), 2), round(sum(v["saiu"] for v in sec.values()), 2)
         meses.append({"mes": mes, "de": a.isoformat(), "ate": b.isoformat(), "recarga": ent, "saiu": sai, "resta": round(ent - sai, 2) if com_recarga else None,
                       "situacao": "em andamento" if i + 1 == len(ini) else "completo" if com_recarga else "parcial", "secoes": sec, "semanas": semanas})
     pend, avisos = [], _transferencias_soltas(linhas)
+    if meses:
+        for n in dict.fromkeys(s["secao"] for s in separados):
+            quer, tem = sum(s["falta"] for s in separados if s["secao"] == n), meses[-1]["secoes"].get(n, {}).get("resta") or 0.0
+            if quer > tem + .004:
+                avisos.append(f"{n}: há {quer:.2f} separados, mas restam {tem:.2f}. Diga de qual caixinha sai a diferença".replace(".", ",", 2))
     secoes = []
     for n in nomes:
         r, ls = ditas.get(n, {}), [l for l in linhas if l["secao"] == n]
@@ -279,7 +299,7 @@ def resumo(dados: dict, hoje: date) -> dict:
     return {"hoje": hoje.isoformat(), "usa": usa_vr(dados), "extracao": "manual", "importado_em": importado,
             "periodo": [mov[-1]["data"], mov[0]["data"]] if mov else [], "estrategia": " ".join(e for e in est if e),
             "mes_da_recarga": "mesmo" if mes_dito == "mesmo" else "seguinte", "mes_da_recarga_dito": mes_dito in ("mesmo", "seguinte"),
-            "secoes": secoes, "meses": meses,
+            "secoes": secoes, "meses": meses, "separados": separados,
             "proxima_recarga": prox.isoformat() if prox else "", "proxima_origem": origem, "dias_ate_recarga": faltam,
             "movimentos": [{"data": l["data"], "secao": l["secao"], "descricao": l["descricao"], "tipo": l["tipo"], "valor": round(l["valor"], 2)} for l in mov],
             "pendencias": pend, "avisos": avisos, "entra_no_caixa": False}

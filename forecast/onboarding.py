@@ -235,6 +235,6 @@ def _vr(dados: dict, dec: list[dict], hoje: date) -> list[dict]:
         out.append({"id": "vr_mes", "bloqueia": False, "grava_em": "premissa (vr_mes_recarga = seguinte ou mesmo)",
                     "pergunta": "A recarga que entra num mês é para gastar no mês seguinte ou no mesmo mês? Sem resposta, uso o seguinte (recarga de 28/12 vale para janeiro)."})
     if not r["estrategia"]:
-        out.append({"id": "vr_estrategia", "bloqueia": False, "grava_em": "decisao (vr_estrategia)",
-                    "pergunta": "Qual é a sua estratégia com o VR: o que ele deve cobrir no mês, para não sair da conta?"})
+        out.append({"id": "vr_estrategia", "bloqueia": False, "grava_em": "decisao (vr_estrategia e, se houver compra a separar, vr_separado)",
+                    "pergunta": "Qual é a sua estratégia com o VR: o que ele deve cobrir no mês, para não sair da conta? Há uma compra grande todo mês, como a do mercado, para separar antes do limite da semana? Quanto, e de qual seção?"})
     return out

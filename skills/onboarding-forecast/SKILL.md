@@ -37,7 +37,7 @@ Pré-requisito: já existir saldo e pelo menos algumas transações em `dados/` 
 | `vr` | tem cartão de benefício (VR, VA) e quer acompanhá-lo? Avise que a extração é só manual. Se não tiver, grave `vr_usa` = `nao` | `premissa` ou `decisao` |
 | `vr_secoes` | seção por seção: onde pode ser usada, para que ele quer usar, o extrato que falta | `decisao` tipo `vr_secao`; aba `vr_transacao` |
 | `vr_mes` | a recarga que entra num mês é para gastar no seguinte ou no mesmo? | `premissa` `vr_mes_recarga` = `seguinte` ou `mesmo` |
-| `vr_estrategia` | o que o VR deve cobrir no mês | `decisao` tipo `vr_estrategia` |
+| `vr_estrategia` | o que o VR deve cobrir no mês; se há uma compra grande para separar, quanto e de qual seção | `decisao` tipo `vr_estrategia` e `vr_separado` |
 
 Se o usuário disser que não tem nada em uma delas, siga em frente: a pendência continua na lista, mas não bloqueia. As que vão de `entradas_extras` a `compras` são perguntas ao usuário porque nenhuma fonte entrega o dado pronto (o Open Finance, por exemplo, pode não trazer parcelas futuras nem o 13º). O 13º, em particular, depende de data de efetivação, salário bruto e do que já foi pago; peça o que ele souber e deixe claro o que é estimativa.
 
