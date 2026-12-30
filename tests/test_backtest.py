@@ -59,4 +59,5 @@ def test_comando_e_historico_mais_longo(tmp_path):
 
 def test_id_numerico_do_conector_vira_texto():
     l = de_matriz("transacao", [["id_externo", "valor", "caixinha_id", "conta_id_externo", "descricao"], [123.0, -5.0, 2.0, "abc", 99.0]])[0]
+    assert de_matriz("decisao", [["id", "chave"], ["d1", 777.0]])[0]["chave"] == "777"   # decisão que aponta para uma transação
     assert l == {"id_externo": "123", "valor": -5.0, "caixinha_id": "2", "conta_id_externo": "abc", "descricao": "99"}
