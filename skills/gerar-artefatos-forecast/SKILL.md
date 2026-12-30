@@ -29,7 +29,7 @@ Os dois aceitam `--hoje AAAA-MM-DD`. Cada comando devolve `{"arquivo", "bytes"}`
 - A lista e as regras do plano não entram no cálculo das outras abas. Item comprado conta no saldo até o extrato trazer a transação; depois, quem conta é ela.
 
 ## Aba VR (só leitura, extração manual)
-- Mostra quanto resta da recarga no total e por caixinha (seção do cartão), as saídas por mês e por semana, as regras dele, os movimentos e, no final, os avisos (extração manual e o que falta dizer). Vem de `vr_transacao`, das decisões `vr_*` e da premissa `vr_mes_recarga`; guia em `docs/vr.md`.
+- Mostra quanto resta da recarga no total e por caixinha (seção do cartão), as saídas do mês, cada semana (WK) com quanto pode gastar e quanto já gastou, as regras dele, os movimentos e, no final, os avisos (extração manual e o que falta dizer). Vem de `vr_transacao`, das decisões `vr_*` e da premissa `vr_mes_recarga`; guia em `docs/vr.md`.
 - Some quando a premissa `vr_usa` é `nao`. Sem configuração, só explica como começar.
 - Confira antes de publicar: os números são os do comando `vr` e nenhum outro número do painel mudou por causa do VR.
 

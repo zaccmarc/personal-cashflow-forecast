@@ -60,7 +60,7 @@ Formatos e regras em `docs/mes-a-mes.md`; leia antes de gravar.
 Guia em `docs/vr.md`; leia antes de importar.
 - "Mandei o extrato do VR": baixe o arquivo original, rode `vr-importar --extrato "SECAO=ARQUIVO.pdf"` (um por seção), grave as linhas em `vr_transacao`, releia e confira a contagem. Depois republique o dashboard.
 - Não há conexão automática: se o extrato estiver velho, peça um novo. Não acesse o app nem peça senha.
-- "Quanto tenho no VR?": comando `vr`; o último item de `meses` traz recarga, saídas e o que resta, no total e por seção (`secoes`); `por_semana` divide o que resta até a próxima recarga.
+- "Quanto tenho no VR?": comando `vr`; o último item de `meses` traz recarga, saídas e o que resta, no total e por seção (`secoes`); em `semanas`, `pode` é o limite da semana por seção e `secoes`, o que já saiu.
 - Não estime o que foi comprado: o extrato não diz. O acompanhamento é por seção.
 - Seções, usos, mês da recarga e estratégia são regras dele (`vr_secao`, `vr_estrategia`, premissa `vr_mes_recarga`). Falta alguma? Pergunte, não suponha.
 - VR não é caixa: nunca grave em `transacao` nem some ao "posso gastar".

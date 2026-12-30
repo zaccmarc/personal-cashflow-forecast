@@ -203,6 +203,32 @@ def _inicios(linhas: list[dict], hoje: date, desloca: int) -> list[tuple[str, da
     return out
 
 
+def _semanas(ls: list[dict], nomes: list[str], a: date, fim: date, hoje: date, limite: bool) -> list[dict]:
+    """Semanas de segunda a domingo (número ISO) que tocam o mês do VR; `de` e `ate` são os dias dela que são deste mês.
+
+    `pode` = o que restava em cada seção no começo da semana, dividido igualmente pelos dias até a próxima recarga.
+    Nas semanas que ainda vão começar, a conta supõe que a semana atual será usada até o limite dela."""
+    val = lambda n, x, y, *t: sum(l["valor"] for l in ls if l["secao"] == n and l["tipo"] in t and x.isoformat() <= l["data"] <= y.isoformat())
+    out, s, um = [], a - timedelta(days=a.weekday()), timedelta(days=1)
+    reserva, corte = {}, a   # depois da semana atual: dinheiro que sobra para as próximas e o dia em que elas começam
+    while s <= fim:
+        de, ate = max(s, a), min(s + 6 * um, fim)
+        saiu = {n: round(0.0 - val(n, de, ate, "compra", "estorno"), 2) for n in nomes}
+        pode = None
+        if limite:
+            dias = (ate - de).days + 1
+            tem = reserva if de > hoje else {n: val(n, a, ate, "recarga", "transferencia") + val(n, a, de - um, "compra", "estorno") for n in nomes}
+            desde = corte if de > hoje else de
+            pode = {n: round(max(0.0, tem[n]) * dias / ((fim - desde).days + 1), 2) for n in nomes}
+            if de <= hoje <= ate:
+                reserva, corte = {n: tem[n] - max(saiu[n], pode[n]) for n in nomes}, ate + um
+        out.append({"wk": s.isocalendar()[1], "segunda": s.isoformat(), "domingo": (s + 6 * um).isoformat(), "de": de.isoformat(), "ate": ate.isoformat(),
+                    "situacao": "futura" if de > hoje else "atual" if hoje <= ate else "passada", "saiu": round(sum(saiu.values()), 2), "secoes": saiu,
+                    "pode": pode, "pode_total": round(sum(pode.values()), 2) if pode else None})
+        s += 7 * um
+    return out
+
+
 def resumo(dados: dict, hoje: date) -> dict:
     """Tudo o que a aba VR mostra. Só lê; nada daqui volta para o cálculo do caixa.
 
@@ -216,6 +242,9 @@ def resumo(dados: dict, hoje: date) -> dict:
     mes_dito = _premissas(dados).get("vr_mes_recarga", "")
     ini = _inicios(linhas, hoje, 0 if mes_dito == "mesmo" else 1)
     soma = lambda ls, *tipos: round(sum(l["valor"] for l in ls if l["tipo"] in tipos), 2)
+    dia = next((r["recarga_dia"] for r in ditas.values() if r.get("recarga_dia")), None)
+    prox, origem = _proxima([a for _, a, r in ini if r], dia, hoje)
+    faltam = (prox - hoje).days if prox else None
     meses = []
     for i, (mes, a, com_recarga) in enumerate(ini):
         b = ini[i + 1][1] - timedelta(days=1) if i + 1 < len(ini) else hoje
@@ -225,27 +254,17 @@ def resumo(dados: dict, hoje: date) -> dict:
             x = [l for l in ls if l["secao"] == n]
             r, t, g = soma(x, "recarga"), soma(x, "transferencia"), 0.0 - soma(x, "compra", "estorno")
             sec[n] = {"recarga": r, "transferido": t, "saiu": round(g, 2), "resta": round(r + t - g, 2) if com_recarga else None}
-        semanas, s = [], a - timedelta(days=a.weekday())
-        while s <= b:   # segunda a domingo, cortada na recarga para o total das semanas ser o do mês
-            de, ate = max(s, a), min(s + timedelta(days=6), b)
-            por = {n: round(0.0 - soma([l for l in ls if l["secao"] == n and de.isoformat() <= l["data"] <= ate.isoformat()], "compra", "estorno"), 2) for n in nomes}
-            semanas.append({"de": de.isoformat(), "ate": ate.isoformat(), "saiu": round(sum(por.values()), 2), "secoes": por})
-            s += timedelta(days=7)
+        fim = max(b, prox - timedelta(days=1)) if prox and com_recarga and i + 1 == len(ini) else b
+        semanas = _semanas(ls, nomes, a, fim, hoje, com_recarga and fim > b)
         ent, sai = round(sum(v["recarga"] for v in sec.values()), 2), round(sum(v["saiu"] for v in sec.values()), 2)
         meses.append({"mes": mes, "de": a.isoformat(), "ate": b.isoformat(), "recarga": ent, "saiu": sai, "resta": round(ent - sai, 2) if com_recarga else None,
                       "situacao": "em andamento" if i + 1 == len(ini) else "completo" if com_recarga else "parcial", "secoes": sec, "semanas": semanas})
     pend, avisos = [], _transferencias_soltas(linhas)
-    dia = next((r["recarga_dia"] for r in ditas.values() if r.get("recarga_dia")), None)
-    prox, origem = _proxima([a for _, a, r in ini if r], dia, hoje)
-    faltam = (prox - hoje).days if prox else None
-    atual = meses[-1] if meses else None
-    por_semana = lambda v: round(max(0.0, v) * 7 / max(7, faltam), 2) if faltam and v is not None else None   # menos de uma semana: tudo o que resta
     secoes = []
     for n in nomes:
         r, ls = ditas.get(n, {}), [l for l in linhas if l["secao"] == n]
         secoes.append({"nome": n, "uso": r.get("uso", ""), "estrategia": r.get("estrategia", ""), "tem_extrato": bool(ls),
-                       "ultima_recarga": next((m["secoes"][n]["recarga"] for m in reversed(meses) if m["secoes"][n]["recarga"]), None),
-                       "por_semana": por_semana(atual["secoes"][n]["resta"]) if atual else None})
+                       "ultima_recarga": next((m["secoes"][n]["recarga"] for m in reversed(meses) if m["secoes"][n]["recarga"]), None)})
         if not r.get("uso"):
             pend.append(f"{n}: diga onde ela pode ser usada e para que você quer usá-la")
         elif not r.get("estrategia"):
@@ -260,7 +279,7 @@ def resumo(dados: dict, hoje: date) -> dict:
     return {"hoje": hoje.isoformat(), "usa": usa_vr(dados), "extracao": "manual", "importado_em": importado,
             "periodo": [mov[-1]["data"], mov[0]["data"]] if mov else [], "estrategia": " ".join(e for e in est if e),
             "mes_da_recarga": "mesmo" if mes_dito == "mesmo" else "seguinte", "mes_da_recarga_dito": mes_dito in ("mesmo", "seguinte"),
-            "secoes": secoes, "meses": meses, "por_semana": por_semana(atual["resta"]) if atual else None,
+            "secoes": secoes, "meses": meses,
             "proxima_recarga": prox.isoformat() if prox else "", "proxima_origem": origem, "dias_ate_recarga": faltam,
             "movimentos": [{"data": l["data"], "secao": l["secao"], "descricao": l["descricao"], "tipo": l["tipo"], "valor": round(l["valor"], 2)} for l in mov],
             "pendencias": pend, "avisos": avisos, "entra_no_caixa": False}

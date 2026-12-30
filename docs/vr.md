@@ -52,9 +52,9 @@ Na aba, cada seção do cartão aparece como uma **caixinha**.
 - **Saída** = compra menos compra cancelada.
 - **Mês** = com `vr_mes_recarga` = `seguinte`, a recarga de um mês do calendário é o dinheiro do mês seguinte. O mês do VR vai da primeira recarga até a véspera da primeira recarga do mês seguinte. Duas recargas no mesmo mês somam.
 - **Mês sem recarga no extrato** (o começo do histórico): mostra só as saídas.
-- **Saídas do mês** mostra só o mês em andamento, com o que resta e o valor por semana de cada caixinha. Os anteriores ficam recolhidos em "Por semana" e completos no comando `vr`.
-- **Semana** = segunda a domingo, cortada no dia da recarga, para a soma das semanas dar o total do mês.
-- **Por semana** = o que resta dividido pelos dias até a próxima recarga, vezes sete.
+- **Saídas do mês** mostra só o mês em andamento, com o que resta em cada caixinha. Os anteriores ficam recolhidos em "Por semana" e completos no comando `vr`.
+- **Semana** = segunda a domingo, numerada como WK 1 a 53 (padrão ISO). A semana da recarga aparece nos dois meses, cada um só com os seus dias, para a soma dar o total do mês.
+- **Quanto posso gastar na semana** = o que restava na caixinha no começo da semana, dividido pelos dias até a próxima recarga, vezes os dias da semana. Gastou menos ou mais, as próximas semanas se ajustam. As futuras supõem que a semana atual vai até o limite dela.
 - **Quando uma caixinha passa da recarga**, a aba só mostra quanto passou. O que fazer é decisão do usuário; nada muda no forecast da conta sozinho.
 
 ## Privacidade

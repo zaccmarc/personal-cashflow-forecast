@@ -148,14 +148,16 @@ def test_mes_e_o_seguinte_ao_da_recarga_e_resta_e_recarga_menos_saidas(tmp_path)
     assert nov["secoes"]["Alimentação"] == {"recarga": 0, "transferido": 100.0, "saiu": 0.0, "resta": 100.0}   # compra cancelada se anula
     assert nov["resta"] == 960.0   # transferência não muda o total
     assert (dez["recarga"], dez["saiu"], dez["resta"]) == (1500.0, 415.0, 1085.0)
-    assert (r["proxima_recarga"], r["dias_ate_recarga"], r["por_semana"]) == ("2026-12-26", 21, round(1085 * 7 / 21, 2))
+    assert (r["proxima_recarga"], r["dias_ate_recarga"]) == ("2026-12-26", 21)
     assert r["pendencias"] == [] and r["avisos"] == []
 
 
 def test_semanas_somam_o_mes_e_quebram_na_recarga(tmp_path):
     for m in vr.resumo(_tres(tmp_path), HOJE)["meses"]:
         assert round(sum(w["saiu"] for w in m["semanas"]), 2) == m["saiu"]
-        assert (m["semanas"][0]["de"], m["semanas"][-1]["ate"]) == (m["de"], m["ate"])
+        fim = "2026-12-25" if m["situacao"] == "em andamento" else m["ate"]   # o mês em andamento vai até a véspera da próxima recarga
+        assert (m["semanas"][0]["de"], m["semanas"][-1]["ate"]) == (m["de"], fim)
+        assert (m["semanas"][0]["pode"] is None) == (m["situacao"] != "em andamento")
         assert all(date.fromisoformat(w["de"]).weekday() == 0 for w in m["semanas"][1:])
 
 
@@ -175,4 +177,20 @@ def test_recarga_no_mesmo_mes_se_o_usuario_disser(tmp_path):
     assert [m["mes"] for m in r["meses"]] == ["2026-09", "2026-10", "2026-11"] and r["mes_da_recarga_dito"]
     d["vr_transacao"] = [l for l in d["vr_transacao"] if l["tipo"] != "recarga"]
     r = vr.resumo(d, HOJE)
-    assert [(m["mes"], m["resta"]) for m in r["meses"]] == [("2026-12", None)] and r["por_semana"] is None
+    assert [(m["mes"], m["resta"]) for m in r["meses"]] == [("2026-12", None)]
+
+
+def test_limite_da_semana_fecha_com_a_recarga(tmp_path):
+    m = vr.resumo(_tres(tmp_path), HOJE)["meses"][-1]
+    w = m["semanas"]
+    assert [(x["wk"], x["segunda"], x["domingo"], x["situacao"]) for x in w] == [
+        (48, "2026-11-23", "2026-11-29", "passada"), (49, "2026-11-30", "2026-12-06", "atual"), (50, "2026-12-07", "2026-12-13", "futura"),
+        (51, "2026-12-14", "2026-12-20", "futura"), (52, "2026-12-21", "2026-12-27", "futura")]
+    assert w[0]["pode"]["Multi"] == round(500 * 4 / 30, 2)            # 4 dos 30 dias do mês
+    assert w[1]["pode"]["Multi"] == round((500 - 85) * 7 / 26, 2)     # o que restava na segunda, pelos 26 dias que faltavam
+    for n in ("Refeição", "Multi"):   # gasto até hoje + o que ainda cabe nesta semana + as próximas = recarga
+        total = w[0]["secoes"][n] + max(w[1]["secoes"][n], w[1]["pode"][n]) + sum(x["pode"][n] for x in w[2:])
+        assert abs(total - m["secoes"][n]["recarga"]) < .03
+    d = _tres(tmp_path)
+    d["vr_transacao"].append({"id_externo": "g", "secao": "Multi", "data": "2026-12-05", "descricao": "x", "valor": -900.0, "tipo": "compra", "visto_primeira_vez": ""})
+    assert [x["pode"]["Multi"] for x in vr.resumo(d, HOJE)["meses"][-1]["semanas"][2:]] == [0.0, 0.0, 0.0]   # passou da recarga: nada a gastar
