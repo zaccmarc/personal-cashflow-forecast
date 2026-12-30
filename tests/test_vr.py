@@ -98,28 +98,6 @@ def test_vr_nunca_entra_no_caixa(tmp_path):
     assert json.dumps(antes, default=str) == json.dumps(depois, default=str)
 
 
-def test_resumo_ciclos_saldo_minimo_e_informado(tmp_path):
-    d, _ = _com_vr(tmp_path, _regra("Refeição", uso="restaurantes", estrategia="almoço", recarga_dia=26))
-    r = vr.resumo(d, HOJE)
-    ref = r["secoes"][0]
-    assert [c["situacao"] for c in r["ciclos"]] == ["parcial", "completo", "em andamento"]
-    assert [c["gasto"]["Refeição"] for c in r["ciclos"]] == [50.0, 40.0, 300.0]   # transferência não é gasto
-    assert r["ciclos"][1]["gasto"]["Alimentação"] == 0.0                          # compra cancelada se anula
-    assert (ref["saldo"], ref["saldo_origem"]) == (1560.0, "minimo")              # 1.510 mais os 50 que tinha de haver antes
-    assert (ref["proxima_recarga"], ref["proxima_origem"], ref["dias_ate_recarga"]) == ("2026-12-26", "dita por você", 21)
-    assert any(p.startswith("Alimentação: diga onde") for p in r["pendencias"]) and not any(p.startswith("Refeição: diga") for p in r["pendencias"])
-    d["vr_saldo"] = [{"secao": "refeicao", "informado_em": "2026-11-27", "saldo": 2000.0}]
-    ref = vr.resumo(d, HOJE)["secoes"][0]
-    assert (ref["saldo"], ref["saldo_origem"], ref["por_dia"]) == (1700.0, "informado", 80.95)
-
-
-def test_saldo_informado_vira_linha_da_aba(tmp_path):
-    gravar(dados_ficticios(), tmp_path)
-    r = main(["vr-saldo", "--dados", str(tmp_path), "--hoje", "2026-12-05", "--saldo", "refeiçao=1.234,56", "--saldo", "Multi=10.5"])
-    assert r["acrescentar_linhas"] == [["Refeição", "'2026-12-05", 1234.56], ["Multi", "'2026-12-05", 10.5]]
-    assert "erro" in main(["vr-saldo", "--dados", str(tmp_path)])
-
-
 def test_onboarding_pergunta_e_quem_nao_tem_vr_nao_ve_a_aba(tmp_path):
     from forecast.onboarding import pendencias
     ids = lambda d: [p["id"] for p in pendencias(d, HOJE) if p["id"].startswith("vr")]
@@ -128,7 +106,7 @@ def test_onboarding_pergunta_e_quem_nao_tem_vr_nao_ve_a_aba(tmp_path):
     d["premissa"].append({"chave": "vr_usa", "valor": "nao"})
     assert ids(d) == [] and vr.resumo(d, HOJE)["usa"] is False
     d, _ = _com_vr(tmp_path)
-    assert ids(d) == ["vr_secoes", "vr_categorias", "vr_estrategia"]
+    assert ids(d) == ["vr_secoes", "vr_mes", "vr_estrategia"]
 
 
 def test_dashboard_leva_a_aba_vr_com_o_aviso_de_extracao_manual(tmp_path):
@@ -152,59 +130,49 @@ MULTI = TOPO.format(ate="05 DE DEZEMBRO") + """
 """
 
 
-def _cat(nome, **v):
-    return {"id": "c-" + nome, "tipo": "vr_categoria", "alvo": nome, "valor_json": json.dumps(v), "ativa": "SIM"}
+REGRAS = [_regra(n, uso="x", estrategia="y") for n in ("Refeição", "Alimentação", "Multi")]
 
 
-def _com_categorias(tmp_path, *mais):
-    return _com_vr(tmp_path, _regra("Refeição", uso="x", estrategia="y"), _regra("Multi", uso="x", estrategia="y"), _regra("Alimentação", uso="x", estrategia="y"),
-                   _cat("Outros", ordem=4, secoes=["Multi"]), _cat("Transporte", ordem=1, secoes=["multi"], pct_recarga=10, valor_max=40),
-                   _cat("Compra grande", ordem=2, secoes=["Refeição", "Multi"], valor_min=250, reserva=400, reserva_de=["Refeição"], a_confirmar="confirme"),
-                   _cat("Comida", ordem=3, secoes=["Refeição", "Alimentação"]), *mais, refeicao=REFEICAO, alimentacao=MERCADO, multi=MULTI)[0]
+def _tres(tmp_path):
+    return _com_vr(tmp_path, *REGRAS, refeicao=REFEICAO, alimentacao=MERCADO, multi=MULTI)[0]
 
 
-def test_categorias_cota_reserva_e_limite_por_semana(tmp_path):
-    r = vr.resumo(_com_categorias(tmp_path), HOJE)
-    assert r["avisos"] == [] and [c["nome"] for c in r["categorias"]] == ["Transporte", "Compra grande", "Comida", "Outros"]
-    atual = r["ciclos"][-1]
-    # cota de 10% de 500 = 50: cabem 10, 30 e 10; o 45 passa do teto por compra e o 20 passa da cota
-    assert atual["por_categoria"] == {"Transporte": 50.0, "Compra grande": 300.0, "Comida": 0.0, "Outros": 65.0}
-    for c in r["ciclos"]:
-        assert round(sum(c["por_categoria"].values()), 2) == c["total"]
-    t, g, c, o = r["categorias"]
-    assert (t["resta"], g["resta"], g["por_semana"]) == (0.0, 100.0, None)
-    assert (c["resta"], c["separado"], c["por_semana"]) == (1560.0, 100.0, 520.0)   # 1.560 + 100 das duas seções, menos os 100 ainda separados; 21 dias
-    assert o["resta"] == 385.0
-    assert "Compra grande: confirme" in r["pendencias"]
+def test_mes_e_o_seguinte_ao_da_recarga_e_resta_e_recarga_menos_saidas(tmp_path):
+    r = vr.resumo(_tres(tmp_path), HOJE)
+    assert [(m["mes"], m["de"], m["ate"], m["situacao"]) for m in r["meses"]] == [
+        ("2026-10", "2026-10-01", "2026-10-26", "parcial"), ("2026-11", "2026-10-27", "2026-11-25", "completo"),
+        ("2026-12", "2026-11-26", "2026-12-05", "em andamento")]
+    out, nov, dez = r["meses"]
+    assert (out["saiu"], out["resta"]) == (50.0, None)   # a recarga de outubro não está no extrato
+    assert nov["secoes"]["Refeição"] == {"recarga": 1000.0, "transferido": -100.0, "saiu": 40.0, "resta": 860.0}
+    assert nov["secoes"]["Alimentação"] == {"recarga": 0, "transferido": 100.0, "saiu": 0.0, "resta": 100.0}   # compra cancelada se anula
+    assert nov["resta"] == 960.0   # transferência não muda o total
+    assert (dez["recarga"], dez["saiu"], dez["resta"]) == (1500.0, 415.0, 1085.0)
+    assert (r["proxima_recarga"], r["dias_ate_recarga"], r["por_semana"]) == ("2026-12-26", 21, round(1085 * 7 / 21, 2))
+    assert r["pendencias"] == [] and r["avisos"] == []
 
 
-def test_semanas_fecham_com_os_ciclos_e_o_usuario_corrige_uma_compra(tmp_path):
-    d = _com_categorias(tmp_path)
-    r = vr.resumo(d, HOJE)
-    assert round(sum(w["saiu"] for w in r["semanas"]), 2) == round(sum(c["total"] for c in r["ciclos"]), 2) == 505.0
-    assert [w["entrou"] for w in r["semanas"] if w["entrou"]] == [1000.0, 1500.0]   # transferência não é entrada
-    assert all(date.fromisoformat(w["de"]).weekday() == 0 for w in r["semanas"])
-    alvo = next(m for m in r["movimentos"] if m["valor"] == -45)
-    assert alvo["categoria"] == "Outros"
-    d["decisao"].append({"id": "k", "tipo": "vr_categoria_compra", "alvo": alvo["id"], "valor_json": '{"categoria": "transporte"}', "ativa": "SIM"})
-    por = vr.resumo(d, HOJE)["ciclos"][-1]["por_categoria"]
-    assert (por["Transporte"], por["Outros"]) == (45.0, 70.0)   # o que ele disse consome a cota primeiro
+def test_semanas_somam_o_mes_e_quebram_na_recarga(tmp_path):
+    for m in vr.resumo(_tres(tmp_path), HOJE)["meses"]:
+        assert round(sum(w["saiu"] for w in m["semanas"]), 2) == m["saiu"]
+        assert (m["semanas"][0]["de"], m["semanas"][-1]["ate"]) == (m["de"], m["ate"])
+        assert all(date.fromisoformat(w["de"]).weekday() == 0 for w in m["semanas"][1:])
 
 
-def test_sem_regra_e_secao_desconhecida_avisam(tmp_path):
-    d, _ = _com_vr(tmp_path, _cat("Só grande", secoes=["Refeição", "Outra"], valor_min=250))
-    r = vr.resumo(d, HOJE)
-    assert any("Outra" in a for a in r["avisos"]) and any("nenhuma categoria" in p for p in r["pendencias"])
-    assert r["ciclos"][0]["por_categoria"]["Sem regra"] == 50.0
-
-
-def test_recarga_extra_soma_na_cota_e_nao_muda_os_ciclos_antigos(tmp_path):
-    d = _com_categorias(tmp_path)
-    antes = vr.resumo(d, HOJE)
+def test_recarga_extra_no_mesmo_mes_soma(tmp_path):
+    d = _tres(tmp_path)
+    antes = vr.resumo(d, HOJE)["meses"]
     d["vr_transacao"].append({"id_externo": "extra", "secao": "Multi", "data": "2026-11-28", "descricao": "Recarga Multi", "valor": 200.0,
                               "tipo": "recarga", "visto_primeira_vez": "2026-12-05"})
+    m = vr.resumo(d, HOJE)["meses"]
+    assert m[:-1] == antes[:-1] and (m[-1]["secoes"]["Multi"]["recarga"], m[-1]["resta"]) == (700.0, 1285.0)
+
+
+def test_recarga_no_mesmo_mes_se_o_usuario_disser(tmp_path):
+    d = _tres(tmp_path)
+    d["premissa"].append({"chave": "vr_mes_recarga", "valor": "mesmo"})
     r = vr.resumo(d, HOJE)
-    multi = next(s for s in r["secoes"] if s["nome"] == "Multi")
-    assert (r["categorias"][0]["limite"], multi["recarga_valor"]) == (70.0, 700.0)   # 10% de 500 + 200
-    assert [(c["de"], c["por_categoria"]) for c in r["ciclos"][:-1]] == [(c["de"], c["por_categoria"]) for c in antes["ciclos"][:-1]]
-    assert multi["proxima_recarga"] == next(s for s in antes["secoes"] if s["nome"] == "Multi")["proxima_recarga"]
+    assert [m["mes"] for m in r["meses"]] == ["2026-09", "2026-10", "2026-11"] and r["mes_da_recarga_dito"]
+    d["vr_transacao"] = [l for l in d["vr_transacao"] if l["tipo"] != "recarga"]
+    r = vr.resumo(d, HOJE)
+    assert [(m["mes"], m["resta"]) for m in r["meses"]] == [("2026-12", None)] and r["por_semana"] is None

@@ -30,7 +30,6 @@ ABAS_USUARIO = {
                "transacao_id", "descartadas", "nota"],
     # VR (cartão de benefício), extração manual: fica fora do caixa e nunca se mistura com `transacao`
     "vr_transacao": ["id_externo", "secao", "data", "descricao", "valor", "tipo", "visto_primeira_vez"],
-    "vr_saldo": ["secao", "informado_em", "saldo"],
 }
 
 # Aba calculada: regravada inteira a cada atualização, ninguém digita nela.

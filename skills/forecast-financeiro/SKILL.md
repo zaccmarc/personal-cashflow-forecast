@@ -14,7 +14,7 @@ O AUVP só é lido (lista branca de leitura). A planilha é a única fonte da ve
 - Conector do Google Sheets ligado. Se faltar, diga isso e pare: o agente não roda sem ele.
 
 ## Rotina "atualizar" (antes de responder se os dados tiverem mais de 1 dia)
-1. Leia cada aba (`transacao`, `conta`, `saldo_snapshot`, `caixinha`, `categoria`, `decisao`, `premissa`, `fatura`, `previsao`, `compra`, `raw_extracao` e, se existirem, `vr_transacao` e `vr_saldo`) com `get_values` e salve em `dados/<aba>.json`. Resposta grande vem salva em arquivo: use esse arquivo (aceita `{"values": [...]}`).
+1. Leia cada aba (`transacao`, `conta`, `saldo_snapshot`, `caixinha`, `categoria`, `decisao`, `premissa`, `fatura`, `previsao`, `compra`, `raw_extracao` e, se existir, `vr_transacao`) com `get_values` e salve em `dados/<aba>.json`. Resposta grande vem salva em arquivo: use esse arquivo (aceita `{"values": [...]}`).
 2. `python3 -m forecast.tools extrair --dados dados --meses 6` lê a fonte (AUVP por padrão; `--fonte pluggy --item <itemId>` para o Meu Pluggy), grava o bruto em `dados/bruto/` e escreve `dados/novas.json` só com as linhas que ainda não estão na planilha.
 3. Para cada aba com `novas > 0`, acrescente as linhas na planilha com `append_values`/`update_values` a partir de `proxima_linha`, em blocos de até ~110 linhas, **sem cabeçalho**. Confira o número de linhas da aba antes e aumente se for faltar. Datas já vêm com apóstrofo para virarem texto.
 4. Releia a aba e **confira**: contagem na planilha = antes + novas, sem duplicata. Se não bater, pare e diga.
@@ -58,11 +58,11 @@ Formatos e regras em `docs/mes-a-mes.md`; leia antes de gravar.
 
 ## VR (cartão de benefício, extração manual)
 Guia em `docs/vr.md`; leia antes de importar.
-- "Mandei o extrato do VR": baixe o arquivo original, rode `vr-importar --extrato "SECAO=ARQUIVO.pdf"` (um por seção), grave as linhas em `vr_transacao`, releia e confira a contagem. Saldo dito por ele: `vr-saldo --saldo "SECAO=VALOR"` → aba `vr_saldo`. Depois republique o dashboard.
+- "Mandei o extrato do VR": baixe o arquivo original, rode `vr-importar --extrato "SECAO=ARQUIVO.pdf"` (um por seção), grave as linhas em `vr_transacao`, releia e confira a contagem. Depois republique o dashboard.
 - Não há conexão automática: se o extrato estiver velho, peça um novo. Não acesse o app nem peça senha.
-- "Quanto posso gastar por semana no VR?": comando `vr`, campo `categorias` (`por_semana`, `resta`); as entradas e saídas estão em `semanas`. Diga que a categoria é estimada por regra.
-- "Essa compra não era corrida": ache o id em `movimentos` e grave `vr_categoria_compra`.
-- Seções, usos, recarga, categorias e estratégia são regras dele (`vr_secao`, `vr_categoria`, `vr_estrategia`). Falta alguma? Pergunte, não suponha.
+- "Quanto tenho no VR?": comando `vr`; o último item de `meses` traz recarga, saídas e o que resta, no total e por seção (`secoes`); `por_semana` divide o que resta até a próxima recarga.
+- Não estime o que foi comprado: o extrato não diz. O acompanhamento é por seção.
+- Seções, usos, mês da recarga e estratégia são regras dele (`vr_secao`, `vr_estrategia`, premissa `vr_mes_recarga`). Falta alguma? Pergunte, não suponha.
 - VR não é caixa: nunca grave em `transacao` nem some ao "posso gastar".
 
 ## Como responder
@@ -79,7 +79,7 @@ Quando a resposta depender de algo que não está em `decisao` ou `premissa` (na
 - `recorrente_manual`: saída mensal que o histórico não mostra, `{"descricao": "Conta de água", "valor": -100, "dia": 15}`. Sai do saldo nesse dia. Opcionais: `"forma": "cartao"` (sai na fatura; `dia` é o da cobrança) e `"texto"` (como aparece no extrato, se for outro nome).
 - `caixinha_transacao`: alvo = `id_externo` da transação, `{"caixinha": "Nome"}`.
 - `plano_gasto`, `plano_meta`, `entrada_extra`, `ignorar_recorrente`, `apelidos`: `docs/mes-a-mes.md`.
-- `vr_secao`, `vr_categoria`, `vr_categoria_compra`, `vr_estrategia`: regras do cartão de benefício, `docs/vr.md`.
+- `vr_secao`, `vr_estrategia`: regras do cartão de benefício, `docs/vr.md`.
 - `ignorar_transacao`: alvo = `id_externo` da transação.
 - `mapeamento_categoria`: alvo = id ou nome da categoria, `{"caixinha": "Nome"}`. Preenche a caixinha só das transações que não têm uma. Sem essa decisão nada muda. Vem do onboarding (`onboarding-forecast`).
 
