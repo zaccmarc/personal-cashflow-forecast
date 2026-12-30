@@ -107,7 +107,7 @@ Nenhum dado real fica no repositório: `FORECAST_PLANILHA_ID` aponta para a plan
 |---|---|---|
 | A. Armazenamento e extração | pronta: extração incremental sem duplicar, bruto com hash, normalização, planilha como fonte (gravada e lida pelo Claude via conector) | `extrair.py`, `extracao_cli.py`, `pipeline.py`, `armazenamento.py` |
 | B. Motor e camada 5 | pronta: premissas e decisões aplicadas na leitura | `servico.py`, `decisoes.py` |
-| C. Tools | prontas: `posso-gastar`, `saldo`, `proximos`, `cenario`, `registrar-previsao`, `avaliar`, `extrair`, todas com filtro | `tools.py` |
+| C. Tools | prontas: `posso-gastar`, `saldo`, `proximos`, `cenario`, `registrar-previsao`, `avaliar`, `testar-previsao`, `extrair`, todas com filtro | `tools.py` |
 | D. Dashboard | pronto, gerado por código | `dashboard.py`, `dashboard/template.html` |
 | E. Variável e rolante | pronta: regra de três e regressão lado a lado, previsão guardada, erro médio e viés | `variavel.py`, `previsao.py` |
 | Agente | skill com a rotina de atualizar, responder e registrar definições | `skills/forecast-financeiro/` |

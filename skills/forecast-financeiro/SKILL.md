@@ -35,6 +35,7 @@ Sempre `python3 -m forecast.tools <comando> --dados dados [--hoje AAAA-MM-DD]`, 
 | E se eu pagar ou comprar X? | `cenario --pagar 1500 --dia 2026-12-09` ou `--evento DATA:VALOR:DESCRICAO` |
 | Como está meu VR? | `vr` (só leitura; não entra no caixa) |
 | Como estou indo contra o previsto? | `avaliar` |
+| A previsão de gasto é boa? Quanto ela erra? | `testar-previsao` (abaixo) |
 | Dashboard e calculadora | `python3 -m forecast.tools dashboard --dados dados --saida dashboard.html` e `... calculadora --saida calculadora.html`; procedimento completo na skill `gerar-artefatos-forecast`. Publique como artifact **privado**. Todo gráfico precisa de rótulos de valor (preferência do usuário), não só eixos |
 
 Com filtro de caixinha, categoria ou tag a resposta é o gasto estimado e o comprometido **daquele recorte**; o teto vale para o caixa inteiro.
@@ -86,6 +87,13 @@ Quando a resposta depender de algo que não está em `decisao` ou `premissa` (na
 
 ## Previsão guardada
 Depois de atualizar, rode `registrar-previsao` e acrescente as linhas em `previsao`. Uma vez por semana rode `avaliar` e preencha a coluna `realizado` nas linhas indicadas; reporte erro médio e viés por método.
+
+## Testar a previsão de gasto
+`testar-previsao` volta à véspera de cada mês fechado, esconde o que veio depois, prevê o gasto variável e compara com o real. Não grava nada.
+- Mais histórico que a planilha: `extrair --dados historico --meses 24` numa pasta local vazia (fora do git) e depois `testar-previsao --dados dados --historico historico`.
+- **WAPE** = soma dos erros ÷ total gasto (menor é melhor). `mes_anterior` é o chute simples: método que perde para ele não se justifica.
+- Diga sempre quantos meses foram testados. Um mês atípico muda o resultado; veja `por_mes` antes de concluir.
+- Trocar ou tirar um método é decisão do usuário.
 
 ## Nunca
 - Chamar ferramentas de escrita do AUVP (`editar_transacao`, `criar_transacao_manual`, `marcar_transacao_com_tags`, `desmarcar_transacao_tags`, `chamar_endpoint` fora de GET). A chave pode ter permissão de escrita; a lista branca do código é a trava.
