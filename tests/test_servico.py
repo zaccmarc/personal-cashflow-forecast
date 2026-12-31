@@ -1,7 +1,7 @@
 import json, copy
 from datetime import date
 from forecast.servico import calcular, montar_filtro, carregar_dir
-from forecast.variavel import regra_de_tres, regressao, e_parcela
+from forecast.variavel import media_longa, regra_de_tres, regressao, e_parcela
 from forecast.decisoes import naturezas, eventos_decididos, ler_decisoes
 from forecast.modelos import Compromisso
 from forecast import tools
@@ -12,6 +12,16 @@ def test_regra_de_tres_media_diaria():
     serie = [(date(2026, 12, 1) + __import__("datetime").timedelta(days=i), 30.0) for i in range(5)]
     r = regra_de_tres(serie, date(2026, 12, 5), 90, date(2026, 12, 1))
     assert r["estimado_dia"] == 30.0 and r["base_dias"] == 5
+
+
+def test_media_longa_usa_a_janela_maior():
+    from datetime import timedelta
+    hoje = date(2026, 12, 5)
+    serie = [(hoje - timedelta(days=i), 10.0 if i < 90 else 40.0) for i in range(180)]   # gastava mais antes
+    ini = hoje - timedelta(days=179)
+    assert regra_de_tres(serie, hoje, 90, ini)["estimado_dia"] == 10.0
+    assert media_longa(serie, hoje, 180, 90, ini) == {"estimado_dia": 25.0, "base_dias": 180, "total_na_base": 4500.0}
+    assert media_longa(serie, hoje, 180, 90, hoje - timedelta(days=89)) is None   # sem histórico a mais, seria o mesmo número
 
 
 def test_regressao_acha_a_tendencia():

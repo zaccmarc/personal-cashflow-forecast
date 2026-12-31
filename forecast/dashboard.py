@@ -118,7 +118,7 @@ def _mini(dados: dict, hoje: date, filtro=None) -> dict:
     r = calcular(dados, hoje, filtro, serie=True)
     df = r["definicoes_usadas"]
     return {"hoje": r["hoje"], "reserva": df["reserva_minima"], "cartao": df["cartao"],
-            "serie": {k: v for k, v in r["serie"].items() if k in ("sem_variavel", "regra_de_tres", "regressao")}}
+            "serie": {k: v for k, v in r["serie"].items() if k in ("sem_variavel", "regra_de_tres", "media_longa")}}
 
 
 def gerar_calculadora(dados: dict, hoje: date, filtro=None, dados_pluggy: dict | None = None) -> str:

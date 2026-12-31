@@ -35,10 +35,11 @@ Sempre `python3 -m forecast.tools <comando> --dados dados [--hoje AAAA-MM-DD]`, 
 | E se eu pagar ou comprar X? | `cenario --pagar 1500 --dia 2026-12-09` ou `--evento DATA:VALOR:DESCRICAO` |
 | Como está meu VR? | `vr` (só leitura; não entra no caixa) |
 | Como estou indo contra o previsto? | `avaliar` |
+| A previsão de gasto é boa? Quanto ela erra? | `testar-previsao` (abaixo) |
 | Dashboard e calculadora | `python3 -m forecast.tools dashboard --dados dados --saida dashboard.html` e `... calculadora --saida calculadora.html`; procedimento completo na skill `gerar-artefatos-forecast`. Publique como artifact **privado**. Todo gráfico precisa de rótulos de valor (preferência do usuário), não só eixos |
 
 Com filtro de caixinha, categoria ou tag a resposta é o gasto estimado e o comprometido **daquele recorte**; o teto vale para o caixa inteiro.
-Simulação (`cenario`) nunca grava nada. O dashboard tem um simulador de compra próprio (valor, data e forma de pagamento): cabe quando o saldo não fica abaixo da reserva só com os compromissos; se o ritmo habitual estourar, "cabe, mas aperta". É uma regra sugerida, não decidida pelo usuário.
+Simulação (`cenario`) nunca grava nada. Para "cabe?" o usuário tem a lista da aba Compras (vários itens, mês a mês) e a calculadora do celular (uma compra: valor, data e forma de pagamento). Na calculadora, cabe quando o saldo não fica abaixo da reserva só com os compromissos; se o ritmo habitual estourar, "cabe, mas aperta". É uma regra sugerida, não decidida pelo usuário.
 
 ## Mês a mês (o usuário fala, você grava)
 Formatos e regras em `docs/mes-a-mes.md`; leia antes de gravar.
@@ -68,7 +69,7 @@ Guia em `docs/vr.md`; leia antes de importar.
 
 ## Como responder
 1. Comece pela resposta: o número que ele pediu, em reais, por dia, semana e mês, e o **dia crítico**.
-2. Dê as duas estimativas de gasto variável lado a lado (regra de três e regressão) e diga qual é qual. Não escolha uma por ele.
+2. Dê as duas estimativas de gasto variável lado a lado (média de 90 dias, `regra_de_tres`, e de 180 dias, `media_longa`) e diga qual é qual. Não escolha uma por ele.
 3. Mostre as **definições usadas** (natureza das caixinhas, reserva, janelas, fechamento do cartão) e os **avisos** que o comando devolver, principalmente histórico curto e eventos sem data.
 4. Separe o que é dado, o que é estimativa e o que é premissa dele.
 
@@ -86,6 +87,13 @@ Quando a resposta depender de algo que não está em `decisao` ou `premissa` (na
 
 ## Previsão guardada
 Depois de atualizar, rode `registrar-previsao` e acrescente as linhas em `previsao`. Uma vez por semana rode `avaliar` e preencha a coluna `realizado` nas linhas indicadas; reporte erro médio e viés por método.
+
+## Testar a previsão de gasto
+`testar-previsao` volta à véspera de cada mês fechado, esconde o que veio depois, prevê o gasto variável e compara com o real. Não grava nada.
+- Mais histórico que a planilha: `extrair --dados historico --meses 24` numa pasta local vazia (fora do git) e depois `testar-previsao --dados dados --historico historico`.
+- **WAPE** = soma dos erros ÷ total gasto (menor é melhor). `mes_anterior` é o chute simples: método que perde para ele não se justifica. `regressao` não entra no forecast; aparece só aqui, para comparação.
+- Diga sempre quantos meses foram testados. Um mês atípico muda o resultado; veja `por_mes` antes de concluir.
+- Trocar ou tirar um método é decisão do usuário.
 
 ## Nunca
 - Chamar ferramentas de escrita do AUVP (`editar_transacao`, `criar_transacao_manual`, `marcar_transacao_com_tags`, `desmarcar_transacao_tags`, `chamar_endpoint` fora de GET). A chave pode ter permissão de escrita; a lista branca do código é a trava.
