@@ -36,5 +36,5 @@ Os dois aceitam `--hoje AAAA-MM-DD`. Cada comando devolve `{"arquivo", "bytes"}`
 ## Regras
 - O HTML contém **dados reais** (saldos e transações no dashboard; série de saldo na calculadora). Não vai para o git, para `/mnt/project-files/projetos/` nem para nenhum lugar público. Fica no diretório de trabalho e no artifact privado.
 - Ids e links dos artifacts não entram no repositório.
-- Calculadora e dashboard usam as mesmas regras: "cabe" = saldo nunca abaixo da reserva só com os compromissos; "cabe, mas aperta" = cabe, mas o ritmo habitual (90 dias ou 12 semanas) estoura. É regra sugerida, não decidida pelo usuário.
+- Regra da calculadora: "cabe" = saldo nunca abaixo da reserva só com os compromissos; "cabe, mas aperta" = cabe, mas o ritmo habitual (média de 90 ou de 180 dias) estoura. É regra sugerida, não decidida pelo usuário.
 - Se uma tool falhar, pare e reporte; não publique arquivo parcial.
