@@ -10,7 +10,7 @@ def test_previsao_guarda_uma_linha_por_metodo_e_semana():
     r = calcular(dados_ficticios(), HOJE, serie=True)
     linhas = linhas_previsao(r, datetime(2026, 12, 5, tzinfo=timezone.utc))
     assert len(linhas) == 3 * len(r["semanas"]) and len(linhas[0]) == len(CAB)
-    assert {l[1] for l in linhas} == {"sem_variavel", "regra_de_tres", "regressao"}
+    assert {l[1] for l in linhas} == {"sem_variavel", "regra_de_tres", "media_longa"}
     assert all(l[8] == "" for l in linhas)      # realizado ainda vazio
 
 
@@ -70,3 +70,9 @@ def test_extrair_duas_vezes_nao_duplica(tmp_path):
     r2 = extrair(str(tmp_path), 3, HOJE, cliente=ClienteFalso())
     assert all(r2["resumo"][a]["novas"] == 0 for a in ("transacao", "conta", "categoria", "caixinha", "fatura"))
     assert r2["resumo"]["saldo_snapshot"]["novas"] == 2     # snapshot é sempre uma linha nova por conta
+
+
+def test_janela_de_mais_de_12_meses(tmp_path):
+    r = extrair(str(tmp_path), 25, HOJE, cliente=ClienteFalso())
+    m = HOJE.year * 12 + HOJE.month - 1 - 25
+    assert r["janela"][0] == f"{m // 12}-{m % 12 + 1:02d}-01"

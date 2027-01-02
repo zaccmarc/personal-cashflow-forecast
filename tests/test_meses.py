@@ -174,6 +174,43 @@ def test_tetos_do_mes_em_andamento():
     assert antes["outras_coisas"] is None and antes["cenarios"]["500|0"]["estrategia"]["mes_atual"] is None
 
 
+def test_vencido_que_o_extrato_ainda_nao_mostra_continua_a_pagar():
+    conta = ("recorrente_manual", "Condomínio", {"valor": -350, "dia": 3})
+    evento = ("evento_futuro", "Curso", {"data": "2026-12-05", "valor": -800})
+    r = calcular(_dados(conta, evento), HOJE)
+    assert {(e["descricao"], e["data"]) for e in r["eventos"] if e["data"] == "2026-12-06"} == {("Condomínio", "2026-12-06"), ("Curso", "2026-12-06")}
+    assert sum("ainda não apareceu no extrato" in a for a in r["avisos"]) == 2
+    pago = calcular(_dados(conta, evento, tx=[("2026-12-04", "PIX PARA CPF", -350.0), ("2026-12-05", "PIX PARA CPF", -800.0)]), HOJE)
+    assert not [e for e in pago["eventos"] if e["data"] == "2026-12-06"]
+    antigo = calcular(_dados(("evento_futuro", "Curso", {"data": "2026-12-01", "valor": -800})), HOJE)
+    assert not [e for e in antigo["eventos"] if e["descricao"] == "Curso"]   # mais de 3 dias: já deve estar no saldo
+
+
+def test_gasto_planejado_do_mes_que_o_extrato_ainda_nao_mostra_continua_a_sair():
+    passe = ("plano_gasto", "Passe de onibus", {"valor": 90, "dia": 5})
+    sai = lambda v: sum(g["valor"] for g in _mes(v, "2026-12")["detalhe"]["gasto"] if g["nome"] == "Passe de onibus")
+    assert sai(visao_mensal(_dados(passe), HOJE)) == -90   # vence hoje e não apareceu: sai amanhã
+    pago = visao_mensal(_dados(passe, tx=[("2026-12-05", "PIX PARA CPF", -90.0)]), HOJE)
+    assert sai(pago) == 0   # o banco escondeu o nome, mas o valor parecido já saiu
+    antigo = ("plano_gasto", "Passe de onibus", {"valor": 90, "dia": 1})
+    assert sai(visao_mensal(_dados(antigo), HOJE)) == 0
+
+
+def test_compra_feita_que_o_extrato_ainda_nao_mostra_sai_uma_vez_so():
+    def v(dia, tx=()):
+        d = _dados(compras=[{"nome": "Mochila", "valor": 200, "forma": "debito", "status": "comprada", "comprada_em": dia}],
+                   tx=[("2026-12-04", "PADARIA", -25.0), *tx])
+        d["premissa"] = [p for p in d["premissa"] if p["chave"] != "plano_livre_inicio"] + [{"chave": "plano_livre_inicio", "valor": "2026-12"}]
+        r = visao_mensal(d, HOJE)
+        return sum(g["valor"] for g in _mes(r, "2026-12")["detalhe"]["gasto"] if g["nome"] == "Mochila"), r["outras_coisas"]["usado"]
+    sem = v("2026-11-01")   # antiga: já está no saldo
+    assert sem[0] == 0
+    for dia in ("2026-12-05", "2026-12-03"):
+        assert v(dia) == (-200, sem[1])   # ainda vai sair, e não abate o que já foi gasto em outras coisas
+    assert v("2026-12-04", [("2026-12-04", "PIX PARA CPF", -200.0)]) == (0, sem[1])   # já saiu, com o nome escondido
+    assert v("2026-12-04", [("2026-12-04", "OUTRA LOJA", -204.0)])[0] == -200   # valor só parecido não é a compra
+
+
 def test_entradas_extras_reembolso_apelidos_e_aviso_de_lancamento_faltando():
     d = _dados(("entrada_extra", "t0", {"nome": "13º salário"}), ("entrada_extra", "t1", {"nome": "Amigo", "reembolso": True}),
                ("apelidos", "nomes", {"salario empresa": "Salário"}),

@@ -25,8 +25,8 @@ PERGUNTAS = {
     "reserva_minima_brl": "Qual saldo mínimo você quer manter na conta, mesmo no pior dia? (padrão 0)",
     "cartao_dia_fechamento": "Em que dia do mês a fatura do cartão fecha?",
     "cartao_dia_pagamento": "Em que dia a fatura é paga?",
-    "janela_regra_de_tres_dias": "Quantos dias de histórico usar para a média do gasto variável? (padrão 90)",
-    "janela_regressao_semanas": "Quantas semanas usar na tendência do gasto variável? (padrão 12)",
+    "janela_regra_de_tres_dias": "Quantos dias de histórico usar para a média curta do gasto variável? (padrão 90)",
+    "janela_media_longa_dias": "Quantos dias usar para a média longa do gasto variável? (padrão 180)",
 }
 
 

@@ -13,7 +13,7 @@ O Claude lê as skills sozinho a partir do `CLAUDE.md`; você não precisa adici
 
 ## O que ele responde
 - **Posso gastar?** O teto por dia, semana e mês e o dia crítico, sem e com o gasto variável habitual.
-- **Gasto variável, duas formas lado a lado:** regra de três (média diária da janela) e regressão linear (tendência semanal).
+- **Gasto variável, duas formas lado a lado:** média diária de 90 dias (reage mais rápido) e de 180 dias (balança menos). O comando `testar-previsao` mede quanto cada uma teria errado.
 - **E se?** Simula um pagamento ou compra sem gravar nada.
 - **Mês a mês:** com quanto você termina cada mês, do atual aos próximos 6 (o histórico fica recolhido), com suas contas, compras, gastos planejados e quanto dá para guardar.
 - **Lista de compras:** você fala o que quer comprar; a compra entra no mês certo do plano, e o extrato dá baixa quando ela acontece.
@@ -74,7 +74,7 @@ python3 -m pytest -q tests     # dados 100% fictícios
 Variáveis: veja `.env.example`. Nenhum dado real entra no repositório.
 
 ## Limites conhecidos
-- O histórico do AUVP tem cerca de 2 anos e o do Pluggy cerca de 12 meses; com menos de 6 meses na planilha, recorrentes e regressão ficam fracos (o agente avisa).
+- O histórico do AUVP vai até onde a conta foi conectada (confira com `testar-previsao`) e o do Pluggy cerca de 12 meses; com menos de 6 meses na planilha, recorrentes e média longa ficam fracas (o agente avisa).
 - A fatura do cartão conta o que o banco já lançou e as cobranças fixas que vêm no cartão (assinaturas), que nunca saem direto do saldo; o resto entra como gasto variável no dia da compra.
 - O VR depende de extrato baixado à mão, que não traz o lugar da compra nem o saldo.
 - Pagamentos planejados sem data não entram no cálculo; use o cenário.

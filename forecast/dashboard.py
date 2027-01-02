@@ -92,6 +92,30 @@ def lista_transacoes(dados: dict, hoje: date, dias: int = 185, a_frente: int = 9
     return {"itens": itens[:limite], "total": len(itens), "caixinhas": [c["nome"] for c in dados["caixinha"]], "metas": metas}
 
 
+def ligar_plano(r: dict) -> None:
+    """Leva o plano da aba Compras (lista, gastos planejados, limite de outras coisas e meta) para a aba Forecasting, para as duas mostrarem o
+    mesmo saldo. Com plano, o "teto recomendado" sai da página: ele não conhece a lista de compras e diria outro limite."""
+    p = r["meses"].pop("dia_a_dia")
+    if "serie" not in r or not (r["meses"]["tem_regras"] or any(c["status"] == "planejada" for c in r["compras"])):
+        return
+    dias = sorted(r["serie"]["sem_variavel"])
+    s = {d: p["saldo"][d] for d in dias}
+    itens = [i for i in p["itens"] if dias[0] <= i["data"] <= dias[-1]]
+    r["serie"] = {"plano": s, **{k: v for k, v in r["serie"].items() if k != "teto"}}
+    for d in dias:
+        c = r["calendario"][d]
+        c["saldo"] = {"plano": s[d], **{k: v for k, v in c["saldo"].items() if k != "teto"}}
+        c["variavel"].pop("teto", None)
+        c["plano"] = [i for i in itens if i["data"] == d]
+    pior, res = min(s, key=s.get), r["definicoes_usadas"]["reserva_minima"]
+    neg = [d for d in dias if s[d] < float(res) - 0.005]
+    r["comportamento"] = [{"cenario": "plano", "por_dia": None,   # o gasto do plano tem data e limite, não é um valor por dia
+                           "saldo_final": s[dias[-1]], "menor_saldo": s[pior], "dia_menor_saldo": pior,
+                           "primeiro_dia_abaixo_da_reserva": neg[0] if neg else None, "ultimo_dia_abaixo_da_reserva": neg[-1] if neg else None},
+                          *(c for c in r["comportamento"] if c["cenario"] != "teto")]
+    r["plano"] = {"eventos": itens}
+
+
 def _resultado(dados: dict, hoje: date, filtro=None) -> dict:
     r = calcular(dados, hoje, filtro, serie=True)
     r["transacoes"] = lista_transacoes(dados, hoje)
@@ -99,6 +123,7 @@ def _resultado(dados: dict, hoje: date, filtro=None) -> dict:
     r["gasto_tipos"] = gasto_por_tipo(dados, hoje)
     r["meses"] = visao_mensal(dados, hoje)
     r["compras"] = [{k: v for k, v in c.items() if k not in ("descartadas", "linha")} for c in ler_compras(dados.get("compra", []))]
+    ligar_plano(r)
     r["vr"] = resumo_vr(dados, hoje)   # só para a aba VR; não entra em nenhuma conta do caixa
     return r
 
@@ -118,7 +143,7 @@ def _mini(dados: dict, hoje: date, filtro=None) -> dict:
     r = calcular(dados, hoje, filtro, serie=True)
     df = r["definicoes_usadas"]
     return {"hoje": r["hoje"], "reserva": df["reserva_minima"], "cartao": df["cartao"],
-            "serie": {k: v for k, v in r["serie"].items() if k in ("sem_variavel", "regra_de_tres", "regressao")}}
+            "serie": {k: v for k, v in r["serie"].items() if k in ("sem_variavel", "regra_de_tres", "media_longa")}}
 
 
 def gerar_calculadora(dados: dict, hoje: date, filtro=None, dados_pluggy: dict | None = None) -> str:
