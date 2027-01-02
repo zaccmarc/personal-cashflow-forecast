@@ -41,3 +41,30 @@ def test_menu_lateral_tem_atalhos_em_cada_aba():
     atalhos = re.findall(r'<a data-t="(\w+)" href="#([\w-]+)"', h)
     assert {t for t, _ in atalhos} == abas
     assert all(h.count(f'id="{i}"') == 1 for _, i in atalhos)
+
+
+def _embutido(d):
+    return json.loads(re.search(r"const RAW=(\{.*?\});const FT=", gerar(d, HOJE), re.S).group(1))
+
+
+def test_forecasting_segue_o_plano_da_aba_compras():
+    d = dados_ficticios()
+    d["premissa"] += [{"chave": "plano_livre_mensal_brl", "valor": "300"}, {"chave": "plano_livre_inicio", "valor": "2026-12"}]
+    d["decisao"] += [{"id": "p1", "tipo": "plano_gasto", "alvo": "Feira", "valor_json": '{"valor": 40, "dia_semana": "sexta"}', "ativa": "SIM"},
+                     {"id": "p2", "tipo": "plano_meta", "alvo": "Viagem", "valor_json": '{"regra": "sobra_zero", "dia": 30}', "ativa": "SIM"}]
+    d["compra"] = [{"id": "c1", "nome": "Livro", "valor": 90, "forma": "debito", "parcelas": 1, "data": "2026-12-10", "status": "planejada"}]
+    r = _embutido(d)
+    s, c = r["serie"]["plano"], r["meses"]["cenarios"]["300|0"]["meses"]
+    fins = {m["mes"]: x["fim"] for m, x in zip(r["meses"]["meses"], c)}
+    assert s["2026-12-31"] == fins["2026-12"]   # as duas abas fecham o mês com o mesmo saldo
+    saldo = r["saldo_caixa"]
+    for dia in sorted(s):   # e cada dia fecha com os itens que mostra
+        saldo += sum(i["valor"] for i in r["calendario"][dia]["plano"])
+        assert abs(saldo - s[dia]) < 0.05
+    assert "Livro" in {i["descricao"] for i in r["calendario"]["2026-12-10"]["plano"]}
+    assert "teto" not in r["serie"] and r["comportamento"][0]["cenario"] == "plano"
+
+
+def test_sem_plano_o_forecasting_fica_como_antes():
+    r = _embutido(dados_ficticios())
+    assert "plano" not in r and "plano" not in r["serie"] and "teto" in r["serie"]

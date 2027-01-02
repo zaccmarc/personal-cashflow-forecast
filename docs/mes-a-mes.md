@@ -8,6 +8,8 @@ python3 -m forecast.tools meses --dados dados
 
 Os dois usam a mesma conta (`forecast/meses.py`); a página só mostra. A lista de compras aparece dentro dos meses e logo abaixo deles, e a página termina com um resumo e uma recomendação.
 
+**A aba Forecasting segue o mesmo plano.** O calendário, a linha, a cascata, os cartões do topo e a lista de entradas e saídas abrem em "seguindo o plano", com o saldo de cada dia igual ao da aba Compras (`dia_a_dia` em `forecast/meses.py`, ligado por `ligar_plano` em `forecast/dashboard.py`). As médias de 90 e 180 dias continuam como teste do ritmo antigo. Com plano, o teto recomendado sai da página, porque não conhece a lista de compras; ele continua no comando `posso-gastar` e na calculadora. Os botões da aba Compras só comparam e não mudam a aba Forecasting. Sem regra de plano nem compra planejada, a aba Forecasting fica como antes.
+
 ## Como cada mês é montado
 - **Até hoje:** o que passou nas contas correntes. Transferência entre contas próprias se anula e fica fora. O saldo de abertura é o saldo do banco hoje menos tudo que passou desde então.
 - **Depois de hoje:** contas e entradas que o motor reconhece como mensais, `recorrente_manual`, `evento_futuro`, a lista de compras (aba `compra`, itens com data e preço) e as regras `plano_gasto` e `plano_meta`.

@@ -352,7 +352,7 @@ def visao_mensal(dados: dict, hoje: date) -> dict:
             if i.get("teto"):
                 continue   # igual nos dois
             antecipa[i["data"]] += sinal * i["valor"]
-    cenarios = {}
+    cenarios, por_dia = {}, {}
     for l in livres:
         livre_mes = {k: max(0.0, l - usado) if k == k0 else l for k in sorted(com_livre)}
         ritmo = {k: _ritmo(k, l, cortes[k], None, l - livre_mes[k]) for k in com_livre} if l else {}
@@ -377,6 +377,16 @@ def visao_mensal(dados: dict, hoje: date) -> dict:
                 ini = ult
             futuro = {d: v for d, v in s.items() if hoje.isoformat() < d <= fim.isoformat()}
             dia = min(futuro, key=futuro.get)
+            if l == padrao_livre and n == 0:   # o plano gravado, dia a dia: é o que a aba Forecasting mostra
+                por_dia = {"saldo": {d: round(v, 2) for d, v in futuro.items()}, "itens": sorted(
+                    [{"data": i["data"], "descricao": "Outras coisas, até o limite" if i.get("teto") else i["nome"], "valor": i["valor"],
+                      "tipo": "livre" if i.get("teto") else "entrada" if i["grupo"] == "entra" else "meta" if i["grupo"] == "meta"
+                      else "fatura" if i["nome"] == "Fatura do cartão" else "compra" if i["nome"].split(" 1/")[0] in {c["nome"] for c in compras} else "conta",
+                      "partes": i.get("partes") or []} for i in plano if i["data"] in futuro and abs(i["valor"]) >= 0.005]
+                    + [{"data": d, "descricao": "Outras coisas, até o limite", "valor": round(v, 2), "tipo": "livre", "partes": []}
+                       for d, v in _gastos_livres(limites).items() if d in futuro and v < -0.005]
+                    + [{"data": d, "descricao": meta["nome"], "valor": -round(v, 2), "tipo": "meta", "partes": []}
+                       for d, v in dep.items() if d in futuro and v >= 0.005], key=lambda i: (i["data"], i["valor"]))}
             cenarios[f"{l:g}|{n}"] = {"meses": linhas, "min": round(futuro[dia], 2), "dia": dia}
             junto = _saldos(abre, de, alem, _soma(delta, antecipa))
             pior = min((d for d in junto if d in futuro), key=junto.get)
@@ -396,7 +406,7 @@ def visao_mensal(dados: dict, hoje: date) -> dict:
     return {"outras_coisas": {k: v for k, v in atual.items() if k not in ("feitos", "a_sair")} if segue else None, "mes_passado": passado,
             "meses": list(meses.values()), "abre": abre, "livres": livres, "livre_padrao": padrao_livre, "reserva": reserva,
             "meta": meta and meta["nome"], "regras": [_rotulo_regra(*r) for r in regras] if meta else [],
-            "cenarios": cenarios, "tem_regras": any(d.get("tipo") in ("plano_gasto", "plano_meta") for d in dec), "avisos": avisos}
+            "cenarios": cenarios, "dia_a_dia": por_dia, "tem_regras": any(d.get("tipo") in ("plano_gasto", "plano_meta") for d in dec), "avisos": avisos}
 
 
 def _soma(*deltas: dict[str, float]) -> dict[str, float]:
