@@ -196,6 +196,21 @@ def test_gasto_planejado_do_mes_que_o_extrato_ainda_nao_mostra_continua_a_sair()
     assert sai(visao_mensal(_dados(antigo), HOJE)) == 0
 
 
+def test_compra_feita_que_o_extrato_ainda_nao_mostra_sai_uma_vez_so():
+    def v(dia, tx=()):
+        d = _dados(compras=[{"nome": "Mochila", "valor": 200, "forma": "debito", "status": "comprada", "comprada_em": dia}],
+                   tx=[("2026-12-04", "PADARIA", -25.0), *tx])
+        d["premissa"] = [p for p in d["premissa"] if p["chave"] != "plano_livre_inicio"] + [{"chave": "plano_livre_inicio", "valor": "2026-12"}]
+        r = visao_mensal(d, HOJE)
+        return sum(g["valor"] for g in _mes(r, "2026-12")["detalhe"]["gasto"] if g["nome"] == "Mochila"), r["outras_coisas"]["usado"]
+    sem = v("2026-11-01")   # antiga: já está no saldo
+    assert sem[0] == 0
+    for dia in ("2026-12-05", "2026-12-03"):
+        assert v(dia) == (-200, sem[1])   # ainda vai sair, e não abate o que já foi gasto em outras coisas
+    assert v("2026-12-04", [("2026-12-04", "PIX PARA CPF", -200.0)]) == (0, sem[1])   # já saiu, com o nome escondido
+    assert v("2026-12-04", [("2026-12-04", "OUTRA LOJA", -204.0)])[0] == -200   # valor só parecido não é a compra
+
+
 def test_entradas_extras_reembolso_apelidos_e_aviso_de_lancamento_faltando():
     d = _dados(("entrada_extra", "t0", {"nome": "13º salário"}), ("entrada_extra", "t1", {"nome": "Amigo", "reembolso": True}),
                ("apelidos", "nomes", {"salario empresa": "Salário"}),

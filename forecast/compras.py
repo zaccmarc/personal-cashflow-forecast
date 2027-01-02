@@ -63,6 +63,26 @@ def _gastos(dados: dict, hoje: date) -> list[dict]:
             and str(t["data"])[:10] <= hoje.isoformat()]
 
 
+def compras_a_sair(dados: dict, hoje: date) -> set[str]:
+    """Ids das compras já feitas, há até 3 dias, que o extrato ainda não mostra: o dinheiro ainda está no saldo e vai sair."""
+    compras = ler_compras(dados.get("compra", []))
+    usadas = {c["transacao_id"] for c in compras if c["transacao_id"]}
+    achadas, out = {b["id"] for b in baixas(dados, hoje)["baixas"]}, set()
+    for c in compras:
+        if c["status"] != "comprada" or c["transacao_id"] or not c["valor"] or not c["comprada_em"] or c["id"] in achadas:
+            continue
+        dia = date.fromisoformat(c["comprada_em"])
+        if dia < hoje - timedelta(days=3):
+            continue
+        t = next((t for t in dados["transacao"] if str(t["id_externo"]) not in usadas and abs((date.fromisoformat(str(t["data"])[:10]) - dia).days) <= 3
+                  and abs(-float(t["valor"]) - c["valor"] / c["parcelas"]) <= 1), None)   # o valor já é o pago: só tolera centavos arredondados
+        if t:
+            usadas.add(str(t["id_externo"]))
+        else:
+            out.add(c["id"])
+    return out
+
+
 def baixas(dados: dict, hoje: date) -> dict:
     """Liga cada compra da lista à transação do banco. Dá baixa sozinho só quando há uma única candidata forte:
     mesma caixinha com valor até 2% diferente, ou nome da compra na descrição com valor até 15% diferente.

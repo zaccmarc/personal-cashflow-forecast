@@ -8,7 +8,7 @@ import calendar, re, unicodedata
 from collections import defaultdict
 from datetime import date, timedelta
 from math import floor
-from .compras import ler_compras, primeiro_mes
+from .compras import compras_a_sair, ler_compras, primeiro_mes
 from .decisoes import apelidos, ids_ignorados, ler_decisoes, ler_premissas, naturezas
 from .normalizacao import chave_descricao
 from .acompanhamento import outras_coisas
@@ -175,10 +175,11 @@ def _planejado(dados: dict, hoje: date, fim: date, prem: dict, dec: list[dict], 
         if d > hoje:
             sai(d, "cartao", nome(n), v)
 
+    no_caminho = compras_a_sair(dados, hoje)
     for c in ler_compras(dados.get("compra", [])):
         dia = c["comprada_em"] if c["status"] == "comprada" else c["data"]
-        # comprada só conta até o extrato trazer a compra ou os dados passarem do dia dela; depois ela já está nas transações
-        if not dia or not c["valor"] or (c["status"] == "comprada" and (c["transacao_id"] or dia < hoje.isoformat())):
+        # comprada só conta enquanto o extrato não traz a compra (até 3 dias); depois ela já está nas transações
+        if not dia or not c["valor"] or (c["status"] == "comprada" and c["id"] not in no_caminho):
             continue
         d = max(date.fromisoformat(dia), hoje + UM)   # atrasada: conta a partir de amanhã
         for i in range(c["parcelas"]):

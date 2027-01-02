@@ -6,14 +6,14 @@ pelo valor previsto, porque o banco costuma esconder o nome (a feira vira "Pix p
 from __future__ import annotations
 from collections import defaultdict
 from datetime import date, timedelta
-from .compras import _N_DE_M, _conta_no_orcamento, _palavras, baixas, ler_compras
+from .compras import _N_DE_M, _conta_no_orcamento, _palavras, baixas, compras_a_sair, ler_compras
 from .decisoes import eventos_decididos, ids_ignorados, naturezas, recorrentes_manuais
 from .normalizacao import chave_descricao
 
 ORDEM = {"conta": 0, "evento": 1, "compra": 2, "plano": 3}
 
 
-def _esperados(dados: dict, dec: list[dict], detectados: list[dict], ini: date, ult: date, ocorrencias) -> list[dict]:
+def _esperados(dados: dict, dec: list[dict], detectados: list[dict], ini: date, ult: date, ocorrencias, no_caminho: set) -> list[dict]:
     """O que o plano espera no mês inteiro: contas, eventos, compras já feitas e `plano_gasto`."""
     out, k = [], ini.isoformat()[:7]
     por = lambda tipo, nome, texto, valor, dia, folga=7, **x: out.append(
@@ -28,7 +28,7 @@ def _esperados(dados: dict, dec: list[dict], detectados: list[dict], ini: date, 
         if e.valor < 0 and ini <= e.data <= ult:
             por("evento", e.descricao, chave_descricao(e.descricao), e.valor, e.data, abate=e.descricao not in metas and not e.descricao.startswith("quitação "))
     for c in ler_compras(dados.get("compra", [])):
-        if c["status"] == "comprada" and not c["transacao_id"] and c["comprada_em"][:7] == k and c["valor"]:
+        if c["status"] == "comprada" and not c["transacao_id"] and c["id"] not in no_caminho and c["comprada_em"][:7] == k and c["valor"]:
             por("compra", c["nome"], chave_descricao(c["nome"]), c["valor"] / c["parcelas"], date.fromisoformat(c["comprada_em"]))
     for d in dec:
         v = d["valor"]
@@ -68,7 +68,7 @@ def outras_coisas(dados: dict, dec: list[dict], detectados: list[dict], ini: dat
         elif nat.get(str(t.get("caixinha_id") or "")) not in ("quitacao", "poupanca") and not (p and int(p[1]) > 1):
             gastos.append({"dia": dia, "v": -v, "desc": desc, "chave": chave_descricao(desc)})
     abate, passou, feitos, falta, a_sair = 0.0, 0.0, set(), [], set()
-    for e in _esperados(dados, dec, detectados, ini, ult, ocorrencias):
+    for e in _esperados(dados, dec, detectados, ini, ult, ocorrencias, compras_a_sair(dados, hoje)):
         t = min((t for t in gastos if _reconhece(e, t)), key=lambda t: (abs((t["dia"] - e["data"]).days), abs(t["v"] - e["valor"])), default=None)
         if t:
             gastos.remove(t)
