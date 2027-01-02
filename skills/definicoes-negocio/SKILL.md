@@ -24,7 +24,7 @@ Na base de dados do usuário (planilha privada), nas abas `decisao` e `premissa`
 - Cada definição vira uma linha em `decisao` (tipo, alvo, `valor_json`, `ativa`, nota) ou em `premissa` (chave, valor, nota).
 - Marque sempre a origem na nota: **"Definido pelo usuário"** ou **"Sugestão, a confirmar"**. Uma sugestão só vira definição depois da confirmação dele.
 - **Nunca apague.** Para mudar, marque a linha antiga como `ativa = NAO` (e informe a vigência) e crie a nova. O histórico precisa permitir recalcular o passado.
-- Tipos de decisão: `significado_caixinha` (natureza: fixo, variável, poupança, quitação, ignorar; rótulo; vigência), `mapeamento_categoria`, `caixinha_transacao` (alvo = id da transação, `{"caixinha": nome}`; vale mais que o mapeamento por categoria), `recorrente_aprovada`, `recorrente_rejeitada`, `entrada_unica`, `destino`, `quitacao_plano`, `premissa`. Do plano mensal: `plano_gasto`, `plano_meta`, `entrada_extra`, `ignorar_recorrente`, `apelidos` (formatos em `docs/mes-a-mes.md`).
+- Tipos de decisão: `significado_caixinha` (natureza: fixo, variável, poupança, quitação, ignorar; rótulo; vigência), `mapeamento_categoria`, `caixinha_transacao` (alvo = id da transação, `{"caixinha": nome}`; vale mais que o mapeamento por categoria), `recorrente_aprovada`, `recorrente_rejeitada`, `entrada_unica`, `destino`, `quitacao_plano`, `premissa`. Do plano mensal: `plano_gasto`, `plano_meta`, `entrada_extra`, `ignorar_recorrente`, `apelidos` (formatos em `docs/mes-a-mes.md`). Do cartão de benefício: `vr_secao` e `vr_estrategia` (`docs/vr.md`).
 
 ## Como aplicar
 - Toda resposta mostra **quais definições foram usadas** e **quais eram padrão não confirmado**.
@@ -32,6 +32,6 @@ Na base de dados do usuário (planilha privada), nas abas `decisao` e `premissa`
 - Se uma definição estiver vencida (vigência) ou faltando, diga e pergunte antes de calcular o que depende dela.
 
 ## O que não fazer
-- Não inferir o significado de uma caixinha pelo nome do banco.
+- Não inferir o significado de uma caixinha pelo nome do banco, nem o uso de uma seção do VR pelo nome dela.
 - Não guardar dado financeiro real em arquivos do repositório, em exemplos ou em mensagens de commit.
 - Não alterar a fonte dos dados (AUVP) nem a base extraída; só `decisao` e `premissa` são editáveis por esta skill.

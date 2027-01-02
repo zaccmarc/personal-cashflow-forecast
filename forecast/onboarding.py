@@ -5,6 +5,7 @@ Só lê. Nada aqui grava na planilha nem muda o cálculo; tudo é sugestão, at�
 from __future__ import annotations
 from datetime import date
 import calendar, json, os
+from .vr import resumo as resumo_vr, usa_vr
 from .decisoes import PADRAO, ler_premissas, ler_decisoes, naturezas
 
 # Percentuais clássicos de cada método; são ponto de partida, a decisão é do usuário.
@@ -24,8 +25,8 @@ PERGUNTAS = {
     "reserva_minima_brl": "Qual saldo mínimo você quer manter na conta, mesmo no pior dia? (padrão 0)",
     "cartao_dia_fechamento": "Em que dia do mês a fatura do cartão fecha?",
     "cartao_dia_pagamento": "Em que dia a fatura é paga?",
-    "janela_regra_de_tres_dias": "Quantos dias de histórico usar para a média do gasto variável? (padrão 90)",
-    "janela_regressao_semanas": "Quantas semanas usar na tendência do gasto variável? (padrão 12)",
+    "janela_regra_de_tres_dias": "Quantos dias de histórico usar para a média curta do gasto variável? (padrão 90)",
+    "janela_media_longa_dias": "Quantos dias usar para a média longa do gasto variável? (padrão 180)",
 }
 
 
@@ -211,4 +212,29 @@ def _declaracoes(dados: dict, dec: list[dict], hoje: date) -> list[dict]:
                     "pergunta": "Você já tem compras em mente para os próximos meses? Basta o nome; preço, data e forma de pagamento "
                                 "podem vir depois.",
                     "ajuda": "python3 -m forecast.tools compra-nova --compra 'NOME:VALOR:CAIXINHA[:FORMA[:PARCELAS[:DATA]]]' devolve a linha, sem gravar"})
+    out += _vr(dados, dec, hoje)
+    return out
+
+
+def _vr(dados: dict, dec: list[dict], hoje: date) -> list[dict]:
+    """VR (cartão de benefício): extração manual, e toda regra é do usuário. Nada vem preenchido."""
+    usa = usa_vr(dados)
+    if usa is False:
+        return []
+    if usa is None:
+        return [{"id": "vr", "bloqueia": False, "grava_em": "premissa (vr_usa = nao, se não tiver) ou decisao (vr_secao, vr_estrategia)",
+                 "pergunta": "Você tem cartão de benefício (VR, VA, multibenefícios) e quer acompanhá-lo aqui? A extração é manual: "
+                             "você baixa o extrato no app do cartão e envia. O VR fica separado do dinheiro da conta. "
+                             "Se sim: quais são as seções do seu cartão, onde cada uma pode ser usada e para que você quer usá-la?",
+                 "ajuda": "docs/vr.md traz o passo a passo e os formatos"}]
+    r, out = resumo_vr(dados, hoje), []
+    if r["pendencias"]:
+        out.append({"id": "vr_secoes", "bloqueia": False, "grava_em": "decisao (vr_secao) e vr_transacao",
+                    "pergunta": "O que falta do seu VR, seção por seção:", "itens": r["pendencias"], "ajuda": "docs/vr.md"})
+    if not r["mes_da_recarga_dito"]:
+        out.append({"id": "vr_mes", "bloqueia": False, "grava_em": "premissa (vr_mes_recarga = seguinte ou mesmo)",
+                    "pergunta": "A recarga que entra num mês é para gastar no mês seguinte ou no mesmo mês? Sem resposta, uso o seguinte (recarga de 28/12 vale para janeiro)."})
+    if not r["estrategia"]:
+        out.append({"id": "vr_estrategia", "bloqueia": False, "grava_em": "decisao (vr_estrategia e, se houver compra a separar, vr_separado)",
+                    "pergunta": "Qual é a sua estratégia com o VR: o que ele deve cobrir no mês, para não sair da conta? Há uma compra grande todo mês, como a do mercado, para separar antes do limite da semana? Quanto, e de qual seção?"})
     return out

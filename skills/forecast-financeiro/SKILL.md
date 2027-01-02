@@ -14,7 +14,7 @@ O AUVP só é lido (lista branca de leitura). A planilha é a única fonte da ve
 - Conector do Google Sheets ligado. Se faltar, diga isso e pare: o agente não roda sem ele.
 
 ## Rotina "atualizar" (antes de responder se os dados tiverem mais de 1 dia)
-1. Leia cada aba (`transacao`, `conta`, `saldo_snapshot`, `caixinha`, `categoria`, `decisao`, `premissa`, `fatura`, `previsao`, `compra`, `raw_extracao`) com `get_values` e salve em `dados/<aba>.json`. Resposta grande vem salva em arquivo: use esse arquivo (aceita `{"values": [...]}`).
+1. Leia cada aba (`transacao`, `conta`, `saldo_snapshot`, `caixinha`, `categoria`, `decisao`, `premissa`, `fatura`, `previsao`, `compra`, `raw_extracao` e, se existir, `vr_transacao`) com `get_values` e salve em `dados/<aba>.json`. Resposta grande vem salva em arquivo: use esse arquivo (aceita `{"values": [...]}`).
 2. `python3 -m forecast.tools extrair --dados dados --meses 6` lê a fonte (AUVP por padrão; `--fonte pluggy --item <itemId>` para o Meu Pluggy), grava o bruto em `dados/bruto/` e escreve `dados/novas.json` só com as linhas que ainda não estão na planilha.
 3. Para cada aba com `novas > 0`, acrescente as linhas na planilha com `append_values`/`update_values` a partir de `proxima_linha`, em blocos de até ~110 linhas, **sem cabeçalho**. Confira o número de linhas da aba antes e aumente se for faltar. Datas já vêm com apóstrofo para virarem texto.
 4. Releia a aba e **confira**: contagem na planilha = antes + novas, sem duplicata. Se não bater, pare e diga.
@@ -33,11 +33,13 @@ Sempre `python3 -m forecast.tools <comando> --dados dados [--hoje AAAA-MM-DD]`, 
 | O que vem aí? | `proximos` |
 | Com quanto termino cada mês? Quanto dá para guardar? | `meses` |
 | E se eu pagar ou comprar X? | `cenario --pagar 1500 --dia 2026-12-09` ou `--evento DATA:VALOR:DESCRICAO` |
+| Como está meu VR? | `vr` (só leitura; não entra no caixa) |
 | Como estou indo contra o previsto? | `avaliar` |
+| A previsão de gasto é boa? Quanto ela erra? | `testar-previsao` (abaixo) |
 | Dashboard e calculadora | `python3 -m forecast.tools dashboard --dados dados --saida dashboard.html` e `... calculadora --saida calculadora.html`; procedimento completo na skill `gerar-artefatos-forecast`. Publique como artifact **privado**. Todo gráfico precisa de rótulos de valor (preferência do usuário), não só eixos |
 
 Com filtro de caixinha, categoria ou tag a resposta é o gasto estimado e o comprometido **daquele recorte**; o teto vale para o caixa inteiro.
-Simulação (`cenario`) nunca grava nada. O dashboard tem um simulador de compra próprio (valor, data e forma de pagamento): cabe quando o saldo não fica abaixo da reserva só com os compromissos; se o ritmo habitual estourar, "cabe, mas aperta". É uma regra sugerida, não decidida pelo usuário.
+Simulação (`cenario`) nunca grava nada. Para "cabe?" o usuário tem a lista da aba Compras (vários itens, mês a mês) e a calculadora do celular (uma compra: valor, data e forma de pagamento). Na calculadora, cabe quando o saldo não fica abaixo da reserva só com os compromissos; se o ritmo habitual estourar, "cabe, mas aperta". É uma regra sugerida, não decidida pelo usuário.
 
 ## Mês a mês (o usuário fala, você grava)
 Formatos e regras em `docs/mes-a-mes.md`; leia antes de gravar.
@@ -55,9 +57,19 @@ Formatos e regras em `docs/mes-a-mes.md`; leia antes de gravar.
 - Depois, republique o dashboard e responda com o efeito: em que mês ela sai do saldo, com quanto ele termina e o menor saldo (`meses`).
 - Baixa automática (regra sugerida, não decidida pelo usuário): uma única transação depois da criação do item, na mesma caixinha com valor até 2% diferente, ou com o nome na descrição e valor até 15% diferente. Todo o resto vira pergunta.
 
+## VR (cartão de benefício, extração manual)
+Guia em `docs/vr.md`; leia antes de importar.
+- "Mandei o extrato do VR": baixe o arquivo original, rode `vr-importar --extrato "SECAO=ARQUIVO.pdf"` (um por seção), grave as linhas em `vr_transacao`, releia e confira a contagem. Depois republique o dashboard.
+- Não há conexão automática: se o extrato estiver velho, peça um novo. Não acesse o app nem peça senha.
+- "Quanto tenho no VR?": comando `vr`; o último item de `meses` traz recarga, saídas e o que resta, no total e por seção (`secoes`); em `semanas`, `pode` é o limite da semana por seção e `secoes`, o que já saiu.
+- "Separa X para o mercado": linha `vr_separado` (alvo = seção de onde sai). Quando ele disser qual foi a compra, ponha o `id_externo` em `compras`; sem isso ela conta no limite da semana.
+- Não estime o que foi comprado: o extrato não diz. O acompanhamento é por seção.
+- Seções, usos, mês da recarga e estratégia são regras dele (`vr_secao`, `vr_estrategia`, premissa `vr_mes_recarga`). Falta alguma? Pergunte, não suponha.
+- VR não é caixa: nunca grave em `transacao` nem some ao "posso gastar".
+
 ## Como responder
 1. Comece pela resposta: o número que ele pediu, em reais, por dia, semana e mês, e o **dia crítico**.
-2. Dê as duas estimativas de gasto variável lado a lado (regra de três e regressão) e diga qual é qual. Não escolha uma por ele.
+2. Dê as duas estimativas de gasto variável lado a lado (média de 90 dias, `regra_de_tres`, e de 180 dias, `media_longa`) e diga qual é qual. Não escolha uma por ele.
 3. Mostre as **definições usadas** (natureza das caixinhas, reserva, janelas, fechamento do cartão) e os **avisos** que o comando devolver, principalmente histórico curto e eventos sem data.
 4. Separe o que é dado, o que é estimativa e o que é premissa dele.
 
@@ -69,11 +81,19 @@ Quando a resposta depender de algo que não está em `decisao` ou `premissa` (na
 - `recorrente_manual`: saída mensal que o histórico não mostra, `{"descricao": "Conta de água", "valor": -100, "dia": 15}`. Sai do saldo nesse dia. Opcionais: `"forma": "cartao"` (sai na fatura; `dia` é o da cobrança) e `"texto"` (como aparece no extrato, se for outro nome).
 - `caixinha_transacao`: alvo = `id_externo` da transação, `{"caixinha": "Nome"}`.
 - `plano_gasto`, `plano_meta`, `entrada_extra`, `ignorar_recorrente`, `apelidos`: `docs/mes-a-mes.md`.
+- `vr_secao`, `vr_estrategia`, `vr_separado`: regras do cartão de benefício, `docs/vr.md`.
 - `ignorar_transacao`: alvo = `id_externo` da transação.
 - `mapeamento_categoria`: alvo = id ou nome da categoria, `{"caixinha": "Nome"}`. Preenche a caixinha só das transações que não têm uma. Sem essa decisão nada muda. Vem do onboarding (`onboarding-forecast`).
 
 ## Previsão guardada
 Depois de atualizar, rode `registrar-previsao` e acrescente as linhas em `previsao`. Uma vez por semana rode `avaliar` e preencha a coluna `realizado` nas linhas indicadas; reporte erro médio e viés por método.
+
+## Testar a previsão de gasto
+`testar-previsao` volta à véspera de cada mês fechado, esconde o que veio depois, prevê o gasto variável e compara com o real. Não grava nada.
+- Mais histórico que a planilha: `extrair --dados historico --meses 24` numa pasta local vazia (fora do git) e depois `testar-previsao --dados dados --historico historico`.
+- **WAPE** = soma dos erros ÷ total gasto (menor é melhor). `mes_anterior` é o chute simples: método que perde para ele não se justifica. `regressao` não entra no forecast; aparece só aqui, para comparação.
+- Diga sempre quantos meses foram testados. Um mês atípico muda o resultado; veja `por_mes` antes de concluir.
+- Trocar ou tirar um método é decisão do usuário.
 
 ## Nunca
 - Chamar ferramentas de escrita do AUVP (`editar_transacao`, `criar_transacao_manual`, `marcar_transacao_com_tags`, `desmarcar_transacao_tags`, `chamar_endpoint` fora de GET). A chave pode ter permissão de escrita; a lista branca do código é a trava.

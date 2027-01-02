@@ -49,7 +49,8 @@ def alteradas(pasta: str, linhas: list[dict]) -> list[dict]:
 
 def extrair(pasta: str, meses: int, hoje: date, cliente=None, fonte: str = "auvp", itens: list[str] | None = None) -> dict:
     existente = carregar_dir(pasta)
-    de = date(hoje.year - (hoje.month <= meses), (hoje.month - meses - 1) % 12 + 1, 1)
+    ano, mes0 = divmod(hoje.year * 12 + hoje.month - 1 - meses, 12)   # vale também para mais de 12 meses
+    de = date(ano, mes0 + 1, 1)
     if fonte == "pluggy":
         from datetime import datetime, timezone
         from .fontes.pluggy import ClientePluggy, ler_pluggy, normalizar_pluggy

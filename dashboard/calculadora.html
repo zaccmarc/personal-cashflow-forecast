@@ -23,7 +23,7 @@ details[open]>.in{animation:fi .28s cubic-bezier(.2,.7,.3,1)}.vd{animation:pop .
 #r .box{animation:fi .3s cubic-bezier(.2,.7,.3,1) both}#r .box:nth-child(2){animation-delay:.05s}#r .box:nth-child(3){animation-delay:.1s}
 @media(prefers-reduced-motion:reduce){*,*:before{animation:none!important;transition:none!important}}
 </style></head><body>
-<div class="top"><div class="nm">Forecast<i>.</i>caixa</div><div class="seg fonte" id="fonte" hidden></div><div class="pill" id="up"></div></div><h1>Posso comprar?</h1><p class="sub">Nada aqui grava informação.</p>
+<div class="top"><div class="nm">Forecasting <i>de</i> caixa</div><div class="seg fonte" id="fonte" hidden></div><div class="pill" id="up"></div></div><h1>Posso comprar?</h1><p class="sub">Nada aqui grava informação.</p>
 <div class="box"><div class="fm"><div class="vl"><label for="v">Valor (R$)</label><input id="v" type="number" inputmode="decimal" min="0" step="0.01" value="600"></div>
 <div><label for="d">Data da compra</label><input id="d" type="date"></div><div id="nl" style="display:none"><label for="n">Parcelas</label><select id="n" style="height:46px;font-size:17px"></select></div></div>
 <span class="lb">Como vai pagar</span><div class="seg" id="sgf"><button type="button" data-f="debito" class="on">Débito ou Pix</button><button type="button" data-f="cartao">Cartão à vista</button><button type="button" data-f="parcelado">Parcelado</button></div>
@@ -55,17 +55,17 @@ sd.min=dias[0];sd.max=dias[dias.length-1];sd.value=dias[0];
 document.getElementById("up").innerHTML="Dados de <b>"+dt(D.hoje)+"</b>";
 function desenha(){const v=Number(sv.value)||0,d=sd.value,forma=sf.value,n=forma==="parcelado"?Number(sn.value):1;document.getElementById("nl").style.display=forma==="parcelado"?"":"none";
 if(!d||v<=0||d<dias[0]||d>dias[dias.length-1]){el.innerHTML=`<p class="sub">Informe um valor e uma data entre ${dt(dias[0])} e ${dt(dias[dias.length-1])}.</p>`;return}
-const o=saidas(d,forma,n),ks=["sem_variavel","regra_de_tres","regressao"].filter(k=>S0[k]),A={},B={};
+const o=saidas(d,forma,n),ks=["sem_variavel","regra_de_tres","media_longa"].filter(k=>S0[k]),A={},B={};
 for(const k of ks){A[k]=calc(k,[],0);B[k]=calc(k,o,v)}
-const ok=B.sem_variavel.min>=res-0.005,aperta=ok&&["regra_de_tres","regressao"].some(k=>B[k]&&B[k].abaixo);
+const ok=B.sem_variavel.min>=res-0.005,aperta=ok&&["regra_de_tres","media_longa"].some(k=>B[k]&&B[k].abaixo);
 const cls=!ok?"no":aperta?"ap":"ok",tx=!ok?"Não cabe":aperta?"Cabe, mas aperta":"Cabe";
 const t0=teto(A.sem_variavel.dep),t1=teto(B.sem_variavel.dep);let rec=[];
 if(!ok){rec.push(`Nessa data e forma, o máximo que cabe é <b>R$ ${f(vmax(d,forma,n)*n)}</b>.`);
 const di=dias.find(x=>x>=d&&cabe(x,forma,n,v));rec.push(di?`Primeira data em que cabe: <b>${dt(di)}</b>.`:`Não cabe em nenhuma data até ${dt(dias[dias.length-1])}.`);
 let nn=null;if(forma!=="parcelado")for(let i=2;i<=12;i++)if(cabe(d,"parcelado",i,v)){nn=i;break}if(nn)rec.push(`No cartão, cabe em <b>${nn}x</b> de R$ ${f(v/nn)}.`)}
 else{rec.push(aperta?"Cabe só com os compromissos (fatura, parcelas, fixos, entradas). Se você gastar no dia a dia como costuma, o saldo fica negativo:":"Cabe, mesmo gastando no dia a dia como costuma.");
-if(aperta)for(const k of ["regra_de_tres","regressao"])if(B[k]&&B[k].abaixo)rec.push(`${k==="regra_de_tres"?"Como nos últimos 90 dias":"Pela tendência das 12 semanas"}: <b>${trecho(B[k].abaixo,B[k].ultimo)}</b> (menor saldo R$ ${f(B[k].min)} em ${dt(B[k].dmin)}).`)}
-const eom=(()=>{const[y,m]=D.hoje.split("-").map(Number),u=new Date(Date.UTC(y,m,0)).toISOString().slice(0,10);return u>dias[dias.length-1]?dias[dias.length-1]:u})(),ie=dias.indexOf(eom),b=B.sem_variavel;
+if(aperta)for(const k of ["regra_de_tres","media_longa"])if(B[k]&&B[k].abaixo)rec.push(`${k==="regra_de_tres"?"Como nos últimos 90 dias":"Como nos últimos 180 dias"}: <b>${trecho(B[k].abaixo,B[k].ultimo)}</b> (menor saldo R$ ${f(B[k].min)} em ${dt(B[k].dmin)}).`)}
+const eom=(()=>{const[y,m]=D.hoje.split("-").map(Number),f=n=>new Date(Date.UTC(y,n,0)).toISOString().slice(0,10),u=f(m)>D.hoje?f(m):f(m+1);return u>dias[dias.length-1]?dias[dias.length-1]:u})(),ie=dias.indexOf(eom),b=B.sem_variavel;
 const cl=x=>x<res?"neg":"pos";const abre=el.querySelector&&el.querySelector("details")&&el.querySelector("details").open;
 el.innerHTML=`<div class="box"><span class="vd ${cls}">${tx}</span><details class="dd" style="margin-top:0"><summary>Por que esse resultado?</summary><div class="in"><ul>${rec.map(r=>`<li>${r}</li>`).join("")}</ul></div></details></div>
 <div class="box"><p class="hd">Quanto posso gastar por dia depois da compra</p><div class="g"><div class="c"><b>${f(t1)}</b><span>por dia</span></div><div class="c"><b>${f(7*t1)}</b><span>por semana</span></div><div class="c"><b>${f(30*t1)}</b><span>por mês</span></div></div><p class="sm">Antes da compra: ${f(t0)} por dia, ${f(7*t0)} por semana, ${f(30*t0)} por mês.</p></div>

@@ -17,9 +17,10 @@ from .pipeline import ABAS, de_matriz, ultimos_saldos
 from .pode_gastar import posso_gastar
 from .projecao import projetar_saldo
 from .recorrentes import detectar_recorrentes, proximas_ocorrencias
-from .variavel import serie_variavel, regra_de_tres, regressao, acumulado, e_parcela, PAGAMENTOS
+from .variavel import serie_variavel, regra_de_tres, media_longa, acumulado, e_parcela, PAGAMENTOS
 
-ABAS_LEITURA = ["transacao", "conta", "saldo_snapshot", "caixinha", "categoria", "decisao", "premissa", "fatura", "previsao", "compra", "raw_extracao"]
+ABAS_LEITURA = ["transacao", "conta", "saldo_snapshot", "caixinha", "categoria", "decisao", "premissa", "fatura", "previsao", "compra", "raw_extracao",
+                "vr_transacao"]
 
 
 def carregar_dir(pasta: str) -> dict[str, list[dict]]:
@@ -82,7 +83,7 @@ def calcular(dados: dict, hoje: date, filtro: Filtro | None = None, eventos_extr
     calc = filtro.aplicar(todas) if recorte else base
     avisos = []
     if (hoje - historico_ini).days < 150:
-        avisos.append(f"Histórico de {(hoje - historico_ini).days} dias na planilha: recorrentes e regressão ficam fracos. "
+        avisos.append(f"Histórico de {(hoje - historico_ini).days} dias na planilha: recorrentes e média longa ficam fracas. "
                       "O ideal é pelo menos 6 meses.")
     eventos_dec, av = eventos_decididos(dec, hoje, fim)
     avisos += av
@@ -119,11 +120,10 @@ def calcular(dados: dict, hoje: date, filtro: Filtro | None = None, eventos_extr
     sv = serie_variavel(calc_var, nat, bool(prem["sem_caixinha_e_variavel"]), chaves_rec, hoje, chave_descricao)
     horizonte = (fim - hoje).days
     r3 = regra_de_tres(sv, hoje, int(prem["janela_regra_de_tres_dias"]), historico_ini)
-    rg = regressao(sv, hoje, int(prem["janela_regressao_semanas"]), historico_ini, horizonte)
+    ml = media_longa(sv, hoje, int(prem["janela_media_longa_dias"]), int(prem["janela_regra_de_tres_dias"]), historico_ini)
     dias = [hoje + timedelta(days=i) for i in range(1, horizonte + 1)]
     var = {"regra_de_tres": {k: v for k, v in r3.items()},
-           "regressao": ({k: v for k, v in rg.items() if k != "por_dia"} if rg else
-                         {"indisponivel": "menos de 4 semanas completas de histórico"})}
+           "media_longa": dict(ml) if ml else {"indisponivel": "o histórico ainda não passa da janela da média curta"}}
     for nome in var:
         e = var[nome].get("estimado_dia")
         if e is not None:
@@ -136,7 +136,7 @@ def calcular(dados: dict, hoje: date, filtro: Filtro | None = None, eventos_extr
                                             for c in dados["caixinha"]},
                  "reserva_minima": prem["reserva_minima_brl"], "horizonte_dias": horizonte,
                  "janelas": {"regra_de_tres_dias": prem["janela_regra_de_tres_dias"],
-                             "regressao_semanas": prem["janela_regressao_semanas"]},
+                             "media_longa_dias": prem["janela_media_longa_dias"]},
                  "cartao": {"fechamento": prem["cartao_dia_fechamento"], "pagamento": prem["cartao_dia_pagamento"]},
                  "sem_caixinha_conta_como_variavel": prem["sem_caixinha_e_variavel"]}}
 
@@ -182,7 +182,7 @@ def calcular(dados: dict, hoje: date, filtro: Filtro | None = None, eventos_extr
     saida["saldo_final"] = proj.saldo_por_dia[fim]
     series = {"sem_variavel": proj.saldo_por_dia}
     sobra = {}
-    for nome, pd in (("regra_de_tres", {x: r3["estimado_dia"] for x in dias}), ("regressao", rg["por_dia"] if rg else None)):
+    for nome, pd in (("regra_de_tres", {x: r3["estimado_dia"] for x in dias}), ("media_longa", {x: ml["estimado_dia"] for x in dias} if ml else None)):
         if pd is None:
             continue
         acc = acumulado(pd)
@@ -194,11 +194,10 @@ def calcular(dados: dict, hoje: date, filtro: Filtro | None = None, eventos_extr
     # comportamento: o que acontece com o saldo em cada ritmo de gasto variável
     teto_dia = saida["teto_sem_gasto_variavel"]["por_dia"]
     series["teto"] = {x: round(proj.saldo_por_dia[x] - teto_dia * (i + 1), 2) for i, x in enumerate(dias)}
-    n = len(dias)
     medias = {"teto": teto_dia, "regra_de_tres": r3["estimado_dia"],
-              "regressao": (sum(rg["por_dia"][x] for x in dias) / n) if rg else None}
+              "media_longa": ml["estimado_dia"] if ml else None}
     comportamento = []
-    for nome in ("teto", "regra_de_tres", "regressao"):
+    for nome in ("teto", "regra_de_tres", "media_longa"):
         if medias[nome] is None:
             continue
         sr = series[nome]
@@ -217,8 +216,8 @@ def calcular(dados: dict, hoje: date, filtro: Filtro | None = None, eventos_extr
     if serie:
         saida["serie"] = {k: {x.isoformat(): v for x, v in s.items()} for k, s in series.items()}
         vd = {"teto": {x: teto_dia for x in dias}, "regra_de_tres": {x: r3["estimado_dia"] for x in dias}}
-        if rg:
-            vd["regressao"] = rg["por_dia"]
+        if ml:
+            vd["media_longa"] = {x: ml["estimado_dia"] for x in dias}
         saida["calendario"] = _cal.montar(hoje, fim, todos, series, vd, cartao, int(prem["cartao_dia_fechamento"]))
     for s in sobra.values():
         s["dia_critico"] = s["dia_critico"].isoformat() if s["dia_critico"] else None

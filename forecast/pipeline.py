@@ -28,6 +28,8 @@ ABAS_USUARIO = {
                  "posso_gastar_dia", "premissas_json", "realizado"],
     "compra": ["id", "criada_em", "nome", "valor", "caixinha", "forma", "parcelas", "data", "status", "comprada_em",
                "transacao_id", "descartadas", "nota"],
+    # VR (cartão de benefício), extração manual: fica fora do caixa e nunca se mistura com `transacao`
+    "vr_transacao": ["id_externo", "secao", "data", "descricao", "valor", "tipo", "visto_primeira_vez"],
 }
 
 # Aba calculada: regravada inteira a cada atualização, ninguém digita nela.
@@ -118,11 +120,13 @@ def de_matriz(aba: str, matriz: list[list]) -> list[dict]:
     """Matriz da planilha -> linhas. O apóstrofo à frente do texto é só o marcador de "texto" do Sheets, não faz parte do valor."""
     cab = matriz[0]
     limpa = lambda v: v[1:] if isinstance(v, str) and v.startswith("'") else v
-    return [dict(zip(cab, [limpa(v) for v in r] + [""] * (len(cab) - len(r)))) for r in matriz[1:]]
+    # o conector pode devolver id, nome de loja ou alvo de decisão como número (123.0): sem isto, a mesma transação pareceria nova na extração seguinte
+    ident = lambda k, v: str(int(v)) if isinstance(v, (int, float)) and not isinstance(v, bool) and v == int(v) and str(k).endswith(("id_externo", "_id", "descricao", "alvo")) else v
+    return [{k: ident(k, v) for k, v in zip(cab, [limpa(v) for v in r] + [""] * (len(cab) - len(r)))} for r in matriz[1:]]
 
 
 _DATAS = {"data", "mes_referencia", "visto_primeira_vez", "visto_ultima_vez", "vencimento", "pago_em", "fechamento",
-          "extraido_em", "data_alvo", "gerada_em", "criada_em", "comprada_em", "mes", "atualizado_em"}
+          "extraido_em", "data_alvo", "gerada_em", "criada_em", "comprada_em", "mes", "atualizado_em", "informado_em"}
 
 
 def para_celulas(aba: str, linhas: list[dict]) -> list[list]:

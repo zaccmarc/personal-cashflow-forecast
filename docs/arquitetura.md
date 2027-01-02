@@ -63,8 +63,8 @@ Uma planilha privada do usuário, com uma aba por tabela (`premissa`, `decisao`,
 **Pergunta que a versão responde:** dados os gastos, o saldo e o futuro comprometido, quanto eu posso gastar **por dia, por semana e por mês**, olhando sempre os próximos 2 meses.
 
 **Simples de propósito.** Finança pessoal não é complexa nem estável, então sem modelo pesado. Duas formas de estimar o gasto variável, as duas disponíveis e comparáveis:
-- **Regra de três:** média diária do gasto variável nos últimos N dias, vezes os dias do período.
-- **Regressão linear:** tendência do gasto variável semanal nos últimos N semanas, projetada para frente.
+- **Média curta (`regra_de_tres`):** média diária do gasto variável nos últimos 90 dias, vezes os dias do período.
+- **Média longa (`media_longa`):** a mesma conta nos últimos 180 dias. Substituiu a regressão linear, que no teste retroativo errou mais do que repetir o mês anterior; a regressão continua só em `testar-previsao`.
 
 **Rolante e diário:** a cada extração o horizonte é recalculado: de hoje até hoje + 2 meses, dia a dia, e agrupado por semana e por mês. Cada previsão feita é guardada (aba `previsao`) para depois comparar com o realizado.
 
@@ -72,7 +72,7 @@ Uma planilha privada do usuário, com uma aba por tabela (`premissa`, `decisao`,
 1. Saldo de hoje das contas correntes.
 2. Entradas esperadas (recorrentes aprovadas).
 3. Comprometido: recorrentes de saída, parcelas já lançadas, faturas do cartão (a aberta e as seguintes). Assinatura ou cobrança fixa que vem no cartão entra na fatura do ciclo em que cai, nunca como saída direta do saldo.
-4. Gasto variável estimado (regra de três ou regressão), só o que não é recorrente nem parcela.
+4. Gasto variável estimado (média de 90 ou de 180 dias), só o que não é recorrente nem parcela.
 
 **Definição de "posso gastar" (sugestão, a confirmar):** o maior gasto diário constante *d* tal que o saldo projetado, depois de descontar *d* por dia, **nunca fique abaixo da reserva** em nenhum dia dos próximos 2 meses.
 `d = mínimo, sobre os dias t do horizonte, de (saldo comprometido em t − reserva) / t`
@@ -80,7 +80,7 @@ Semana = 7·d; mês = 30·d. O dia que define *d* é o "dia crítico", e a respo
 
 **Fora desta versão:** faixas de incerteza (P10 a P90), modelos de série temporal, orçamento por meta, "e se" com várias compras. O "e se eu comprar X" simples continua, porque é uma chamada com um valor a mais.
 
-**Premissas do usuário:** reserva mínima em reais; janela do gasto variável (sugestão: 90 dias para a regra de três, 12 semanas para a regressão); compra no cartão conta no dia da compra para o "posso gastar" (conservador), embora saia do caixa na fatura.
+**Premissas do usuário:** reserva mínima em reais; janela do gasto variável (sugestão: 90 dias para a média curta, 180 para a longa); compra no cartão conta no dia da compra para o "posso gastar" (conservador), embora saia do caixa na fatura.
 
 ## Estrutura do repositório (público, sem dados)
 ```
@@ -100,21 +100,23 @@ Nenhum dado real fica no repositório: `FORECAST_PLANILHA_ID` aponta para a plan
 | B. Motor sobre o banco | motor atual lendo do SQLite, premissas e decisões aplicadas | saldo de dezembro igual ao do dashboard de 05/12 |
 | C. Tools | `tools.py` em JSON (CLI) para o Claude chamar | as 4 perguntas respondidas por chamada de ferramenta |
 | D. Dashboard | gerado a partir do banco, atualizável | refaz as 4 visões de hoje sem edição manual |
-| E. Variável e rolante | gasto variável (regra de três e regressão linear), horizonte de 2 meses diário/semanal/mensal, `previsao` guardada, comparação com o realizado | "posso gastar" por dia, semana e mês; erro médio e viés medidos sobre previsões guardadas |
+| E. Variável e rolante | gasto variável (médias de 90 e 180 dias), horizonte de 2 meses diário/semanal/mensal, `previsao` guardada, comparação com o realizado | "posso gastar" por dia, semana e mês; erro médio e viés medidos sobre previsões guardadas |
 
 ## Estado da v1
 | Fase | Estado | Onde |
 |---|---|---|
 | A. Armazenamento e extração | pronta: extração incremental sem duplicar, bruto com hash, normalização, planilha como fonte (gravada e lida pelo Claude via conector) | `extrair.py`, `extracao_cli.py`, `pipeline.py`, `armazenamento.py` |
 | B. Motor e camada 5 | pronta: premissas e decisões aplicadas na leitura | `servico.py`, `decisoes.py` |
-| C. Tools | prontas: `posso-gastar`, `saldo`, `proximos`, `cenario`, `registrar-previsao`, `avaliar`, `extrair`, todas com filtro | `tools.py` |
+| C. Tools | prontas: `posso-gastar`, `saldo`, `proximos`, `cenario`, `registrar-previsao`, `avaliar`, `testar-previsao`, `extrair`, todas com filtro | `tools.py` |
 | D. Dashboard | pronto, gerado por código | `dashboard.py`, `dashboard/template.html` |
-| E. Variável e rolante | pronta: regra de três e regressão lado a lado, previsão guardada, erro médio e viés | `variavel.py`, `previsao.py` |
+| E. Variável e rolante | pronta: médias de 90 e 180 dias lado a lado, teste retroativo (WAPE), previsão guardada, erro médio e viés | `variavel.py`, `previsao.py`, `backtest.py` |
 | Agente | skill com a rotina de atualizar, responder e registrar definições | `skills/forecast-financeiro/` |
 
 Fora da v1: `PlanilhaSheets` pela API do Google (para rodar sem o Claude), faixas de incerteza, "e se" com várias compras de uma vez.
 
 **Visão mês a mês** (`forecast/meses.py`): meses reais e planejados a partir das transações, da aba `compra` e das regras em `decisao`. O cálculo é todo em Python, inclusive as combinações dos botões; o dashboard e o comando `meses` só mostram. `forecast/acompanhamento.py` separa, no mês em andamento, o que foi planejado do que foi para outras coisas, e o plano desconta isso do limite. Ver `mes-a-mes.md`.
+
+**VR** (`forecast/vr.py`): cartão de benefício, com extração manual (extrato em PDF baixado pelo usuário). Fica na aba `vr_transacao` e só é lido pela aba VR do dashboard e pelo comando `vr`; o motor de caixa não o enxerga. As regras de cada seção são decisões do usuário (`vr_secao`, `vr_estrategia`, premissa `vr_mes_recarga`). Ver `vr.md`.
 
 ## Riscos
 - Planilha não protege contra duplicata nem edição manual errada. Mitigação: chave única no SQLite antes de gravar; abas de dado extraído só recebem linhas novas; só as abas de decisões e premissas são para edição manual.

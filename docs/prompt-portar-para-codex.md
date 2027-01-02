@@ -8,7 +8,7 @@ Base da pesquisa (documentação oficial do Codex, consultada em 06/12/2026): sk
 Você vai portar o projeto deste repositório (forecast de caixa pessoal, hoje operado pelo Claude Code) para rodar no Codex dentro do meu ambiente. Trabalhe em uma branch nova, em passos pequenos, e pare para me perguntar sempre que faltar uma informação do ambiente de destino.
 
 ## 1. Entenda antes de mexer
-Leia, nesta ordem: README.md, CLAUDE.md, docs/arquitetura.md, skills/orquestrador-forecast/SKILL.md, skills/forecast-financeiro/SKILL.md, skills/gerar-artefatos-forecast/SKILL.md, skills/definicoes-negocio/SKILL.md. Rode `python3 -m pytest -q tests` e confirme que passa antes de qualquer mudança. Resuma para mim em até 15 linhas como o sistema funciona e o que depende do Claude. Só então siga.
+Leia, nesta ordem: README.md, CLAUDE.md, docs/arquitetura.md, docs/vr.md, skills/orquestrador-forecast/SKILL.md, skills/forecast-financeiro/SKILL.md, skills/gerar-artefatos-forecast/SKILL.md, skills/definicoes-negocio/SKILL.md. Rode `python3 -m pytest -q tests` e confirme que passa antes de qualquer mudança. Resuma para mim em até 15 linhas como o sistema funciona e o que depende do Claude. Só então siga.
 
 ## 2. O que é portátil e o que não é
 Portátil, não reescreva: o pacote Python `forecast/` (motor, tools, dashboard, calculadora), `tests/` e `dashboard/*.html`. As tools rodam por `python3 -m forecast.tools <comando>`.
@@ -30,6 +30,7 @@ Específico do Claude e a converter:
 
 ## 4. Regras que não mudam
 - Nenhum dado financeiro real, id de planilha, chave ou link privado vai para o repositório, para logs ou para a conversa. Testes só com dados fictícios (`tests/fixtures.py`).
+- VR: extração só manual, fora do saldo da conta, e as regras de cada seção são minhas (`docs/vr.md`). Não automatize o acesso ao app do cartão.
 - AUVP só leitura. Nunca chame ferramenta de escrita.
 - Não decida premissa de negócio por mim (natureza das caixinhas, reserva, datas de pagamento, regra do "cabe", horário e aviso da rotina). Pergunte com uma sugestão e registre como sugestão.
 - Não apague nem renomeie `forecast/`, `tests/` ou `dashboard/`; mudanças neles só se um teste exigir, e então explique.

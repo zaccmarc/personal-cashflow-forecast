@@ -5,7 +5,7 @@ description: Configura o forecast para um usuário novo (ou refaz a configuraç�
 
 # Onboarding do agente
 
-Objetivo: levar o usuário de "ferramenta instalada" a "forecast com as regras dele", sem decidir nada por ele. O resultado é o **contexto do usuário**: premissas, significado das caixinhas e mapeamento de categorias, gravados na planilha privada (abas `premissa` e `decisao`). Funciona para qualquer fonte de dados e para qualquer agente (Claude ou Codex). Nada disto vai para o repositório.
+Objetivo: levar o usuário de "ferramenta instalada" a "forecast com as regras dele", sem decidir nada por ele. O resultado é o **contexto do usuário**: premissas, significado das caixinhas e mapeamento de categorias, gravados na planilha privada (abas `premissa` e `decisao`), mais as regras do VR, se ele tiver. Funciona para qualquer fonte de dados e para qualquer agente (Claude ou Codex). Nada disto vai para o repositório.
 
 ## Quando rodar
 - Primeira vez (planilha criada, conectores ligados, dados extraídos). O orquestrador chama esta skill no fim do modo **preparar**.
@@ -34,10 +34,17 @@ Pré-requisito: já existir saldo e pelo menos algumas transações em `dados/` 
 | `gastos_planejados` | o que você gasta por escolha toda semana ou todo mês (feira, passeio, mesada, almoço de família)? valor e quando. E até quanto quer deixar por mês para outras coisas, fora do plano? | `decisao` tipo `plano_gasto`, uma linha por gasto; o limite vai em `premissa` (`plano_livre_mensal_brl` e `plano_livre_inicio`, o mês em que começa a valer). Formatos em `docs/mes-a-mes.md` |
 | `meta_mensal` | quer guardar algo por mês? para quê, a partir de quando e quanto: um valor fixo, o que sobrar ou o máximo sem faltar | `decisao` tipo `plano_meta` (uma só com `regra`) |
 | `compras` | já tem compras em mente? Basta o nome. Explique que, daqui em diante, é só falar "quero comprar X" | aba `compra` (comando `compra-nova`; skill `forecast-financeiro`, "Lista de compras") |
+| `vr` | tem cartão de benefício (VR, VA) e quer acompanhá-lo? Avise que a extração é só manual. Se não tiver, grave `vr_usa` = `nao` | `premissa` ou `decisao` |
+| `vr_secoes` | seção por seção: onde pode ser usada, para que ele quer usar, o extrato que falta | `decisao` tipo `vr_secao`; aba `vr_transacao` |
+| `vr_mes` | a recarga que entra num mês é para gastar no seguinte ou no mesmo? | `premissa` `vr_mes_recarga` = `seguinte` ou `mesmo` |
+| `vr_estrategia` | o que o VR deve cobrir no mês; se há uma compra grande para separar, quanto e de qual seção | `decisao` tipo `vr_estrategia` e `vr_separado` |
 
-Se o usuário disser que não tem nada em uma delas, siga em frente: a pendência continua na lista, mas não bloqueia. As sete últimas são perguntas ao usuário porque nenhuma fonte entrega o dado pronto (o Open Finance, por exemplo, pode não trazer parcelas futuras nem o 13º). O 13º, em particular, depende de data de efetivação, salário bruto e do que já foi pago; peça o que ele souber e deixe claro o que é estimativa.
+Se o usuário disser que não tem nada em uma delas, siga em frente: a pendência continua na lista, mas não bloqueia. As que vão de `entradas_extras` a `compras` são perguntas ao usuário porque nenhuma fonte entrega o dado pronto (o Open Finance, por exemplo, pode não trazer parcelas futuras nem o 13º). O 13º, em particular, depende de data de efetivação, salário bruto e do que já foi pago; peça o que ele souber e deixe claro o que é estimativa.
 
 Depois do que a ferramenta lista, pergunte sobre o que ela não vê: pagamentos planejados com data (`quitacao_plano`), saídas mensais irregulares que o detector não pega (`recorrente_manual`) e entradas esperadas (`evento_futuro`). Os formatos estão em `forecast-financeiro`.
+
+## VR (cartão de benefício)
+Leia `docs/vr.md`. Diga logo no começo: **aqui a extração é manual**, o usuário baixa o extrato de cada seção no app e envia; o agente não acessa o app nem pede senha. Depois pergunte, uma coisa por vez, quais são as seções, onde cada uma pode ser usada, para que ele quer usá-la, a que mês a recarga pertence e a estratégia geral. Não preencha nada pelo nome da seção nem copie regras de outra pessoa: o que ele não souber fica "A definir". O VR nunca entra no saldo da conta.
 
 ## Conectar outra fonte de dados (Meu Pluggy)
 Quando o usuário quiser usar o Open Finance em vez do AUVP (ou ao lado dele), rode `python3 -m forecast.tools onboarding --dados dados --fonte pluggy`: devolve as etapas (conta pessoal e bancos, conta de desenvolvedor com 2FA, credenciais, variáveis de ambiente, sessão nova, teste, revogação) e diz se `PLUGGY_CLIENT_ID` e `PLUGGY_CLIENT_SECRET` já estão definidas, sem mostrar o valor.
