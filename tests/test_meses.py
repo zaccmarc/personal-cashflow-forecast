@@ -186,6 +186,16 @@ def test_vencido_que_o_extrato_ainda_nao_mostra_continua_a_pagar():
     assert not [e for e in antigo["eventos"] if e["descricao"] == "Curso"]   # mais de 3 dias: já deve estar no saldo
 
 
+def test_gasto_planejado_do_mes_que_o_extrato_ainda_nao_mostra_continua_a_sair():
+    passe = ("plano_gasto", "Passe de onibus", {"valor": 90, "dia": 5})
+    sai = lambda v: sum(g["valor"] for g in _mes(v, "2026-12")["detalhe"]["gasto"] if g["nome"] == "Passe de onibus")
+    assert sai(visao_mensal(_dados(passe), HOJE)) == -90   # vence hoje e não apareceu: sai amanhã
+    pago = visao_mensal(_dados(passe, tx=[("2026-12-05", "PIX PARA CPF", -90.0)]), HOJE)
+    assert sai(pago) == 0   # o banco escondeu o nome, mas o valor parecido já saiu
+    antigo = ("plano_gasto", "Passe de onibus", {"valor": 90, "dia": 1})
+    assert sai(visao_mensal(_dados(antigo), HOJE)) == 0
+
+
 def test_entradas_extras_reembolso_apelidos_e_aviso_de_lancamento_faltando():
     d = _dados(("entrada_extra", "t0", {"nome": "13º salário"}), ("entrada_extra", "t1", {"nome": "Amigo", "reembolso": True}),
                ("apelidos", "nomes", {"salario empresa": "Salário"}),

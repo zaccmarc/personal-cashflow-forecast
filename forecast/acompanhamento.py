@@ -5,7 +5,7 @@ pelo valor previsto, porque o banco costuma esconder o nome (a feira vira "Pix p
 """
 from __future__ import annotations
 from collections import defaultdict
-from datetime import date
+from datetime import date, timedelta
 from .compras import _N_DE_M, _conta_no_orcamento, _palavras, baixas, ler_compras
 from .decisoes import eventos_decididos, ids_ignorados, naturezas, recorrentes_manuais
 from .normalizacao import chave_descricao
@@ -36,7 +36,7 @@ def _esperados(dados: dict, dec: list[dict], detectados: list[dict], ini: date, 
             continue
         try:
             for dia in ocorrencias(v, ini, ult):
-                por("plano", str(d["alvo"]), chave_descricao(str(v.get("texto") or d["alvo"])), v["valor"], dia, 3 if v.get("dia_semana") else 7)
+                por("plano", str(d["alvo"]), chave_descricao(str(v.get("texto") or d["alvo"])), v["valor"], dia, 3 if v.get("dia_semana") else 7, mensal=not v.get("dia_semana"))
         except (KeyError, ValueError):
             continue   # a visão mensal já avisa
     return sorted(out, key=lambda e: (ORDEM[e["tipo"]], e["data"]))
@@ -51,7 +51,8 @@ def _reconhece(e: dict, t: dict) -> bool:
 
 
 def outras_coisas(dados: dict, dec: list[dict], detectados: list[dict], ini: date, ult: date, hoje: date, ocorrencias, nome) -> dict:
-    """{usado, itens, nao_reconhecidos, feitos}. `feitos` = (nome, data) dos `plano_gasto` do mês que o extrato já trouxe."""
+    """{usado, itens, nao_reconhecidos, feitos, a_sair}. `feitos` = (nome, data) dos `plano_gasto` do mês que o extrato já trouxe;
+    `a_sair` = os de uma vez por mês que venceram há até 3 dias sem nenhum gasto parecido no extrato: ainda vão sair."""
     nat, _ = naturezas(dados["caixinha"], dec)
     fora = ids_ignorados(dec) | {c["transacao_id"] for c in ler_compras(dados.get("compra", [])) if c["transacao_id"]}
     fora |= {b["transacao"]["transacao_id"] for b in baixas(dados, hoje)["baixas"]}
@@ -66,7 +67,7 @@ def outras_coisas(dados: dict, dec: list[dict], detectados: list[dict], ini: dat
             volta += v if i in reembolso or "estorno" in desc.lower() else 0
         elif nat.get(str(t.get("caixinha_id") or "")) not in ("quitacao", "poupanca") and not (p and int(p[1]) > 1):
             gastos.append({"dia": dia, "v": -v, "desc": desc, "chave": chave_descricao(desc)})
-    abate, passou, feitos, falta = 0.0, 0.0, set(), []
+    abate, passou, feitos, falta, a_sair = 0.0, 0.0, set(), [], set()
     for e in _esperados(dados, dec, detectados, ini, ult, ocorrencias):
         t = min((t for t in gastos if _reconhece(e, t)), key=lambda t: (abs((t["dia"] - e["data"]).days), abs(t["v"] - e["valor"])), default=None)
         if t:
@@ -74,6 +75,9 @@ def outras_coisas(dados: dict, dec: list[dict], detectados: list[dict], ini: dat
             if e["tipo"] == "plano":
                 feitos.add((e["nome"], e["data"].isoformat()))
                 passou += max(0.0, t["v"] - e["valor"])   # o que passou do planejado também é "outras coisas"
+        elif e.get("mensal") and hoje <= ult and timedelta(0) <= hoje - e["data"] <= timedelta(days=3) and not any(
+                0.5 * e["valor"] <= t["v"] <= 1.5 * e["valor"] and t["dia"] >= e["data"] for t in gastos):
+            a_sair.add((e["nome"], e["data"].isoformat()))
         elif e["abate"] and e["data"] <= hoje:
             abate += e["valor"]
             falta.append({"nome": e["nome"], "data": e["data"].isoformat(), "valor": round(e["valor"], 2)})
@@ -82,4 +86,4 @@ def outras_coisas(dados: dict, dec: list[dict], detectados: list[dict], ini: dat
         por[nome(t["desc"])] += t["v"]
     return {"usado": round(max(0.0, sum(por.values()) + passou - volta - abate), 2),
             "itens": [[n, round(v, 2)] for n, v in sorted(por.items(), key=lambda x: -x[1])],
-            "acima_do_planejado": round(passou, 2), "estornos": round(volta, 2), "nao_reconhecidos": falta, "feitos": feitos}
+            "acima_do_planejado": round(passou, 2), "estornos": round(volta, 2), "nao_reconhecidos": falta, "feitos": feitos, "a_sair": a_sair}

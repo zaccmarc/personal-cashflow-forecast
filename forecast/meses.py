@@ -133,9 +133,9 @@ def _parcelas_a_vir(cartao: list[dict], dec: list[dict]) -> list[tuple[date, str
 
 
 def _planejado(dados: dict, hoje: date, fim: date, prem: dict, dec: list[dict], nome, avisos: list[str],
-               feitos: set = frozenset()) -> list[dict]:
+               feitos: set = frozenset(), a_sair: set = frozenset()) -> list[dict]:
     """Tudo que o plano espera depois de hoje, até `fim`, menos a meta por regra (que depende do resultado do mês). `feitos`: gastos planejados
-    deste mês que o extrato já trouxe, mesmo antes do dia."""
+    deste mês que o extrato já trouxe, mesmo antes do dia. `a_sair`: os que venceram há pouco e o extrato não mostra; saem amanhã."""
     longo = {**dados, "premissa": [*dados["premissa"], {"chave": "horizonte_dias", "valor": str((fim - hoje).days)}]}
     r = calcular(longo, hoje)
     fech, pag = int(prem["cartao_dia_fechamento"]), int(prem["cartao_dia_pagamento"])
@@ -192,9 +192,8 @@ def _planejado(dados: dict, hoje: date, fim: date, prem: dict, dec: list[dict], 
         if d.get("tipo") != "plano_gasto" and not (d.get("tipo") == "plano_meta" and not v.get("regra")):
             continue
         try:
-            for dia in ocorrencias(v, hoje + UM, fim):
-                if (str(d["alvo"]), dia.isoformat()) in feitos:
-                    continue
+            atrasados = [hoje + UM for x in ocorrencias(v, hoje - 3 * UM, hoje) if d["tipo"] == "plano_gasto" and (str(d["alvo"]), x.isoformat()) in a_sair]
+            for dia in atrasados + [x for x in ocorrencias(v, hoje + UM, fim) if (str(d["alvo"]), x.isoformat()) not in feitos]:
                 if d["tipo"] == "plano_meta":
                     por(dia, "meta", str(d["alvo"]), -abs(float(v["valor"])))
                 elif v.get("teto"):
@@ -291,7 +290,7 @@ def visao_mensal(dados: dict, hoje: date) -> dict:
     atual, tetos0 = usou(k0), _tetos_do_mes(dec, k0)
     segue = bool(tetos0) or not inicio or k0 >= inicio
     usado, ultimo_dia = atual["usado"] if segue else 0.0, _fim_mes(hoje.year, hoje.month) == hoje
-    plano = _planejado(dados, hoje, alem, prem, dec, nome, avisos, atual["feitos"])
+    plano = _planejado(dados, hoje, alem, prem, dec, nome, avisos, atual["feitos"], atual["a_sair"])
     plano = [i for i in plano if not (i.get("teto") and i["data"][:7] == k0)]
     antes = 0.0
     for d, resta in _resta(tetos0, usado, hoje):   # do teto deste mês só vale o que ainda não foi gasto
@@ -348,7 +347,7 @@ def visao_mensal(dados: dict, hoje: date) -> dict:
     ja = {**dados, "compra": [{**c, "data": (hoje + UM).isoformat()} if c.get("data") and str(c.get("status") or "").lower() != "comprada" else c
                               for c in dados.get("compra", [])]}   # e se tudo fosse comprado já?
     antecipa = defaultdict(float)
-    for sinal, itens in ((-1, plano), (1, _planejado(ja, hoje, alem, prem, dec, nome, [], atual["feitos"]))):
+    for sinal, itens in ((-1, plano), (1, _planejado(ja, hoje, alem, prem, dec, nome, [], atual["feitos"], atual["a_sair"]))):
         for i in itens:
             if i.get("teto"):
                 continue   # igual nos dois
@@ -394,7 +393,7 @@ def visao_mensal(dados: dict, hoje: date) -> dict:
     tp, passado = _tetos_do_mes(dec, p), None
     if p in meses and (tp or padrao_livre and inicio and p >= inicio):
         passado = _mes_atual(p, tp[-1][1] if tp else padrao_livre, usou(p)["usado"], [])
-    return {"outras_coisas": {k: v for k, v in atual.items() if k != "feitos"} if segue else None, "mes_passado": passado,
+    return {"outras_coisas": {k: v for k, v in atual.items() if k not in ("feitos", "a_sair")} if segue else None, "mes_passado": passado,
             "meses": list(meses.values()), "abre": abre, "livres": livres, "livre_padrao": padrao_livre, "reserva": reserva,
             "meta": meta and meta["nome"], "regras": [_rotulo_regra(*r) for r in regras] if meta else [],
             "cenarios": cenarios, "tem_regras": any(d.get("tipo") in ("plano_gasto", "plano_meta") for d in dec), "avisos": avisos}
